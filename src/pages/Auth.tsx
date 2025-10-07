@@ -71,7 +71,7 @@ export default function Auth() {
     setLoading(true);
 
     try {
-      // Sign up the user
+      // Sign up the user - database trigger will create profile
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: signupEmail,
         password: signupPassword,
@@ -79,6 +79,7 @@ export default function Auth() {
           emailRedirectTo: `${window.location.origin}/dashboard`,
           data: {
             full_name: fullName,
+            role: selectedRole,
           },
         },
       });
@@ -86,48 +87,6 @@ export default function Auth() {
       if (authError) throw authError;
 
       if (authData.user) {
-        // Create profile
-        const { error: profileError } = await supabase
-          .from("profiles")
-          .insert({
-            id: authData.user.id,
-            full_name: fullName,
-            email: signupEmail,
-          });
-
-        if (profileError) throw profileError;
-
-        // Create user role
-        const { error: roleError } = await supabase
-          .from("user_roles")
-          .insert({
-            user_id: authData.user.id,
-            role: selectedRole,
-          });
-
-        if (roleError) throw roleError;
-
-        // Create role-specific profile
-        if (selectedRole === "hospital") {
-          const { error: hospitalError } = await supabase
-            .from("hospital_profiles")
-            .insert({
-              user_id: authData.user.id,
-              hospital_name: fullName,
-            });
-
-          if (hospitalError) throw hospitalError;
-        } else {
-          const { error: professionalError } = await supabase
-            .from("professional_profiles")
-            .insert({
-              user_id: authData.user.id,
-              specialization: "General",
-            });
-
-          if (professionalError) throw professionalError;
-        }
-
         toast({
           title: "Account created!",
           description: "Please check your email to verify your account.",
