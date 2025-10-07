@@ -5,7 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Calendar, Clock, DollarSign, MapPin, Briefcase, Loader2 } from "lucide-react";
+import { Calendar, Clock, DollarSign, MapPin, Briefcase, Loader2, Users } from "lucide-react";
+import ApplicationsList from "./ApplicationsList";
 import { format } from "date-fns";
 import {
   Dialog,
@@ -30,8 +31,10 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [showApplyDialog, setShowApplyDialog] = useState(false);
+  const [showApplicationsList, setShowApplicationsList] = useState(false);
   const [coverLetter, setCoverLetter] = useState("");
   const [hasApplied, setHasApplied] = useState(false);
+  const [applicationCount, setApplicationCount] = useState(0);
 
   // Check if user has already applied
   useEffect(() => {
@@ -47,6 +50,19 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
         });
     }
   }, [professionalId, job.id]);
+
+  // Fetch application count for hospitals
+  useEffect(() => {
+    if (isHospital && job.id) {
+      supabase
+        .from("applications")
+        .select("id", { count: "exact", head: true })
+        .eq("job_id", job.id)
+        .then(({ count }) => {
+          setApplicationCount(count || 0);
+        });
+    }
+  }, [isHospital, job.id]);
 
   const handleApplyClick = () => {
     if (showLoginPrompt) {
@@ -184,25 +200,40 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
               <Badge variant="outline">{job.required_specialization}</Badge>
             </div>
 
-            {isHospital && job.status === "open" && (
-              <div className="flex gap-2 pt-2">
+            {isHospital && (
+              <div className="flex flex-col gap-2 pt-2">
                 <Button
                   size="sm"
-                  variant="outline"
-                  onClick={() => handleStatusChange("filled")}
-                  disabled={loading}
+                  variant="default"
+                  onClick={() => setShowApplicationsList(true)}
+                  className="w-full"
                 >
-                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Mark as Filled
+                  <Users className="mr-2 h-4 w-4" />
+                  View Applications ({applicationCount})
                 </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => handleStatusChange("closed")}
-                  disabled={loading}
-                >
-                  Close Position
-                </Button>
+                {job.status === "open" && (
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleStatusChange("filled")}
+                      disabled={loading}
+                      className="flex-1"
+                    >
+                      {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      Mark as Filled
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleStatusChange("closed")}
+                      disabled={loading}
+                      className="flex-1"
+                    >
+                      Close Position
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -250,6 +281,16 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
           </div>
         </DialogContent>
       </Dialog>
+
+      {isHospital && (
+        <ApplicationsList
+          open={showApplicationsList}
+          onOpenChange={setShowApplicationsList}
+          jobId={job.id}
+          jobTitle={job.title}
+          onUpdate={onUpdate}
+        />
+      )}
     </>
   );
 }
