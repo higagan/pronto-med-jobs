@@ -35,20 +35,53 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
   const [coverLetter, setCoverLetter] = useState("");
   const [hasApplied, setHasApplied] = useState(false);
   const [applicationCount, setApplicationCount] = useState(0);
+  const [profileCompletion, setProfileCompletion] = useState(100);
 
-  // Check if user has already applied
+  // Check if user has already applied and profile completion
   useEffect(() => {
-    if (professionalId && job.id) {
-      supabase
-        .from("applications")
-        .select("id")
-        .eq("job_id", job.id)
-        .eq("professional_id", professionalId)
-        .maybeSingle()
-        .then(({ data }) => {
-          setHasApplied(!!data);
-        });
-    }
+    const checkProfileAndApplication = async () => {
+      if (professionalId && job.id) {
+        // Check application status
+        const { data: appData } = await supabase
+          .from("applications")
+          .select("id")
+          .eq("job_id", job.id)
+          .eq("professional_id", professionalId)
+          .maybeSingle();
+        
+        setHasApplied(!!appData);
+
+        // Check profile completion
+        const { data: profData } = await supabase
+          .from("professional_profiles")
+          .select("*")
+          .eq("id", professionalId)
+          .single();
+
+        if (profData) {
+          // Get user profile data
+          const { data: userData } = await supabase
+            .from("profiles")
+            .select("*")
+            .eq("id", profData.user_id)
+            .single();
+
+          const fields = [
+            userData?.full_name,
+            userData?.phone,
+            profData?.specialization,
+            profData?.experience_years,
+            profData?.qualifications,
+            profData?.bio,
+          ];
+          const filledFields = fields.filter(field => field && field.toString().trim() !== "").length;
+          const completion = Math.round((filledFields / fields.length) * 100);
+          setProfileCompletion(completion);
+        }
+      }
+    };
+
+    checkProfileAndApplication();
   }, [professionalId, job.id]);
 
   // Fetch application count for hospitals
@@ -71,6 +104,17 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
         description: "Please sign in to apply for this position",
       });
       navigate("/auth");
+    } else if (profileCompletion < 70) {
+      toast({
+        title: "Complete your profile",
+        description: "You need at least 70% profile completion to apply. Click here to complete your profile.",
+        action: (
+          <Button variant="outline" size="sm" onClick={() => navigate("/profile")}>
+            Complete Profile
+          </Button>
+        ),
+        duration: 5000,
+      });
     } else {
       setShowApplyDialog(true);
     }
@@ -238,13 +282,20 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
             )}
 
             {!isHospital && job.status === "open" && (
-              <Button
-                className="w-full"
-                onClick={handleApplyClick}
-                disabled={loading || hasApplied}
-              >
-                {hasApplied ? "Application Submitted" : showLoginPrompt ? "Sign in to Apply" : "Apply Now"}
-              </Button>
+              <div className="space-y-2">
+                {!showLoginPrompt && profileCompletion < 70 && (
+                  <p className="text-sm text-destructive text-center">
+                    Complete {70 - profileCompletion}% more of your profile to apply
+                  </p>
+                )}
+                <Button
+                  className="w-full"
+                  onClick={handleApplyClick}
+                  disabled={loading || hasApplied}
+                >
+                  {hasApplied ? "Application Submitted" : showLoginPrompt ? "Sign in to Apply" : "Apply Now"}
+                </Button>
+              </div>
             )}
           </div>
         </CardContent>

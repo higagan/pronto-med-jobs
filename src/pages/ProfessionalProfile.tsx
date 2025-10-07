@@ -9,6 +9,26 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Edit, Save, User, Briefcase, Award, FileText, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Progress } from "@/components/ui/progress";
+
+const SPECIALIZATIONS = [
+  "Registered Nurse (RN)",
+  "Licensed Practical Nurse (LPN)",
+  "Nurse Practitioner (NP)",
+  "Certified Nursing Assistant (CNA)",
+  "Emergency Room Nurse",
+  "ICU Nurse",
+  "Pediatric Nurse",
+  "Surgical Nurse",
+  "Oncology Nurse",
+  "Psychiatry Nurse",
+  "Geriatric Nurse",
+  "Cardiac Nurse",
+  "Neonatal Nurse",
+  "Critical Care Nurse",
+  "Other"
+];
 
 export default function ProfessionalProfile() {
   const { id } = useParams<{ id?: string }>();
@@ -20,6 +40,7 @@ export default function ProfessionalProfile() {
   const [isOwnProfile, setIsOwnProfile] = useState(false);
   const [profile, setProfile] = useState<any>(null);
   const [userProfile, setUserProfile] = useState<any>(null);
+  const [profileCompletion, setProfileCompletion] = useState(0);
   const [formData, setFormData] = useState({
     specialization: "",
     experience_years: "",
@@ -28,6 +49,19 @@ export default function ProfessionalProfile() {
     full_name: "",
     phone: "",
   });
+
+  const calculateProfileCompletion = (profData: any, userData: any) => {
+    const fields = [
+      userData?.full_name,
+      userData?.phone,
+      profData?.specialization,
+      profData?.experience_years,
+      profData?.qualifications,
+      profData?.bio,
+    ];
+    const filledFields = fields.filter(field => field && field.toString().trim() !== "").length;
+    return Math.round((filledFields / fields.length) * 100);
+  };
 
   useEffect(() => {
     fetchProfile();
@@ -79,6 +113,7 @@ export default function ProfessionalProfile() {
 
       setProfile(profData);
       setUserProfile(userData);
+      setProfileCompletion(calculateProfileCompletion(profData, userData));
       setFormData({
         specialization: profData.specialization || "",
         experience_years: profData.experience_years?.toString() || "",
@@ -165,9 +200,15 @@ export default function ProfessionalProfile() {
               <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
                 <ArrowLeft className="h-5 w-5" />
               </Button>
-              <div>
+              <div className="flex-1">
                 <h1 className="text-2xl font-bold text-foreground">Professional Profile</h1>
                 <p className="text-sm text-muted-foreground">{userProfile?.email}</p>
+                <div className="flex items-center gap-3 mt-2">
+                  <Progress value={profileCompletion} className="w-48 h-2" />
+                  <span className="text-sm font-medium">
+                    {profileCompletion}% Complete
+                  </span>
+                </div>
               </div>
             </div>
             {isOwnProfile && (
@@ -268,12 +309,21 @@ export default function ProfessionalProfile() {
                 <>
                   <div className="space-y-2">
                     <Label htmlFor="specialization">Specialization *</Label>
-                    <Input
-                      id="specialization"
+                    <Select
                       value={formData.specialization}
-                      onChange={(e) => setFormData({ ...formData, specialization: e.target.value })}
-                      placeholder="e.g., Registered Nurse (RN)"
-                    />
+                      onValueChange={(value) => setFormData({ ...formData, specialization: value })}
+                    >
+                      <SelectTrigger id="specialization">
+                        <SelectValue placeholder="Select your specialization" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SPECIALIZATIONS.map((spec) => (
+                          <SelectItem key={spec} value={spec}>
+                            {spec}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="experience_years">Years of Experience</Label>
