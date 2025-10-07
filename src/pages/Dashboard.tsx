@@ -44,12 +44,20 @@ export default function Dashboard() {
         .from("user_roles")
         .select("role")
         .eq("user_id", userId)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      
+      // If no role exists, redirect to role selection
+      if (!data) {
+        navigate("/select-role");
+        return;
+      }
+      
       setUserRole(data.role);
     } catch (error) {
       console.error("Error fetching user role:", error);
+      navigate("/select-role");
     } finally {
       setLoading(false);
     }
