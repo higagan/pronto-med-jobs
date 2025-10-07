@@ -150,6 +150,7 @@ export default function Jobs() {
                 job={job}
                 isHospital={false}
                 onUpdate={fetchJobs}
+                showLoginPrompt={true}
               />
             ))}
           </div>

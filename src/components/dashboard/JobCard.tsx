@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,17 +22,19 @@ interface JobCardProps {
   isHospital: boolean;
   professionalId?: string;
   onUpdate: () => void;
+  showLoginPrompt?: boolean;
 }
 
-export default function JobCard({ job, isHospital, professionalId, onUpdate }: JobCardProps) {
+export default function JobCard({ job, isHospital, professionalId, onUpdate, showLoginPrompt = false }: JobCardProps) {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [showApplyDialog, setShowApplyDialog] = useState(false);
   const [coverLetter, setCoverLetter] = useState("");
   const [hasApplied, setHasApplied] = useState(false);
 
   // Check if user has already applied
-  useState(() => {
+  useEffect(() => {
     if (professionalId && job.id) {
       supabase
         .from("applications")
@@ -43,7 +46,19 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate }: J
           setHasApplied(!!data);
         });
     }
-  });
+  }, [professionalId, job.id]);
+
+  const handleApplyClick = () => {
+    if (showLoginPrompt) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to apply for this position",
+      });
+      navigate("/auth");
+    } else {
+      setShowApplyDialog(true);
+    }
+  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -194,10 +209,10 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate }: J
             {!isHospital && job.status === "open" && (
               <Button
                 className="w-full"
-                onClick={() => setShowApplyDialog(true)}
+                onClick={handleApplyClick}
                 disabled={loading || hasApplied}
               >
-                {hasApplied ? "Application Submitted" : "Apply Now"}
+                {hasApplied ? "Application Submitted" : showLoginPrompt ? "Sign in to Apply" : "Apply Now"}
               </Button>
             )}
           </div>
