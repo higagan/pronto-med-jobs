@@ -1,0 +1,223 @@
+import { useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { Calendar, Clock, DollarSign, MapPin, Briefcase, Loader2 } from "lucide-react";
+import { format } from "date-fns";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+
+interface JobCardProps {
+  job: any;
+  isHospital: boolean;
+  professionalId?: string;
+  onUpdate: () => void;
+}
+
+export default function JobCard({ job, isHospital, professionalId, onUpdate }: JobCardProps) {
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
+  const [showApplyDialog, setShowApplyDialog] = useState(false);
+  const [coverLetter, setCoverLetter] = useState("");
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "open":
+        return "bg-success text-success-foreground";
+      case "filled":
+        return "bg-muted text-muted-foreground";
+      case "closed":
+        return "bg-destructive text-destructive-foreground";
+      default:
+        return "bg-muted";
+    }
+  };
+
+  const handleApply = async () => {
+    if (!professionalId) return;
+    setLoading(true);
+
+    try {
+      const { error } = await supabase.from("applications").insert({
+        job_id: job.id,
+        professional_id: professionalId,
+        cover_letter: coverLetter,
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Application submitted!",
+        description: "The hospital will review your application.",
+      });
+      setShowApplyDialog(false);
+      setCoverLetter("");
+      onUpdate();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to submit application",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleStatusChange = async (newStatus: "open" | "filled" | "closed") => {
+    setLoading(true);
+
+    try {
+      const { error } = await supabase
+        .from("job_posts")
+        .update({ status: newStatus })
+        .eq("id", job.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Status updated",
+        description: `Job marked as ${newStatus}`,
+      });
+      onUpdate();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update status",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <>
+      <Card className="hover:shadow-md transition-shadow">
+        <CardHeader>
+          <div className="flex justify-between items-start">
+            <div className="flex-1">
+              <CardTitle className="text-xl mb-1">{job.title}</CardTitle>
+              {!isHospital && job.hospital_profiles && (
+                <CardDescription className="flex items-center gap-2">
+                  <Briefcase className="h-4 w-4" />
+                  {job.hospital_profiles.hospital_name}
+                  {job.hospital_profiles.city && (
+                    <>
+                      <MapPin className="h-4 w-4 ml-2" />
+                      {job.hospital_profiles.city}
+                    </>
+                  )}
+                </CardDescription>
+              )}
+            </div>
+            <Badge className={getStatusColor(job.status)}>{job.status}</Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">{job.description}</p>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+              <div className="flex items-center gap-2">
+                <Briefcase className="h-4 w-4 text-muted-foreground" />
+                <span>{job.department}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-muted-foreground" />
+                <span>{format(new Date(job.shift_date), "MMM dd, yyyy")}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-muted-foreground" />
+                <span>
+                  {job.shift_start_time} - {job.shift_end_time}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <DollarSign className="h-4 w-4 text-muted-foreground" />
+                <span className="font-semibold">${job.compensation}</span>
+              </div>
+            </div>
+
+            <div>
+              <Badge variant="outline">{job.required_specialization}</Badge>
+            </div>
+
+            {isHospital && job.status === "open" && (
+              <div className="flex gap-2 pt-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleStatusChange("filled")}
+                  disabled={loading}
+                >
+                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Mark as Filled
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleStatusChange("closed")}
+                  disabled={loading}
+                >
+                  Close Position
+                </Button>
+              </div>
+            )}
+
+            {!isHospital && job.status === "open" && (
+              <Button
+                className="w-full"
+                onClick={() => setShowApplyDialog(true)}
+                disabled={loading}
+              >
+                Apply Now
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Dialog open={showApplyDialog} onOpenChange={setShowApplyDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Apply for {job.title}</DialogTitle>
+            <DialogDescription>
+              Submit your application with a cover letter
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="cover-letter">Cover Letter (Optional)</Label>
+              <Textarea
+                id="cover-letter"
+                value={coverLetter}
+                onChange={(e) => setCoverLetter(e.target.value)}
+                placeholder="Tell the hospital why you're a great fit for this position..."
+                rows={6}
+              />
+            </div>
+            <div className="flex justify-end gap-3">
+              <Button variant="outline" onClick={() => setShowApplyDialog(false)}>
+                Cancel
+              </Button>
+              <Button onClick={handleApply} disabled={loading}>
+                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Submit Application
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
