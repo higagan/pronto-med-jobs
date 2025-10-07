@@ -14,16 +14,241 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      applications: {
+        Row: {
+          cover_letter: string | null
+          created_at: string | null
+          id: string
+          job_id: string
+          professional_id: string
+          status: Database["public"]["Enums"]["application_status"] | null
+          updated_at: string | null
+        }
+        Insert: {
+          cover_letter?: string | null
+          created_at?: string | null
+          id?: string
+          job_id: string
+          professional_id: string
+          status?: Database["public"]["Enums"]["application_status"] | null
+          updated_at?: string | null
+        }
+        Update: {
+          cover_letter?: string | null
+          created_at?: string | null
+          id?: string
+          job_id?: string
+          professional_id?: string
+          status?: Database["public"]["Enums"]["application_status"] | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "applications_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "job_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "applications_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "professional_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hospital_profiles: {
+        Row: {
+          address: string | null
+          city: string | null
+          created_at: string | null
+          description: string | null
+          hospital_name: string
+          id: string
+          state: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          city?: string | null
+          created_at?: string | null
+          description?: string | null
+          hospital_name: string
+          id?: string
+          state?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          created_at?: string | null
+          description?: string | null
+          hospital_name?: string
+          id?: string
+          state?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      job_posts: {
+        Row: {
+          compensation: number | null
+          created_at: string | null
+          department: string
+          description: string
+          hospital_id: string
+          id: string
+          required_specialization: string
+          shift_date: string
+          shift_end_time: string
+          shift_start_time: string
+          status: Database["public"]["Enums"]["job_status"] | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          compensation?: number | null
+          created_at?: string | null
+          department: string
+          description: string
+          hospital_id: string
+          id?: string
+          required_specialization: string
+          shift_date: string
+          shift_end_time: string
+          shift_start_time: string
+          status?: Database["public"]["Enums"]["job_status"] | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          compensation?: number | null
+          created_at?: string | null
+          department?: string
+          description?: string
+          hospital_id?: string
+          id?: string
+          required_specialization?: string
+          shift_date?: string
+          shift_end_time?: string
+          shift_start_time?: string
+          status?: Database["public"]["Enums"]["job_status"] | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_posts_hospital_id_fkey"
+            columns: ["hospital_id"]
+            isOneToOne: false
+            referencedRelation: "hospital_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      professional_profiles: {
+        Row: {
+          available: boolean | null
+          bio: string | null
+          created_at: string | null
+          experience_years: number | null
+          id: string
+          qualifications: string | null
+          specialization: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          available?: boolean | null
+          bio?: string | null
+          created_at?: string | null
+          experience_years?: number | null
+          id?: string
+          qualifications?: string | null
+          specialization: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          available?: boolean | null
+          bio?: string | null
+          created_at?: string | null
+          experience_years?: number | null
+          id?: string
+          qualifications?: string | null
+          specialization?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string | null
+          email: string
+          full_name: string
+          id: string
+          phone: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email: string
+          full_name: string
+          id: string
+          phone?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string
+          full_name?: string
+          id?: string
+          phone?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "hospital" | "professional"
+      application_status: "pending" | "accepted" | "rejected"
+      job_status: "open" | "filled" | "closed"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +375,10 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["hospital", "professional"],
+      application_status: ["pending", "accepted", "rejected"],
+      job_status: ["open", "filled", "closed"],
+    },
   },
 } as const
