@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { LogOut, Briefcase, Search } from "lucide-react";
+import { LogOut, Briefcase, Search, User as UserIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import JobCard from "./JobCard";
 import { Input } from "@/components/ui/input";
@@ -116,10 +116,16 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
             <h1 className="text-2xl font-bold text-foreground">Professional Dashboard</h1>
             <p className="text-sm text-muted-foreground">{user.email}</p>
           </div>
-          <Button variant="outline" onClick={handleLogout}>
-            <LogOut className="mr-2 h-4 w-4" />
-            Logout
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => navigate("/profile")}>
+              <UserIcon className="mr-2 h-4 w-4" />
+              My Profile
+            </Button>
+            <Button variant="outline" onClick={handleLogout}>
+              <LogOut className="mr-2 h-4 w-4" />
+              Logout
+            </Button>
+          </div>
         </div>
       </header>
 

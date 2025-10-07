@@ -179,7 +179,13 @@ export default function ApplicationsList({
                     <div className="flex justify-between items-start">
                       <div className="space-y-1">
                         <CardTitle className="text-lg">
-                          {application.profiles.full_name}
+                          <Button
+                            variant="link"
+                            className="p-0 h-auto font-bold text-lg"
+                            onClick={() => window.open(`/profile/${application.professional_profiles.user_id}`, '_blank')}
+                          >
+                            {application.profiles.full_name}
+                          </Button>
                         </CardTitle>
                         <CardDescription>
                           {application.professional_profiles.specialization}
