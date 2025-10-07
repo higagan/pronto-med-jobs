@@ -28,6 +28,22 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate }: J
   const [loading, setLoading] = useState(false);
   const [showApplyDialog, setShowApplyDialog] = useState(false);
   const [coverLetter, setCoverLetter] = useState("");
+  const [hasApplied, setHasApplied] = useState(false);
+
+  // Check if user has already applied
+  useState(() => {
+    if (professionalId && job.id) {
+      supabase
+        .from("applications")
+        .select("id")
+        .eq("job_id", job.id)
+        .eq("professional_id", professionalId)
+        .maybeSingle()
+        .then(({ data }) => {
+          setHasApplied(!!data);
+        });
+    }
+  });
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -61,6 +77,7 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate }: J
       });
       setShowApplyDialog(false);
       setCoverLetter("");
+      setHasApplied(true);
       onUpdate();
     } catch (error: any) {
       toast({
@@ -144,7 +161,7 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate }: J
               </div>
               <div className="flex items-center gap-2">
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
-                <span className="font-semibold">${job.compensation}</span>
+                <span className="font-semibold">₹{job.compensation}</span>
               </div>
             </div>
 
@@ -178,9 +195,9 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate }: J
               <Button
                 className="w-full"
                 onClick={() => setShowApplyDialog(true)}
-                disabled={loading}
+                disabled={loading || hasApplied}
               >
-                Apply Now
+                {hasApplied ? "Application Submitted" : "Apply Now"}
               </Button>
             )}
           </div>

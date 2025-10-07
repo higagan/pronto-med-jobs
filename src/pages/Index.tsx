@@ -27,7 +27,7 @@ export default function Index() {
                   Get Started
                   <ArrowRight className="ml-2 h-5 w-5" />
                 </Button>
-                <Button size="lg" variant="outline" onClick={() => navigate("/auth")}>
+                <Button size="lg" variant="outline" onClick={() => navigate("/jobs")}>
                   Browse Jobs
                 </Button>
               </div>

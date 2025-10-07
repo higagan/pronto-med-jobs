@@ -13,6 +13,54 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const DEPARTMENTS = [
+  "Emergency",
+  "Intensive Care Unit (ICU)",
+  "Cardiology",
+  "Neurology",
+  "Pediatrics",
+  "Obstetrics & Gynecology",
+  "Orthopedics",
+  "Surgery",
+  "Anesthesiology",
+  "Radiology",
+  "Pathology",
+  "General Medicine",
+  "Psychiatry",
+  "Dermatology",
+  "Oncology",
+  "Other"
+];
+
+const SPECIALIZATIONS = [
+  "Registered Nurse (RN)",
+  "Licensed Practical Nurse (LPN)",
+  "Nurse Practitioner (NP)",
+  "Physician Assistant (PA)",
+  "Medical Doctor (MD)",
+  "Emergency Medicine Physician",
+  "Anesthesiologist",
+  "Cardiologist",
+  "Neurologist",
+  "Pediatrician",
+  "Surgeon",
+  "Radiologist",
+  "Medical Technologist",
+  "Respiratory Therapist",
+  "Physical Therapist",
+  "Occupational Therapist",
+  "Pharmacist",
+  "Ayurvedic Practitioner",
+  "Other"
+];
 
 interface PostJobDialogProps {
   open: boolean;
@@ -109,13 +157,22 @@ export default function PostJobDialog({
 
             <div className="space-y-2">
               <Label htmlFor="department">Department *</Label>
-              <Input
-                id="department"
+              <Select
                 value={formData.department}
-                onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                placeholder="e.g. Emergency"
+                onValueChange={(value) => setFormData({ ...formData, department: value })}
                 required
-              />
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select department" />
+                </SelectTrigger>
+                <SelectContent>
+                  {DEPARTMENTS.map((dept) => (
+                    <SelectItem key={dept} value={dept}>
+                      {dept}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
@@ -171,26 +228,35 @@ export default function PostJobDialog({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="required_specialization">Required Specialization *</Label>
-              <Input
-                id="required_specialization"
+              <Select
                 value={formData.required_specialization}
-                onChange={(e) =>
-                  setFormData({ ...formData, required_specialization: e.target.value })
+                onValueChange={(value) =>
+                  setFormData({ ...formData, required_specialization: value })
                 }
-                placeholder="e.g. RN, MD, Ayurvedic Practitioner"
                 required
-              />
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select specialization" />
+                </SelectTrigger>
+                <SelectContent>
+                  {SPECIALIZATIONS.map((spec) => (
+                    <SelectItem key={spec} value={spec}>
+                      {spec}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="compensation">Compensation ($) *</Label>
+              <Label htmlFor="compensation">Compensation (₹) *</Label>
               <Input
                 id="compensation"
                 type="number"
                 step="0.01"
                 value={formData.compensation}
                 onChange={(e) => setFormData({ ...formData, compensation: e.target.value })}
-                placeholder="e.g. 500.00"
+                placeholder="e.g. 5000.00"
                 required
               />
             </div>
