@@ -124,7 +124,7 @@ export default function Index() {
                 <Button 
                   size="lg" 
                   variant="outline" 
-                  onClick={() => navigate("/auth")}
+                  onClick={() => navigate("/jobs")}
                   className="text-lg h-14 px-8 group"
                 >
                   <UserCircle className="mr-2 h-5 w-5" />
