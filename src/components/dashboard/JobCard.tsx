@@ -194,11 +194,11 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
 
   return (
     <>
-      <Card className="hover:shadow-md transition-shadow">
-        <CardHeader>
-          <div className="flex justify-between items-start">
-            <div className="flex-1">
-              <CardTitle className="text-xl mb-1">{job.title}</CardTitle>
+      <Card className="hover:shadow-lg transition-all duration-200 hover:-translate-y-1">
+        <CardHeader className="pb-4">
+          <div className="flex justify-between items-start gap-4">
+            <div className="flex-1 space-y-2">
+              <CardTitle className="text-xl font-bold">{job.title}</CardTitle>
               {!isHospital && job.hospital_profiles && (
                 <CardDescription className="flex items-center gap-2">
                   <Briefcase className="h-4 w-4" />
@@ -215,89 +215,87 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
             <Badge className={getStatusColor(job.status)}>{job.status}</Badge>
           </div>
         </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">{job.description}</p>
+        <CardContent className="space-y-6">
+          <p className="text-base text-muted-foreground leading-relaxed">{job.description}</p>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
-              <div className="flex items-center gap-2">
-                <Briefcase className="h-4 w-4 text-muted-foreground" />
-                <span>{job.department}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-                <span>{format(new Date(job.shift_date), "MMM dd, yyyy")}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-muted-foreground" />
-                <span>
-                  {job.shift_start_time} - {job.shift_end_time}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <DollarSign className="h-4 w-4 text-muted-foreground" />
-                <span className="font-semibold">₹{job.compensation}</span>
-              </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex items-center gap-3">
+              <Briefcase className="h-5 w-5 text-muted-foreground flex-shrink-0" strokeWidth={1.5} />
+              <span className="text-base">{job.department}</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <Calendar className="h-5 w-5 text-muted-foreground flex-shrink-0" strokeWidth={1.5} />
+              <span className="text-base">{format(new Date(job.shift_date), "MMM dd, yyyy")}</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <Clock className="h-5 w-5 text-muted-foreground flex-shrink-0" strokeWidth={1.5} />
+              <span className="text-base">
+                {job.shift_start_time} - {job.shift_end_time}
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <DollarSign className="h-5 w-5 text-success flex-shrink-0" strokeWidth={2} />
+              <span className="text-lg font-bold text-success">₹{job.compensation}</span>
+            </div>
             </div>
 
-            <div>
-              <Badge variant="outline">{job.required_specialization}</Badge>
-            </div>
-
-            {isHospital && (
-              <div className="flex flex-col gap-2 pt-2">
-                <Button
-                  size="sm"
-                  variant="default"
-                  onClick={() => setShowApplicationsList(true)}
-                  className="w-full"
-                >
-                  <Users className="mr-2 h-4 w-4" />
-                  View Applications ({applicationCount})
-                </Button>
-                {job.status === "open" && (
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleStatusChange("filled")}
-                      disabled={loading}
-                      className="flex-1"
-                    >
-                      {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                      Mark as Filled
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleStatusChange("closed")}
-                      disabled={loading}
-                      className="flex-1"
-                    >
-                      Close Position
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {!isHospital && job.status === "open" && (
-              <div className="space-y-2">
-                {!showLoginPrompt && profileCompletion < 70 && (
-                  <p className="text-sm text-destructive text-center">
-                    Complete {70 - profileCompletion}% more of your profile to apply
-                  </p>
-                )}
-                <Button
-                  className="w-full"
-                  onClick={handleApplyClick}
-                  disabled={loading || hasApplied}
-                >
-                  {hasApplied ? "Application Submitted" : showLoginPrompt ? "Sign in to Apply" : "Apply Now"}
-                </Button>
-              </div>
-            )}
+          <div className="pt-2">
+            <Badge variant="outline" className="text-sm px-3 py-1 rounded-lg border-2">{job.required_specialization}</Badge>
           </div>
+
+          {isHospital && (
+            <div className="flex flex-col gap-3 pt-4">
+              <Button
+                size="sm"
+                variant="default"
+                onClick={() => setShowApplicationsList(true)}
+                className="w-full"
+              >
+                <Users className="mr-2 h-4 w-4" />
+                View Applications ({applicationCount})
+              </Button>
+              {job.status === "open" && (
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleStatusChange("filled")}
+                    disabled={loading}
+                    className="flex-1"
+                  >
+                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Mark as Filled
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleStatusChange("closed")}
+                    disabled={loading}
+                    className="flex-1"
+                  >
+                    Close Position
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {!isHospital && job.status === "open" && (
+            <div className="space-y-3 pt-4">
+              {!showLoginPrompt && profileCompletion < 70 && (
+                <p className="text-sm text-destructive text-center font-medium">
+                  Complete {70 - profileCompletion}% more of your profile to apply
+                </p>
+              )}
+              <Button
+                className="w-full"
+                onClick={handleApplyClick}
+                disabled={loading || hasApplied}
+              >
+                {hasApplied ? "Application Submitted" : showLoginPrompt ? "Sign in to Apply" : "Apply Now"}
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
 

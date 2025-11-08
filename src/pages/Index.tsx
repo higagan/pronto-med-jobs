@@ -71,17 +71,19 @@ export default function Index() {
   return (
     <div className="min-h-screen bg-background">
       {/* Navigation */}
-      <nav className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <HeartPulse className="h-8 w-8 text-primary" />
+      <nav className="sticky top-0 z-50 border-b bg-card/95 backdrop-blur-xl shadow-sm">
+        <div className="container mx-auto px-6 py-5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
+              <HeartPulse className="h-6 w-6 text-primary" strokeWidth={2} />
+            </div>
             <span className="text-xl font-bold">ProntoMed Jobs</span>
           </div>
           <div className="flex gap-3">
-            <Button variant="ghost" onClick={() => navigate("/jobs")}>
+            <Button variant="ghost" onClick={() => navigate("/jobs")} size="lg">
               Browse Jobs
             </Button>
-            <Button onClick={() => navigate("/auth")}>
+            <Button onClick={() => navigate("/auth")} size="lg">
               Get Started
             </Button>
           </div>
@@ -89,25 +91,24 @@ export default function Index() {
       </nav>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/20 via-background to-background" />
-        <div className="absolute inset-0 bg-grid-pattern opacity-5" />
+      <section className="relative overflow-hidden bg-gradient-to-b from-accent/20 to-background">
+        <div className="absolute inset-0 bg-grid-pattern opacity-[0.02]" />
         
-        <div className="container mx-auto px-4 py-24 lg:py-32 relative">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-            <div className="space-y-8 animate-fade-in">
-              <Badge className="w-fit" variant="secondary">
-                <Sparkles className="h-3 w-3 mr-1" />
+        <div className="container mx-auto px-6 py-20 md:py-28 lg:py-32 relative">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+            <div className="space-y-8 md:space-y-10 animate-fade-in">
+              <Badge className="w-fit shadow-sm" variant="secondary">
+                <Sparkles className="h-3 w-3 mr-1.5" strokeWidth={2} />
                 Trusted by 500+ Healthcare Facilities
               </Badge>
               
-              <h1 className="text-5xl md:text-6xl font-bold leading-tight tracking-tight">
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-[1.1] tracking-tight">
                 Find Qualified Healthcare Professionals for 
                 <span className="text-primary"> Any Shift </span>
                 — Instantly
               </h1>
               
-              <p className="text-xl text-muted-foreground leading-relaxed">
+              <p className="text-lg md:text-xl text-muted-foreground leading-relaxed max-w-xl">
                 Hospitals post locum shifts. Doctors and nurses apply, work, and get rated — all in one secure platform.
               </p>
               
@@ -115,47 +116,47 @@ export default function Index() {
                 <Button 
                   size="lg" 
                   onClick={() => navigate("/auth")} 
-                  className="text-lg h-14 px-8 shadow-lg hover:shadow-xl transition-shadow group"
+                  className="group shadow-lg hover:shadow-xl"
                 >
-                  <Building2 className="mr-2 h-5 w-5" />
+                  <Building2 className="mr-2 h-5 w-5" strokeWidth={2} />
                   Post a Job (For Hospitals)
-                  <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                  <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" strokeWidth={2} />
                 </Button>
                 <Button 
                   size="lg" 
                   variant="outline" 
                   onClick={() => navigate("/jobs")}
-                  className="text-lg h-14 px-8 group"
+                  className="group"
                 >
-                  <UserCircle className="mr-2 h-5 w-5" />
+                  <UserCircle className="mr-2 h-5 w-5" strokeWidth={2} />
                   Find Shifts (For Professionals)
-                  <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                  <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" strokeWidth={2} />
                 </Button>
               </div>
 
               {/* Trust Indicators */}
-              <div className="flex flex-wrap gap-6 pt-4">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <CheckCircle2 className="h-5 w-5 text-primary" />
+              <div className="flex flex-wrap gap-6 md:gap-8 pt-4">
+                <div className="flex items-center gap-2.5 text-sm md:text-base text-muted-foreground">
+                  <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0" strokeWidth={2} />
                   <span>Verified professionals</span>
                 </div>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <CheckCircle2 className="h-5 w-5 text-primary" />
+                <div className="flex items-center gap-2.5 text-sm md:text-base text-muted-foreground">
+                  <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0" strokeWidth={2} />
                   <span>Secure payments</span>
                 </div>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <CheckCircle2 className="h-5 w-5 text-primary" />
+                <div className="flex items-center gap-2.5 text-sm md:text-base text-muted-foreground">
+                  <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0" strokeWidth={2} />
                   <span>Rated system</span>
                 </div>
               </div>
             </div>
 
-            <div className="relative lg:h-[600px] animate-fade-in" style={{ animationDelay: '0.2s' }}>
-              <div className="absolute inset-0 bg-gradient-to-tr from-primary/20 to-accent/20 rounded-3xl blur-3xl" />
+            <div className="relative h-[400px] md:h-[500px] lg:h-[600px] animate-fade-in" style={{ animationDelay: '0.2s' }}>
+              <div className="absolute inset-0 bg-gradient-to-tr from-primary/15 to-secondary/10 rounded-3xl blur-3xl" />
               <img
                 src={heroImage}
                 alt="Healthcare professionals collaborating with hospital staff"
-                className="relative rounded-3xl shadow-2xl object-cover w-full h-full border border-border"
+                className="relative rounded-3xl shadow-2xl object-cover w-full h-full"
               />
             </div>
           </div>
@@ -163,21 +164,21 @@ export default function Index() {
       </section>
 
       {/* Stats Section */}
-      <section className="border-y bg-muted/30">
-        <div className="container mx-auto px-4 py-16">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <section className="border-y bg-muted/40">
+        <div className="container mx-auto px-6 py-16 md:py-20">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-12">
             {stats.map((stat, index) => (
               <div 
                 key={index} 
-                className="flex items-center gap-4 justify-center animate-fade-in"
+                className="flex items-center gap-5 justify-center animate-fade-in"
                 style={{ animationDelay: `${index * 0.1}s` }}
               >
-                <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center">
-                  <stat.icon className="h-7 w-7 text-primary" />
+                <div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center flex-shrink-0 shadow-sm">
+                  <stat.icon className="h-8 w-8 text-primary" strokeWidth={1.5} />
                 </div>
                 <div>
-                  <div className="text-3xl font-bold">{stat.value}</div>
-                  <div className="text-sm text-muted-foreground">{stat.label}</div>
+                  <div className="text-3xl md:text-4xl font-bold">{stat.value}</div>
+                  <div className="text-sm md:text-base text-muted-foreground mt-1">{stat.label}</div>
                 </div>
               </div>
             ))}
@@ -199,40 +200,40 @@ export default function Index() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
           <div className="text-center space-y-4 animate-fade-in">
-            <div className="mx-auto h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center mb-6">
-              <Briefcase className="h-10 w-10 text-primary" />
+            <div className="mx-auto h-20 w-20 rounded-2xl bg-primary/10 flex items-center justify-center mb-6 shadow-sm">
+              <Briefcase className="h-10 w-10 text-primary" strokeWidth={1.5} />
             </div>
-            <div className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-bold mb-2">
+            <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-primary-foreground font-bold mb-3 shadow-sm">
               1
             </div>
-            <h3 className="text-xl font-bold">Post Open Shifts</h3>
-            <p className="text-muted-foreground">
+            <h3 className="text-xl md:text-2xl font-bold">Post Open Shifts</h3>
+            <p className="text-base text-muted-foreground leading-relaxed">
               Hospitals post open shifts with date, role, and department details.
             </p>
           </div>
 
           <div className="text-center space-y-4 animate-fade-in" style={{ animationDelay: '0.1s' }}>
-            <div className="mx-auto h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center mb-6">
-              <Users className="h-10 w-10 text-primary" />
+            <div className="mx-auto h-20 w-20 rounded-2xl bg-primary/10 flex items-center justify-center mb-6 shadow-sm">
+              <Users className="h-10 w-10 text-primary" strokeWidth={1.5} />
             </div>
-            <div className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-bold mb-2">
+            <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-primary-foreground font-bold mb-3 shadow-sm">
               2
             </div>
-            <h3 className="text-xl font-bold">Professionals Apply</h3>
-            <p className="text-muted-foreground">
+            <h3 className="text-xl md:text-2xl font-bold">Professionals Apply</h3>
+            <p className="text-base text-muted-foreground leading-relaxed">
               Verified professionals browse available shifts and apply instantly.
             </p>
           </div>
 
           <div className="text-center space-y-4 animate-fade-in" style={{ animationDelay: '0.2s' }}>
-            <div className="mx-auto h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center mb-6">
-              <CheckCircle2 className="h-10 w-10 text-primary" />
+            <div className="mx-auto h-20 w-20 rounded-2xl bg-primary/10 flex items-center justify-center mb-6 shadow-sm">
+              <CheckCircle2 className="h-10 w-10 text-primary" strokeWidth={1.5} />
             </div>
-            <div className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-bold mb-2">
+            <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-primary-foreground font-bold mb-3 shadow-sm">
               3
             </div>
-            <h3 className="text-xl font-bold">Match & Rate</h3>
-            <p className="text-muted-foreground">
+            <h3 className="text-xl md:text-2xl font-bold">Match & Rate</h3>
+            <p className="text-base text-muted-foreground leading-relaxed">
               Get matched, complete the shift, and build your reputation through ratings.
             </p>
           </div>
@@ -263,12 +264,12 @@ export default function Index() {
                     { icon: Shield, title: "Build Relationships", desc: "Rate professionals and build long-term staffing partnerships." },
                   ].map((item, index) => (
                     <div key={index} className="flex items-start gap-4 animate-fade-in" style={{ animationDelay: `${index * 0.1}s` }}>
-                      <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                        <item.icon className="h-6 w-6 text-primary" />
+                      <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center flex-shrink-0 shadow-sm">
+                        <item.icon className="h-7 w-7 text-primary" strokeWidth={1.5} />
                       </div>
                       <div>
-                        <h3 className="text-lg font-semibold mb-1">{item.title}</h3>
-                        <p className="text-muted-foreground">{item.desc}</p>
+                        <h3 className="text-lg md:text-xl font-bold mb-1.5">{item.title}</h3>
+                        <p className="text-base text-muted-foreground leading-relaxed">{item.desc}</p>
                       </div>
                     </div>
                   ))}
@@ -277,20 +278,20 @@ export default function Index() {
                 <Button 
                   size="lg" 
                   onClick={() => navigate("/auth")}
-                  className="text-lg h-14 px-8"
+                  className="shadow-md group"
                 >
-                  <Building2 className="mr-2 h-5 w-5" />
+                  <Building2 className="mr-2 h-5 w-5" strokeWidth={2} />
                   Start Hiring
-                  <ArrowRight className="ml-2 h-5 w-5" />
+                  <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" strokeWidth={2} />
                 </Button>
               </div>
 
               <div className="relative lg:h-[500px]">
-                <Card className="border-2 p-8 shadow-xl">
+                <Card className="p-10 shadow-xl">
                   <div className="space-y-6">
-                    <div className="flex items-center gap-4">
-                      <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center">
-                        <Building2 className="h-8 w-8 text-primary" />
+                    <div className="flex items-center gap-5">
+                      <div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center shadow-sm">
+                        <Building2 className="h-8 w-8 text-primary" strokeWidth={1.5} />
                       </div>
                       <div>
                         <h4 className="font-bold text-lg">City General Hospital</h4>
@@ -299,15 +300,15 @@ export default function Index() {
                     </div>
                     <div>
                       <h3 className="text-2xl font-bold mb-2">Emergency Room Nurse</h3>
-                      <p className="text-muted-foreground">Night shift, 3 days needed</p>
+                      <p className="text-base text-muted-foreground">Night shift, 3 days needed</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <Badge>Full-time</Badge>
-                      <Badge>Urgent</Badge>
-                      <Badge>Verified</Badge>
+                      <Badge className="shadow-sm">Full-time</Badge>
+                      <Badge className="shadow-sm">Urgent</Badge>
+                      <Badge className="shadow-sm bg-success text-success-foreground">Verified</Badge>
                     </div>
-                    <div className="pt-4 border-t">
-                      <p className="text-sm text-muted-foreground mb-4">24 qualified professionals applied</p>
+                    <div className="pt-6 border-t">
+                      <p className="text-base text-muted-foreground mb-5">24 qualified professionals applied</p>
                       <Button className="w-full">Review Applications</Button>
                     </div>
                   </div>
@@ -324,37 +325,37 @@ export default function Index() {
           <div className="max-w-6xl mx-auto">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
               <div className="relative lg:h-[500px] order-2 lg:order-1">
-                <Card className="border-2 p-8 shadow-xl">
+                <Card className="p-10 shadow-xl">
                   <div className="space-y-6">
-                    <div className="flex items-center gap-4">
-                      <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center">
-                        <UserCircle className="h-8 w-8 text-primary" />
+                    <div className="flex items-center gap-5">
+                      <div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center shadow-sm">
+                        <UserCircle className="h-8 w-8 text-primary" strokeWidth={1.5} />
                       </div>
                       <div>
                         <h4 className="font-bold text-lg">Dr. Sarah Johnson</h4>
                         <p className="text-sm text-muted-foreground">ER Specialist • 8 years exp.</p>
                       </div>
                     </div>
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="h-5 w-5 text-primary" />
-                        <span className="text-sm">Verified credentials</span>
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-3">
+                        <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0" strokeWidth={2} />
+                        <span className="text-base">Verified credentials</span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="h-5 w-5 text-primary" />
-                        <span className="text-sm">4.9★ rating (124 reviews)</span>
+                      <div className="flex items-center gap-3">
+                        <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0" strokeWidth={2} />
+                        <span className="text-base">4.9★ rating (124 reviews)</span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="h-5 w-5 text-primary" />
-                        <span className="text-sm">42 shifts completed</span>
+                      <div className="flex items-center gap-3">
+                        <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0" strokeWidth={2} />
+                        <span className="text-base">42 shifts completed</span>
                       </div>
                     </div>
-                    <div className="pt-4 border-t">
-                      <h4 className="font-semibold mb-3">Available Shifts Nearby</h4>
-                      <div className="space-y-2">
-                        <div className="p-3 bg-muted rounded-lg text-sm">
-                          <p className="font-medium">City General - ER Nurse</p>
-                          <p className="text-muted-foreground">Tonight, 11pm - 7am</p>
+                    <div className="pt-6 border-t">
+                      <h4 className="font-bold text-base mb-4">Available Shifts Nearby</h4>
+                      <div className="space-y-3">
+                        <div className="p-4 bg-muted rounded-xl">
+                          <p className="font-semibold text-base mb-1">City General - ER Nurse</p>
+                          <p className="text-sm text-muted-foreground">Tonight, 11pm - 7am</p>
                         </div>
                         <Button variant="outline" className="w-full">Browse All Shifts</Button>
                       </div>
@@ -382,12 +383,12 @@ export default function Index() {
                     { icon: Shield, title: "Work with Confidence", desc: "All facilities are verified and positions are backed by secure contracts." },
                   ].map((item, index) => (
                     <div key={index} className="flex items-start gap-4 animate-fade-in" style={{ animationDelay: `${index * 0.1}s` }}>
-                      <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                        <item.icon className="h-6 w-6 text-primary" />
+                      <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center flex-shrink-0 shadow-sm">
+                        <item.icon className="h-7 w-7 text-primary" strokeWidth={1.5} />
                       </div>
                       <div>
-                        <h3 className="text-lg font-semibold mb-1">{item.title}</h3>
-                        <p className="text-muted-foreground">{item.desc}</p>
+                        <h3 className="text-lg md:text-xl font-bold mb-1.5">{item.title}</h3>
+                        <p className="text-base text-muted-foreground leading-relaxed">{item.desc}</p>
                       </div>
                     </div>
                   ))}
@@ -396,11 +397,11 @@ export default function Index() {
                 <Button 
                   size="lg" 
                   onClick={() => navigate("/auth")}
-                  className="text-lg h-14 px-8"
+                  className="shadow-md group"
                 >
-                  <UserCircle className="mr-2 h-5 w-5" />
+                  <UserCircle className="mr-2 h-5 w-5" strokeWidth={2} />
                   Start Finding Shifts
-                  <ArrowRight className="ml-2 h-5 w-5" />
+                  <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" strokeWidth={2} />
                 </Button>
               </div>
             </div>
