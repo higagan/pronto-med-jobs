@@ -197,6 +197,10 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
     job.description.length > 15 && 
     !job.description.match(/^[a-z\s]{1,10}$/i);
 
+  // Only show specialization if it's different from department
+  const showSpecialization = job.required_specialization && 
+    job.required_specialization.toLowerCase() !== job.department.toLowerCase();
+
   return (
     <>
       <Card className="hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border-2">
@@ -273,7 +277,7 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
               </div>
             </div>
 
-            <div className="flex items-center gap-2 col-span-2">
+            <div className={`flex items-center gap-2 ${showSpecialization ? '' : 'col-span-2'}`}>
               <Stethoscope className="h-4 w-4 text-muted-foreground flex-shrink-0" strokeWidth={2} />
               <div className="min-w-0 flex-1">
                 <p className="text-xs text-muted-foreground">Department</p>
@@ -281,13 +285,15 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
               </div>
             </div>
 
-            <div className="flex items-center gap-2 col-span-2">
-              <User className="h-4 w-4 text-muted-foreground flex-shrink-0" strokeWidth={2} />
-              <div className="min-w-0 flex-1">
-                <p className="text-xs text-muted-foreground">Required Specialization</p>
-                <p className="font-semibold text-sm truncate">{job.required_specialization}</p>
+            {showSpecialization && (
+              <div className="flex items-center gap-2">
+                <User className="h-4 w-4 text-muted-foreground flex-shrink-0" strokeWidth={2} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs text-muted-foreground">Specialization</p>
+                  <p className="font-semibold text-sm truncate">{job.required_specialization}</p>
+                </div>
               </div>
-            </div>
+            )}
           </div>
           
           {/* Only show meaningful descriptions */}
