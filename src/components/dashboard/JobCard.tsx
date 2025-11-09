@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Calendar, Clock, DollarSign, MapPin, Briefcase, Loader2, Users } from "lucide-react";
+import { Calendar, Clock, DollarSign, MapPin, Briefcase, Loader2, Users, Building2, Stethoscope, User } from "lucide-react";
 import ApplicationsList from "./ApplicationsList";
 import { format } from "date-fns";
 import {
@@ -194,54 +194,81 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
 
   return (
     <>
-      <Card className="hover:shadow-lg transition-all duration-200 hover:-translate-y-1">
-        <CardHeader className="pb-4">
-          <div className="flex justify-between items-start gap-4">
-            <div className="flex-1 space-y-2">
-              <CardTitle className="text-xl font-bold">{job.title}</CardTitle>
-              {!isHospital && job.hospital_profiles && (
-                <CardDescription className="flex items-center gap-2">
-                  <Briefcase className="h-4 w-4" />
-                  {job.hospital_profiles.hospital_name}
-                  {job.hospital_profiles.city && (
+      <Card className="hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border-2">
+        <CardContent className="p-5 md:p-6 space-y-5">
+          {/* Job Header with Rate */}
+          <div className="space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex-1 min-w-0">
+                <h3 className="text-xl md:text-2xl font-bold leading-tight mb-2">{job.title}</h3>
+                <div className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap">
+                  <Building2 className="h-4 w-4 flex-shrink-0" strokeWidth={2} />
+                  <span className="font-medium truncate">{!isHospital && job.hospital_profiles ? job.hospital_profiles.hospital_name : "Hospital"}</span>
+                  {!isHospital && job.hospital_profiles?.city && (
                     <>
-                      <MapPin className="h-4 w-4 ml-2" />
-                      {job.hospital_profiles.city}
+                      <span>•</span>
+                      <span>{job.hospital_profiles.city}</span>
                     </>
                   )}
-                </CardDescription>
-              )}
+                </div>
+              </div>
+              <Badge variant={getStatusColor(job.status) as any} className="flex-shrink-0 font-semibold">
+                {job.status}
+              </Badge>
             </div>
-            <Badge className={getStatusColor(job.status)}>{job.status}</Badge>
+            
+            {/* Prominent Rate Display */}
+            <div className="bg-secondary/10 rounded-xl p-4 border-2 border-secondary/20">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <DollarSign className="h-6 w-6 text-secondary flex-shrink-0" strokeWidth={2.5} />
+                  <span className="text-3xl md:text-4xl font-bold text-secondary">₹{job.compensation}</span>
+                  <span className="text-lg font-semibold text-secondary/70">/hour</span>
+                </div>
+              </div>
+            </div>
           </div>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <p className="text-base text-muted-foreground leading-relaxed">{job.description}</p>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="flex items-center gap-3">
-              <Briefcase className="h-5 w-5 text-muted-foreground flex-shrink-0" strokeWidth={1.5} />
-              <span className="text-base">{job.department}</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <Calendar className="h-5 w-5 text-muted-foreground flex-shrink-0" strokeWidth={1.5} />
-              <span className="text-base">{format(new Date(job.shift_date), "MMM dd, yyyy")}</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <Clock className="h-5 w-5 text-muted-foreground flex-shrink-0" strokeWidth={1.5} />
-              <span className="text-base">
-                {job.shift_start_time} - {job.shift_end_time}
-              </span>
-            </div>
-            <div className="flex items-center gap-3">
-              <DollarSign className="h-5 w-5 text-success flex-shrink-0" strokeWidth={2} />
-              <span className="text-lg font-bold text-success">₹{job.compensation}</span>
-            </div>
+          {/* Job Details Grid */}
+          <div className="grid grid-cols-2 gap-3 md:gap-4">
+            <div className="flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-muted-foreground flex-shrink-0" strokeWidth={2} />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-muted-foreground">Date</p>
+                <p className="font-semibold text-sm truncate">{format(new Date(job.shift_date), "MMM d, yyyy")}</p>
+              </div>
             </div>
 
-          <div className="pt-2">
-            <Badge variant="outline" className="text-sm px-3 py-1 rounded-lg border-2">{job.required_specialization}</Badge>
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-muted-foreground flex-shrink-0" strokeWidth={2} />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-muted-foreground">Time</p>
+                <p className="font-semibold text-sm truncate">
+                  {job.shift_start_time.slice(0, 5)} - {job.shift_end_time.slice(0, 5)}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 col-span-2">
+              <Stethoscope className="h-4 w-4 text-muted-foreground flex-shrink-0" strokeWidth={2} />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-muted-foreground">Department</p>
+                <p className="font-semibold text-sm truncate">{job.department}</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 col-span-2">
+              <User className="h-4 w-4 text-muted-foreground flex-shrink-0" strokeWidth={2} />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-muted-foreground">Required Specialization</p>
+                <p className="font-semibold text-sm truncate">{job.required_specialization}</p>
+              </div>
+            </div>
           </div>
+          
+          {job.description && (
+            <p className="text-sm text-muted-foreground line-clamp-2">{job.description}</p>
+          )}
 
           {isHospital && (
             <div className="flex flex-col gap-3 pt-4">
@@ -281,19 +308,30 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
           )}
 
           {!isHospital && job.status === "open" && (
-            <div className="space-y-3 pt-4">
+            <div className="pt-2">
               {!showLoginPrompt && profileCompletion < 70 && (
-                <p className="text-sm text-destructive text-center font-medium">
+                <p className="text-sm text-destructive text-center font-medium mb-3">
                   Complete {70 - profileCompletion}% more of your profile to apply
                 </p>
               )}
-              <Button
-                className="w-full"
-                onClick={handleApplyClick}
-                disabled={loading || hasApplied}
-              >
-                {hasApplied ? "Application Submitted" : showLoginPrompt ? "Sign in to Apply" : "Apply Now"}
-              </Button>
+              {showLoginPrompt ? (
+                <Button 
+                  onClick={handleApplyClick} 
+                  className="w-full h-12 md:h-14 text-base md:text-lg font-bold shadow-md hover:shadow-xl rounded-xl"
+                  size="lg"
+                >
+                  Apply Now
+                </Button>
+              ) : (
+                <Button 
+                  onClick={handleApplyClick} 
+                  disabled={loading || hasApplied}
+                  className="w-full h-12 md:h-14 text-base md:text-lg font-bold rounded-xl"
+                  size="lg"
+                >
+                  {loading ? "Loading..." : hasApplied ? "Already Applied" : "Apply Now"}
+                </Button>
+              )}
             </div>
           )}
         </CardContent>

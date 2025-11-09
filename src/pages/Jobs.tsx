@@ -2,11 +2,13 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Briefcase, Search, ArrowLeft, MapPin } from "lucide-react";
+import { Briefcase, Search, ArrowLeft, MapPin, Navigation } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import JobCard from "@/components/dashboard/JobCard";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
+import { toast } from "@/hooks/use-toast";
 
 interface JobPost {
   id: string;
@@ -35,6 +37,8 @@ export default function Jobs() {
   const [cities, setCities] = useState<string[]>([]);
   const [userCity, setUserCity] = useState<string | null>(null);
   const [locationDetected, setLocationDetected] = useState(false);
+  const [distanceFilter, setDistanceFilter] = useState<number[]>([50]); // km
+  const [isDetectingLocation, setIsDetectingLocation] = useState(false);
 
   useEffect(() => {
     fetchJobs();
@@ -56,20 +60,26 @@ export default function Jobs() {
   }, [userCity, cities, locationDetected]);
 
   const detectUserLocation = async () => {
-    if (!navigator.geolocation) return;
+    if (!navigator.geolocation) {
+      toast({
+        title: "Location not available",
+        description: "Your browser doesn't support location services.",
+        variant: "destructive",
+      });
+      return;
+    }
 
+    setIsDetectingLocation(true);
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
         
-        // Reverse geocode using OpenStreetMap Nominatim API (free, no API key needed)
         try {
           const response = await fetch(
             `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`
           );
           const data = await response.json();
           
-          // Extract city from response
           const city = data.address?.city || 
                       data.address?.town || 
                       data.address?.village || 
@@ -77,15 +87,36 @@ export default function Jobs() {
           
           if (city) {
             setUserCity(city);
+            toast({
+              title: "Location detected",
+              description: `Showing jobs near ${city}`,
+            });
           }
         } catch (error) {
           console.error("Error reverse geocoding:", error);
+          toast({
+            title: "Location error",
+            description: "Unable to detect your location. Please select manually.",
+            variant: "destructive",
+          });
+        } finally {
+          setIsDetectingLocation(false);
         }
       },
       (error) => {
-        console.log("Location access denied or unavailable:", error);
+        console.log("Location access denied:", error);
+        toast({
+          title: "Location access denied",
+          description: "Please enable location access or select a city manually.",
+          variant: "destructive",
+        });
+        setIsDetectingLocation(false);
       }
     );
+  };
+
+  const handleUseMyLocation = () => {
+    detectUserLocation();
   };
 
   useEffect(() => {
@@ -149,71 +180,111 @@ export default function Jobs() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="bg-card shadow-sm border-b">
-        <div className="container mx-auto px-6 py-6 md:py-8">
-          <div className="flex items-center gap-4 md:gap-6">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/")} className="rounded-full">
+      <header className="bg-card shadow-sm border-b sticky top-0 z-50">
+        <div className="container mx-auto px-4 md:px-6 py-4 md:py-6">
+          <div className="flex items-center gap-3 md:gap-4">
+            <Button variant="ghost" size="icon" onClick={() => navigate("/")} className="rounded-full flex-shrink-0">
               <ArrowLeft className="h-5 w-5" strokeWidth={2} />
             </Button>
-            <div className="space-y-1">
-              <h1 className="text-3xl md:text-4xl font-bold text-foreground">Browse Healthcare Jobs</h1>
-              <p className="text-base text-muted-foreground">Find your next temporary shift opportunity</p>
+            <div className="space-y-0.5">
+              <h1 className="text-2xl md:text-3xl font-bold text-foreground">Find Your Next Shift</h1>
+              <p className="text-sm text-muted-foreground hidden md:block">Browse available locum opportunities</p>
             </div>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="container mx-auto px-6 py-10 md:py-12">
+      <main className="container mx-auto px-4 md:px-6 py-6 md:py-10">
         {/* Search and Filter Bar */}
-        <div className="mb-10 md:mb-12">
-          <div className="max-w-3xl mx-auto space-y-4">
+        <div className="mb-8 md:mb-10">
+          <div className="max-w-2xl mx-auto space-y-4">
+            {/* Search Bar */}
             <div className="relative">
-              <Search className="absolute left-5 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" strokeWidth={2} />
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" strokeWidth={2} />
               <Input
                 type="text"
-                placeholder="Search by job title, department, specialization, or hospital..."
+                placeholder="Search specialty, facility, or city..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-14 h-14 text-base rounded-2xl border-2 focus-visible:ring-2 focus-visible:ring-primary shadow-sm"
+                className="pl-12 h-12 md:h-14 text-base rounded-xl border-2 focus-visible:ring-2 focus-visible:ring-primary shadow-sm"
               />
             </div>
-            
-            <div className="flex items-center gap-3">
-              <MapPin className="h-5 w-5 text-muted-foreground flex-shrink-0" strokeWidth={2} />
-              <Select value={selectedCity} onValueChange={setSelectedCity}>
-                <SelectTrigger className="h-12 text-base rounded-xl border-2">
-                  <SelectValue placeholder="All Locations" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Locations</SelectItem>
-                  {cities.map((city) => (
-                    <SelectItem key={city} value={city}>
-                      {city}
-                      {userCity && city.toLowerCase() === userCity.toLowerCase() && " (Near you)"}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+
+            {/* Location Filter */}
+            <div className="space-y-3">
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="flex items-center gap-2 flex-1">
+                  <MapPin className="h-5 w-5 text-muted-foreground flex-shrink-0" strokeWidth={2} />
+                  <Select value={selectedCity} onValueChange={setSelectedCity}>
+                    <SelectTrigger className="h-12 text-base rounded-xl border-2 flex-1">
+                      <SelectValue placeholder="Select Location" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Locations</SelectItem>
+                      {cities.map((city) => (
+                        <SelectItem key={city} value={city}>
+                          {city}
+                          {userCity && city.toLowerCase() === userCity.toLowerCase() && " (Near you)"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <Button
+                  variant="outline"
+                  onClick={handleUseMyLocation}
+                  disabled={isDetectingLocation}
+                  className="h-12 rounded-xl border-2 font-semibold px-4 sm:px-6 whitespace-nowrap"
+                >
+                  <Navigation className={`h-4 w-4 mr-2 ${isDetectingLocation ? 'animate-spin' : ''}`} strokeWidth={2} />
+                  {isDetectingLocation ? "Detecting..." : "Use My Location"}
+                </Button>
+              </div>
+
+              {/* Distance Slider (shown when location is selected) */}
+              {selectedCity !== "all" && (
+                <div className="bg-muted/50 rounded-xl p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <label className="text-sm font-medium">Search Radius</label>
+                    <span className="text-sm text-muted-foreground font-semibold">{distanceFilter[0]} km</span>
+                  </div>
+                  <Slider
+                    value={distanceFilter}
+                    onValueChange={setDistanceFilter}
+                    min={5}
+                    max={100}
+                    step={5}
+                    className="w-full"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Currently showing jobs in {selectedCity} (distance filtering requires facility coordinates)
+                  </p>
+                </div>
+              )}
             </div>
+
             {userCity && selectedCity !== "all" && (
-              <p className="text-sm text-muted-foreground text-center">
-                Showing jobs near {userCity}
-              </p>
+              <div className="text-center">
+                <p className="text-sm text-muted-foreground">
+                  📍 Showing jobs near <span className="font-semibold text-foreground">{userCity}</span>
+                </p>
+              </div>
             )}
           </div>
           
-          <div className="text-center mt-5">
-            <p className="text-base text-muted-foreground">
-              Want to apply? <Button variant="link" onClick={() => navigate("/auth")} className="p-0 text-base font-semibold">Sign up now</Button>
+          <div className="text-center mt-6">
+            <p className="text-sm text-muted-foreground">
+              Ready to apply? <Button variant="link" onClick={() => navigate("/auth")} className="p-0 text-sm font-semibold h-auto">Sign up now</Button>
             </p>
           </div>
         </div>
 
         {/* Results Count */}
-        <div className="mb-8">
-          <h2 className="text-2xl md:text-3xl font-bold">
-            {filteredJobs.length} {filteredJobs.length === 1 ? "Position" : "Positions"} Available
+        <div className="mb-6 md:mb-8">
+          <h2 className="text-xl md:text-2xl font-bold text-center md:text-left">
+            {filteredJobs.length} {filteredJobs.length === 1 ? "Shift" : "Shifts"} Available
           </h2>
         </div>
 
@@ -248,7 +319,7 @@ export default function Jobs() {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
             {filteredJobs.map((job) => (
               <JobCard
                 key={job.id}
@@ -263,13 +334,13 @@ export default function Jobs() {
       </main>
 
       {/* CTA Footer */}
-      <section className="bg-gradient-to-br from-accent to-muted border-t mt-20">
-        <div className="container mx-auto px-6 py-16 md:py-20 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold mb-5">Ready to Apply?</h2>
-          <p className="text-base md:text-lg text-foreground/80 mb-8 max-w-2xl mx-auto leading-relaxed">
-            Create your free account to apply for positions and manage your applications all in one place.
+      <section className="bg-gradient-to-br from-accent to-muted border-t mt-16 md:mt-20">
+        <div className="container mx-auto px-4 md:px-6 py-12 md:py-16 text-center">
+          <h2 className="text-2xl md:text-3xl font-bold mb-4">Ready to Apply?</h2>
+          <p className="text-sm md:text-base text-foreground/80 mb-6 md:mb-8 max-w-xl mx-auto">
+            Create your free account to apply for shifts and manage your applications.
           </p>
-          <Button size="lg" onClick={() => navigate("/auth")} className="shadow-lg">
+          <Button size="lg" onClick={() => navigate("/auth")} className="shadow-lg w-full sm:w-auto">
             Sign Up Now
           </Button>
         </div>
