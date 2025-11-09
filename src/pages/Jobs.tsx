@@ -2,10 +2,11 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Briefcase, Search, ArrowLeft } from "lucide-react";
+import { Briefcase, Search, ArrowLeft, MapPin } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import JobCard from "@/components/dashboard/JobCard";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface JobPost {
   id: string;
@@ -30,25 +31,36 @@ export default function Jobs() {
   const [filteredJobs, setFilteredJobs] = useState<JobPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCity, setSelectedCity] = useState<string>("all");
+  const [cities, setCities] = useState<string[]>([]);
 
   useEffect(() => {
     fetchJobs();
   }, []);
 
   useEffect(() => {
+    let filtered = jobs;
+
+    // Filter by search term
     if (searchTerm) {
-      const filtered = jobs.filter(
+      filtered = filtered.filter(
         (job) =>
           job.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
           job.department.toLowerCase().includes(searchTerm.toLowerCase()) ||
           job.required_specialization.toLowerCase().includes(searchTerm.toLowerCase()) ||
           job.hospital_profiles.hospital_name.toLowerCase().includes(searchTerm.toLowerCase())
       );
-      setFilteredJobs(filtered);
-    } else {
-      setFilteredJobs(jobs);
     }
-  }, [searchTerm, jobs]);
+
+    // Filter by city
+    if (selectedCity !== "all") {
+      filtered = filtered.filter(
+        (job) => job.hospital_profiles.city === selectedCity
+      );
+    }
+
+    setFilteredJobs(filtered);
+  }, [searchTerm, selectedCity, jobs]);
 
   const fetchJobs = async () => {
     try {
@@ -67,6 +79,16 @@ export default function Jobs() {
       if (error) throw error;
       setJobs(data || []);
       setFilteredJobs(data || []);
+
+      // Extract unique cities
+      const uniqueCities = Array.from(
+        new Set(
+          (data || [])
+            .map((job) => job.hospital_profiles.city)
+            .filter(Boolean)
+        )
+      ).sort();
+      setCities(uniqueCities);
     } catch (error) {
       console.error("Error fetching jobs:", error);
     } finally {
@@ -93,18 +115,38 @@ export default function Jobs() {
 
       {/* Main Content */}
       <main className="container mx-auto px-6 py-10 md:py-12">
-        {/* Search Bar */}
+        {/* Search and Filter Bar */}
         <div className="mb-10 md:mb-12">
-          <div className="relative max-w-3xl mx-auto">
-            <Search className="absolute left-5 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" strokeWidth={2} />
-            <Input
-              type="text"
-              placeholder="Search by job title, department, specialization, or hospital..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-14 h-14 text-base rounded-2xl border-2 focus-visible:ring-2 focus-visible:ring-primary shadow-sm"
-            />
+          <div className="max-w-3xl mx-auto space-y-4">
+            <div className="relative">
+              <Search className="absolute left-5 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" strokeWidth={2} />
+              <Input
+                type="text"
+                placeholder="Search by job title, department, specialization, or hospital..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-14 h-14 text-base rounded-2xl border-2 focus-visible:ring-2 focus-visible:ring-primary shadow-sm"
+              />
+            </div>
+            
+            <div className="flex items-center gap-3">
+              <MapPin className="h-5 w-5 text-muted-foreground flex-shrink-0" strokeWidth={2} />
+              <Select value={selectedCity} onValueChange={setSelectedCity}>
+                <SelectTrigger className="h-12 text-base rounded-xl border-2">
+                  <SelectValue placeholder="All Locations" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Locations</SelectItem>
+                  {cities.map((city) => (
+                    <SelectItem key={city} value={city}>
+                      {city}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
+          
           <div className="text-center mt-5">
             <p className="text-base text-muted-foreground">
               Want to apply? <Button variant="link" onClick={() => navigate("/auth")} className="p-0 text-base font-semibold">Sign up now</Button>
@@ -130,14 +172,21 @@ export default function Jobs() {
             <CardContent className="pt-6 text-center py-20">
               <Briefcase className="mx-auto h-20 w-20 text-muted-foreground mb-6" strokeWidth={1.5} />
               <h3 className="text-2xl font-bold mb-3">
-                {searchTerm ? "No jobs match your search" : "No job postings available"}
+                {searchTerm || selectedCity !== "all" ? "No jobs match your filters" : "No job postings available"}
               </h3>
               <p className="text-base text-muted-foreground mb-8 max-w-md mx-auto">
-                {searchTerm ? "Try adjusting your search terms" : "Check back soon for new opportunities"}
+                {searchTerm || selectedCity !== "all" ? "Try adjusting your search terms or location" : "Check back soon for new opportunities"}
               </p>
-              {searchTerm && (
-                <Button variant="outline" onClick={() => setSearchTerm("")} size="lg">
-                  Clear Search
+              {(searchTerm || selectedCity !== "all") && (
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    setSearchTerm("");
+                    setSelectedCity("all");
+                  }} 
+                  size="lg"
+                >
+                  Clear Filters
                 </Button>
               )}
             </CardContent>
