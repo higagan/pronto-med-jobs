@@ -2,13 +2,19 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Briefcase, Search, ArrowLeft, MapPin, Navigation } from "lucide-react";
+import { Briefcase, Search, ArrowLeft, Navigation, Filter, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import JobCard from "@/components/dashboard/JobCard";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { toast } from "@/hooks/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface JobPost {
   id: string;
@@ -39,6 +45,7 @@ export default function Jobs() {
   const [locationDetected, setLocationDetected] = useState(false);
   const [distanceFilter, setDistanceFilter] = useState<number[]>([50]); // km
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
     fetchJobs();
@@ -122,26 +129,27 @@ export default function Jobs() {
   useEffect(() => {
     let filtered = jobs;
 
-    // Filter by search term
+    // Filter by search term (including city search)
     if (searchTerm) {
       filtered = filtered.filter(
         (job) =>
           job.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
           job.department.toLowerCase().includes(searchTerm.toLowerCase()) ||
           job.required_specialization.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          job.hospital_profiles.hospital_name.toLowerCase().includes(searchTerm.toLowerCase())
+          job.hospital_profiles.hospital_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          (job.hospital_profiles.city && job.hospital_profiles.city.toLowerCase().includes(searchTerm.toLowerCase()))
       );
     }
 
-    // Filter by city
-    if (selectedCity !== "all") {
+    // Filter by detected city location
+    if (userCity && locationDetected) {
       filtered = filtered.filter(
-        (job) => job.hospital_profiles.city === selectedCity
+        (job) => job.hospital_profiles.city?.toLowerCase() === userCity.toLowerCase()
       );
     }
 
     setFilteredJobs(filtered);
-  }, [searchTerm, selectedCity, jobs]);
+  }, [searchTerm, jobs, userCity, locationDetected]);
 
   const fetchJobs = async () => {
     try {
@@ -196,59 +204,66 @@ export default function Jobs() {
 
       {/* Main Content */}
       <main className="container mx-auto px-4 md:px-6 py-6 md:py-10">
-        {/* Search and Filter Bar */}
+        {/* Simplified Search Bar */}
         <div className="mb-8 md:mb-10">
           <div className="max-w-2xl mx-auto space-y-4">
-            {/* Search Bar */}
-            <div className="relative">
-              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" strokeWidth={2} />
-              <Input
-                type="text"
-                placeholder="Search specialty, facility, or city..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-12 h-12 md:h-14 text-base rounded-xl border-2 focus-visible:ring-2 focus-visible:ring-primary shadow-sm"
-              />
-            </div>
-
-            {/* Location Filter */}
-            <div className="space-y-3">
-              <div className="flex flex-col sm:flex-row gap-3">
-                <div className="flex items-center gap-2 flex-1">
-                  <MapPin className="h-5 w-5 text-muted-foreground flex-shrink-0" strokeWidth={2} />
-                  <Select value={selectedCity} onValueChange={setSelectedCity}>
-                    <SelectTrigger className="h-12 text-base rounded-xl border-2 flex-1">
-                      <SelectValue placeholder="Select Location" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Locations</SelectItem>
-                      {cities.map((city) => (
-                        <SelectItem key={city} value={city}>
-                          {city}
-                          {userCity && city.toLowerCase() === userCity.toLowerCase() && " (Near you)"}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                
+            {/* Primary Search Row */}
+            <div className="flex gap-2 md:gap-3">
+              <div className="relative flex-1">
+                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" strokeWidth={2} />
+                <Input
+                  type="text"
+                  placeholder="Search specialty, facility, or city..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-12 pr-12 h-12 md:h-14 text-base rounded-xl border-2 focus-visible:ring-2 focus-visible:ring-primary shadow-sm"
+                />
                 <Button
-                  variant="outline"
-                  onClick={handleUseMyLocation}
-                  disabled={isDetectingLocation}
-                  className="h-12 rounded-xl border-2 font-semibold px-4 sm:px-6 whitespace-nowrap"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setShowFilters(true)}
+                  className="absolute right-1 top-1/2 transform -translate-y-1/2 h-10 w-10 rounded-lg"
                 >
-                  <Navigation className={`h-4 w-4 mr-2 ${isDetectingLocation ? 'animate-spin' : ''}`} strokeWidth={2} />
-                  {isDetectingLocation ? "Detecting..." : "Use My Location"}
+                  <Filter className="h-5 w-5" strokeWidth={2} />
                 </Button>
               </div>
+              
+              <Button
+                variant={locationDetected && userCity ? "default" : "outline"}
+                onClick={handleUseMyLocation}
+                disabled={isDetectingLocation}
+                className="h-12 md:h-14 rounded-xl border-2 font-semibold px-4 md:px-6 whitespace-nowrap flex-shrink-0"
+              >
+                <Navigation className={`h-4 w-4 mr-2 ${isDetectingLocation ? 'animate-spin' : ''}`} strokeWidth={2} />
+                <span className="hidden sm:inline">{isDetectingLocation ? "Detecting..." : locationDetected && userCity ? userCity : "Near Me"}</span>
+                <span className="sm:hidden">{isDetectingLocation ? "..." : "Near Me"}</span>
+              </Button>
+            </div>
 
-              {/* Distance Slider (shown when location is selected) */}
-              {selectedCity !== "all" && (
-                <div className="bg-muted/50 rounded-xl p-4 space-y-3">
+            {/* Active Location Filter Display */}
+            {locationDetected && userCity && (
+              <div className="bg-secondary/10 rounded-xl p-4 border-2 border-secondary/20 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Navigation className="h-4 w-4 text-secondary" strokeWidth={2} />
+                    <span className="text-sm font-semibold text-secondary">Showing jobs near {userCity}</span>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setUserCity(null);
+                      setLocationDetected(false);
+                    }}
+                    className="h-8 px-2"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+                <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <label className="text-sm font-medium">Search Radius</label>
-                    <span className="text-sm text-muted-foreground font-semibold">{distanceFilter[0]} km</span>
+                    <label className="text-xs font-medium text-muted-foreground">Search Radius</label>
+                    <span className="text-xs text-muted-foreground font-semibold">{distanceFilter[0]} km</span>
                   </div>
                   <Slider
                     value={distanceFilter}
@@ -258,18 +273,7 @@ export default function Jobs() {
                     step={5}
                     className="w-full"
                   />
-                  <p className="text-xs text-muted-foreground">
-                    Currently showing jobs in {selectedCity} (distance filtering requires facility coordinates)
-                  </p>
                 </div>
-              )}
-            </div>
-
-            {userCity && selectedCity !== "all" && (
-              <div className="text-center">
-                <p className="text-sm text-muted-foreground">
-                  📍 Showing jobs near <span className="font-semibold text-foreground">{userCity}</span>
-                </p>
               </div>
             )}
           </div>
@@ -305,11 +309,12 @@ export default function Jobs() {
                 {searchTerm || selectedCity !== "all" ? "Try adjusting your search terms or location" : "Check back soon for new opportunities"}
               </p>
               {(searchTerm || selectedCity !== "all") && (
-                <Button 
+              <Button 
                   variant="outline" 
                   onClick={() => {
                     setSearchTerm("");
-                    setSelectedCity("all");
+                    setUserCity(null);
+                    setLocationDetected(false);
                   }} 
                   size="lg"
                 >
@@ -332,6 +337,26 @@ export default function Jobs() {
           </div>
         )}
       </main>
+
+      {/* Advanced Filters Modal */}
+      <Dialog open={showFilters} onOpenChange={setShowFilters}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Advanced Filters</DialogTitle>
+            <DialogDescription>
+              More filtering options coming soon
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <p className="text-sm text-muted-foreground text-center">
+              Advanced filters for date range, shift time, specialization, and pay rate will be available in a future update.
+            </p>
+            <Button onClick={() => setShowFilters(false)} className="w-full">
+              Close
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* CTA Footer */}
       <section className="bg-gradient-to-br from-accent to-muted border-t mt-16 md:mt-20">

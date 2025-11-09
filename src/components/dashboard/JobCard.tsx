@@ -302,7 +302,7 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
           )}
 
           {isHospital && (
-            <div className="flex flex-col gap-3 pt-4">
+            <div className="flex flex-col gap-3 pt-4 border-t">
               <Button
                 size="sm"
                 variant="default"
@@ -339,7 +339,7 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
           )}
 
           {!isHospital && job.status === "open" && (
-            <div className="pt-2">
+            <div className="pt-4 border-t">
               {!showLoginPrompt && profileCompletion < 70 && (
                 <p className="text-sm text-destructive text-center font-medium mb-3">
                   Complete {70 - profileCompletion}% more of your profile to apply
