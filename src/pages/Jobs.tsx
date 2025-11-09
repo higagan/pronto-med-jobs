@@ -33,10 +33,60 @@ export default function Jobs() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCity, setSelectedCity] = useState<string>("all");
   const [cities, setCities] = useState<string[]>([]);
+  const [userCity, setUserCity] = useState<string | null>(null);
+  const [locationDetected, setLocationDetected] = useState(false);
 
   useEffect(() => {
     fetchJobs();
+    detectUserLocation();
   }, []);
+
+  // Auto-select user's city once jobs are loaded and location is detected
+  useEffect(() => {
+    if (userCity && cities.length > 0 && !locationDetected) {
+      // Check if user's city exists in available cities
+      const matchingCity = cities.find(
+        city => city.toLowerCase() === userCity.toLowerCase()
+      );
+      if (matchingCity) {
+        setSelectedCity(matchingCity);
+      }
+      setLocationDetected(true);
+    }
+  }, [userCity, cities, locationDetected]);
+
+  const detectUserLocation = async () => {
+    if (!navigator.geolocation) return;
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        
+        // Reverse geocode using OpenStreetMap Nominatim API (free, no API key needed)
+        try {
+          const response = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`
+          );
+          const data = await response.json();
+          
+          // Extract city from response
+          const city = data.address?.city || 
+                      data.address?.town || 
+                      data.address?.village || 
+                      data.address?.state_district;
+          
+          if (city) {
+            setUserCity(city);
+          }
+        } catch (error) {
+          console.error("Error reverse geocoding:", error);
+        }
+      },
+      (error) => {
+        console.log("Location access denied or unavailable:", error);
+      }
+    );
+  };
 
   useEffect(() => {
     let filtered = jobs;
@@ -140,11 +190,17 @@ export default function Jobs() {
                   {cities.map((city) => (
                     <SelectItem key={city} value={city}>
                       {city}
+                      {userCity && city.toLowerCase() === userCity.toLowerCase() && " (Near you)"}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
+            {userCity && selectedCity !== "all" && (
+              <p className="text-sm text-muted-foreground text-center">
+                Showing jobs near {userCity}
+              </p>
+            )}
           </div>
           
           <div className="text-center mt-5">
