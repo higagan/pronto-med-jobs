@@ -99,17 +99,17 @@ export default function Index() {
             <div className="space-y-8 md:space-y-10 animate-fade-in">
               <Badge className="w-fit shadow-sm" variant="secondary">
                 <Sparkles className="h-3 w-3 mr-1.5" strokeWidth={2} />
-                Trusted by 500+ Healthcare Facilities
+                Trusted by Facilities Across India
               </Badge>
               
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold font-heading leading-[1.1] tracking-tight text-primary">
-                Find Qualified Healthcare Professionals for 
+                Find Staff for 
                 <span className="text-secondary"> Any Shift </span>
                 — Instantly
               </h1>
               
               <p className="text-lg md:text-xl text-muted-foreground leading-relaxed max-w-xl">
-                Hospitals post locum shifts. Doctors and nurses apply, work, and get rated — all in one secure platform.
+                Hospitals post shifts. Dedicated doctors and nurses apply, and you review profiles instantly.
               </p>
               
               <div className="flex flex-col sm:flex-row gap-4">
@@ -138,7 +138,7 @@ export default function Index() {
               <div className="flex flex-wrap gap-6 md:gap-8 pt-4">
                 <div className="flex items-center gap-2.5 text-sm md:text-base text-foreground">
                   <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" strokeWidth={2} />
-                  <span>Verified professionals</span>
+                  <span>Dedicated Professional Network</span>
                 </div>
                 <div className="flex items-center gap-2.5 text-sm md:text-base text-foreground">
                   <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" strokeWidth={2} />
@@ -146,7 +146,7 @@ export default function Index() {
                 </div>
                 <div className="flex items-center gap-2.5 text-sm md:text-base text-foreground">
                   <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" strokeWidth={2} />
-                  <span>Rated system</span>
+                  <span>Transparent Profile Feedback</span>
                 </div>
               </div>
             </div>
