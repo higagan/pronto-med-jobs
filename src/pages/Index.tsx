@@ -102,9 +102,9 @@ export default function Index() {
                 Trusted by 500+ Healthcare Facilities
               </Badge>
               
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-[1.1] tracking-tight">
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold font-heading leading-[1.1] tracking-tight text-primary">
                 Find Qualified Healthcare Professionals for 
-                <span className="text-primary"> Any Shift </span>
+                <span className="text-secondary"> Any Shift </span>
                 — Instantly
               </h1>
               
@@ -136,16 +136,16 @@ export default function Index() {
 
               {/* Trust Indicators */}
               <div className="flex flex-wrap gap-6 md:gap-8 pt-4">
-                <div className="flex items-center gap-2.5 text-sm md:text-base text-muted-foreground">
-                  <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0" strokeWidth={2} />
+                <div className="flex items-center gap-2.5 text-sm md:text-base text-foreground">
+                  <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" strokeWidth={2} />
                   <span>Verified professionals</span>
                 </div>
-                <div className="flex items-center gap-2.5 text-sm md:text-base text-muted-foreground">
-                  <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0" strokeWidth={2} />
+                <div className="flex items-center gap-2.5 text-sm md:text-base text-foreground">
+                  <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" strokeWidth={2} />
                   <span>Secure payments</span>
                 </div>
-                <div className="flex items-center gap-2.5 text-sm md:text-base text-muted-foreground">
-                  <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0" strokeWidth={2} />
+                <div className="flex items-center gap-2.5 text-sm md:text-base text-foreground">
+                  <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" strokeWidth={2} />
                   <span>Rated system</span>
                 </div>
               </div>
@@ -177,8 +177,8 @@ export default function Index() {
                   <stat.icon className="h-8 w-8 text-primary" strokeWidth={1.5} />
                 </div>
                 <div>
-                  <div className="text-3xl md:text-4xl font-bold">{stat.value}</div>
-                  <div className="text-sm md:text-base text-muted-foreground mt-1">{stat.label}</div>
+                  <div className="text-3xl md:text-4xl font-bold font-heading text-primary">{stat.value}</div>
+                  <div className="text-sm md:text-base text-foreground mt-1">{stat.label}</div>
                 </div>
               </div>
             ))}
@@ -192,7 +192,7 @@ export default function Index() {
           <Badge variant="secondary">
             Simple Process
           </Badge>
-          <h2 className="text-4xl md:text-5xl font-bold">How It Works</h2>
+          <h2 className="text-4xl md:text-5xl font-bold font-heading text-primary">How It Works</h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
             Three simple steps to connect hospitals with healthcare professionals.
           </p>
@@ -206,7 +206,7 @@ export default function Index() {
             <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-primary-foreground font-bold mb-3 shadow-sm">
               1
             </div>
-            <h3 className="text-xl md:text-2xl font-bold">Post Open Shifts</h3>
+            <h3 className="text-xl md:text-2xl font-bold font-heading text-primary">Post Open Shifts</h3>
             <p className="text-base text-muted-foreground leading-relaxed">
               Hospitals post open shifts with date, role, and department details.
             </p>
@@ -219,7 +219,7 @@ export default function Index() {
             <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-primary-foreground font-bold mb-3 shadow-sm">
               2
             </div>
-            <h3 className="text-xl md:text-2xl font-bold">Professionals Apply</h3>
+            <h3 className="text-xl md:text-2xl font-bold font-heading text-primary">Professionals Apply</h3>
             <p className="text-base text-muted-foreground leading-relaxed">
               Verified professionals browse available shifts and apply instantly.
             </p>
@@ -232,7 +232,7 @@ export default function Index() {
             <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-primary-foreground font-bold mb-3 shadow-sm">
               3
             </div>
-            <h3 className="text-xl md:text-2xl font-bold">Match & Rate</h3>
+            <h3 className="text-xl md:text-2xl font-bold font-heading text-primary">Match & Rate</h3>
             <p className="text-base text-muted-foreground leading-relaxed">
               Get matched, complete the shift, and build your reputation through ratings.
             </p>
@@ -250,7 +250,7 @@ export default function Index() {
                   <Badge variant="secondary">
                     For Hospitals & Clinics
                   </Badge>
-                  <h2 className="text-4xl md:text-5xl font-bold">Manage Staffing Gaps Efficiently</h2>
+                  <h2 className="text-4xl md:text-5xl font-bold font-heading text-primary">Manage Staffing Gaps Efficiently</h2>
                   <p className="text-xl text-muted-foreground">
                     Post verified short-term or on-duty jobs and connect with qualified candidates instantly.
                   </p>
@@ -268,8 +268,8 @@ export default function Index() {
                         <item.icon className="h-7 w-7 text-primary" strokeWidth={1.5} />
                       </div>
                       <div>
-                        <h3 className="text-lg md:text-xl font-bold mb-1.5">{item.title}</h3>
-                        <p className="text-base text-muted-foreground leading-relaxed">{item.desc}</p>
+                        <h3 className="text-lg md:text-xl font-bold font-heading text-primary mb-1.5">{item.title}</h3>
+                        <p className="text-base text-foreground leading-relaxed">{item.desc}</p>
                       </div>
                     </div>
                   ))}
@@ -369,7 +369,7 @@ export default function Index() {
                   <Badge variant="secondary">
                     For Healthcare Professionals
                   </Badge>
-                  <h2 className="text-4xl md:text-5xl font-bold">Find Flexible Shifts That Fit Your Schedule</h2>
+                  <h2 className="text-4xl md:text-5xl font-bold font-heading text-primary">Find Flexible Shifts That Fit Your Schedule</h2>
                   <p className="text-xl text-muted-foreground">
                     Browse locum opportunities, get paid for quality work, and build your professional reputation.
                   </p>
@@ -387,8 +387,8 @@ export default function Index() {
                         <item.icon className="h-7 w-7 text-primary" strokeWidth={1.5} />
                       </div>
                       <div>
-                        <h3 className="text-lg md:text-xl font-bold mb-1.5">{item.title}</h3>
-                        <p className="text-base text-muted-foreground leading-relaxed">{item.desc}</p>
+                        <h3 className="text-lg md:text-xl font-bold font-heading text-primary mb-1.5">{item.title}</h3>
+                        <p className="text-base text-foreground leading-relaxed">{item.desc}</p>
                       </div>
                     </div>
                   ))}
@@ -420,7 +420,7 @@ export default function Index() {
               <Badge className="mb-6 bg-primary-foreground/20 text-primary-foreground border-primary-foreground/30">
                 Join Today
               </Badge>
-              <h2 className="text-4xl md:text-5xl font-bold mb-6">
+              <h2 className="text-4xl md:text-5xl font-bold font-heading mb-6">
                 Join the Future of Flexible Healthcare Staffing
               </h2>
               <p className="text-xl mb-10 max-w-2xl mx-auto opacity-90">
@@ -468,24 +468,24 @@ export default function Index() {
             </div>
             
             <div>
-              <h4 className="font-semibold mb-4">For Professionals</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
+              <h4 className="font-semibold font-heading text-primary mb-4">For Professionals</h4>
+              <ul className="space-y-2 text-sm text-foreground">
                 <li><a href="/jobs" className="hover:text-primary transition-colors">Browse Jobs</a></li>
                 <li><a href="/auth" className="hover:text-primary transition-colors">Create Profile</a></li>
               </ul>
             </div>
             
             <div>
-              <h4 className="font-semibold mb-4">For Facilities</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
+              <h4 className="font-semibold font-heading text-primary mb-4">For Facilities</h4>
+              <ul className="space-y-2 text-sm text-foreground">
                 <li><a href="/auth" className="hover:text-primary transition-colors">Post a Job</a></li>
                 <li><a href="/auth" className="hover:text-primary transition-colors">Find Talent</a></li>
               </ul>
             </div>
             
             <div>
-              <h4 className="font-semibold mb-4">Company</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
+              <h4 className="font-semibold font-heading text-primary mb-4">Company</h4>
+              <ul className="space-y-2 text-sm text-foreground">
                 <li><a href="#" className="hover:text-primary transition-colors">About Us</a></li>
                 <li><a href="#" className="hover:text-primary transition-colors">Contact</a></li>
               </ul>
