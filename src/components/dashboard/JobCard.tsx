@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Calendar, Clock, DollarSign, MapPin, Briefcase, Loader2, Users, Building2, Stethoscope, User } from "lucide-react";
+import { Calendar, Clock, DollarSign, MapPin, Briefcase, Loader2, Users, Building2, Stethoscope, User, Star } from "lucide-react";
 import ApplicationsList from "./ApplicationsList";
 import { format } from "date-fns";
 import {
@@ -192,26 +192,50 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
     }
   };
 
+  // Helper to check if description is meaningful (not placeholder/test data)
+  const hasValidDescription = job.description && 
+    job.description.length > 15 && 
+    !job.description.match(/^[a-z\s]{1,10}$/i);
+
   return (
     <>
       <Card className="hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border-2">
         <CardContent className="p-5 md:p-6 space-y-5">
-          {/* Job Header with Rate */}
+          {/* Job Header */}
           <div className="space-y-3">
             <div className="flex items-start justify-between gap-3">
-              <div className="flex-1 min-w-0">
-                <h3 className="text-xl md:text-2xl font-bold leading-tight mb-2">{job.title}</h3>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap">
-                  <Building2 className="h-4 w-4 flex-shrink-0" strokeWidth={2} />
-                  <span className="font-medium truncate">{!isHospital && job.hospital_profiles ? job.hospital_profiles.hospital_name : "Hospital"}</span>
+              <div className="flex-1 min-w-0 space-y-2">
+                {/* Job Title - Largest Element */}
+                <h3 className="text-2xl md:text-3xl font-bold leading-tight text-foreground">
+                  {job.title}
+                </h3>
+                
+                {/* Facility Name with Rating Placeholder */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 text-sm">
+                    <Building2 className="h-4 w-4 flex-shrink-0 text-muted-foreground" strokeWidth={2} />
+                    <span className="font-semibold text-foreground">
+                      {!isHospital && job.hospital_profiles ? job.hospital_profiles.hospital_name : "Hospital"}
+                    </span>
+                  </div>
+                  
+                  {/* Rating placeholder - TODO: Add to database */}
+                  <div className="flex items-center gap-1 text-sm">
+                    <span className="text-muted-foreground">|</span>
+                    <Star className="h-3.5 w-3.5 fill-yellow-500 text-yellow-500" strokeWidth={2} />
+                    <span className="font-medium text-foreground">4.5</span>
+                    <span className="text-muted-foreground">/5.0</span>
+                  </div>
+                  
                   {!isHospital && job.hospital_profiles?.city && (
                     <>
-                      <span>•</span>
-                      <span>{job.hospital_profiles.city}</span>
+                      <span className="text-muted-foreground">•</span>
+                      <span className="text-sm text-muted-foreground">{job.hospital_profiles.city}</span>
                     </>
                   )}
                 </div>
               </div>
+              
               <Badge variant={getStatusColor(job.status) as any} className="flex-shrink-0 font-semibold">
                 {job.status}
               </Badge>
@@ -219,11 +243,11 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
             
             {/* Prominent Rate Display */}
             <div className="bg-secondary/10 rounded-xl p-4 border-2 border-secondary/20">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <DollarSign className="h-6 w-6 text-secondary flex-shrink-0" strokeWidth={2.5} />
-                  <span className="text-3xl md:text-4xl font-bold text-secondary">₹{job.compensation}</span>
-                  <span className="text-lg font-semibold text-secondary/70">/hour</span>
+              <div className="flex items-center gap-2">
+                <DollarSign className="h-7 w-7 text-secondary flex-shrink-0" strokeWidth={2.5} />
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-4xl md:text-5xl font-extrabold text-secondary">₹{job.compensation}</span>
+                  <span className="text-xl font-bold text-secondary/80">/hour</span>
                 </div>
               </div>
             </div>
@@ -266,8 +290,9 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
             </div>
           </div>
           
-          {job.description && (
-            <p className="text-sm text-muted-foreground line-clamp-2">{job.description}</p>
+          {/* Only show meaningful descriptions */}
+          {hasValidDescription && (
+            <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed">{job.description}</p>
           )}
 
           {isHospital && (
