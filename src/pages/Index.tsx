@@ -150,15 +150,6 @@ export default function Index() {
                 </div>
               </div>
             </div>
-
-            <div className="relative h-[400px] md:h-[500px] lg:h-[600px] animate-fade-in" style={{ animationDelay: '0.2s' }}>
-              <div className="absolute inset-0 bg-gradient-to-tr from-primary/15 to-secondary/10 rounded-3xl blur-3xl" />
-              <img
-                src={heroImage}
-                alt="Healthcare professionals collaborating with hospital staff"
-                className="relative rounded-3xl shadow-2xl object-cover w-full h-full"
-              />
-            </div>
           </div>
         </div>
       </section>

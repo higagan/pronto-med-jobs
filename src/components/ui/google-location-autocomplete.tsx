@@ -34,8 +34,7 @@ export default function GoogleLocationAutocomplete({
   const inputRef = useRef<HTMLInputElement>(null);
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
 
-  // Replace with your Google Maps API key
-  const GOOGLE_MAPS_API_KEY = "YOUR_GOOGLE_MAPS_API_KEY_HERE";
+  const GOOGLE_MAPS_API_KEY = "AIzaSyA8YjtpS8FidOZ__aw5mMZDy2nyehmQv1Q";
 
   const { isLoaded, loadError } = useLoadScript({
     googleMapsApiKey: GOOGLE_MAPS_API_KEY,
@@ -91,42 +90,6 @@ export default function GoogleLocationAutocomplete({
             Failed to load Google Maps. Please check your API key and try again.
           </AlertDescription>
         </Alert>
-      </div>
-    );
-  }
-
-  if (GOOGLE_MAPS_API_KEY === "YOUR_GOOGLE_MAPS_API_KEY_HERE") {
-    return (
-      <div className="space-y-2">
-        <Label>{label} {required && "*"}</Label>
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            Google Maps API key not configured. Get your free API key at{" "}
-            <a
-              href="https://developers.google.com/maps/documentation/javascript/get-api-key"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline font-semibold"
-            >
-              Google Maps Platform
-            </a>
-            {" "}and enable the Places API.
-          </AlertDescription>
-        </Alert>
-        <Input
-          value={address}
-          onChange={(e) => {
-            setAddress(e.target.value);
-            onChange({
-              address: e.target.value,
-              latitude: value?.latitude || null,
-              longitude: value?.longitude || null,
-            });
-          }}
-          placeholder={placeholder}
-          required={required}
-        />
       </div>
     );
   }
