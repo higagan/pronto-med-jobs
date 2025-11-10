@@ -67,6 +67,8 @@ export type Database = {
           description: string | null
           hospital_name: string
           id: string
+          latitude: number | null
+          longitude: number | null
           state: string | null
           updated_at: string | null
           user_id: string
@@ -78,6 +80,8 @@ export type Database = {
           description?: string | null
           hospital_name: string
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           state?: string | null
           updated_at?: string | null
           user_id: string
@@ -89,6 +93,8 @@ export type Database = {
           description?: string | null
           hospital_name?: string
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           state?: string | null
           updated_at?: string | null
           user_id?: string

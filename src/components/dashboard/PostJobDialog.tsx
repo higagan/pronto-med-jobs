@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import LocationAutocomplete from "@/components/ui/location-autocomplete";
 
 const DEPARTMENTS = [
   "Emergency",
@@ -77,6 +78,15 @@ export default function PostJobDialog({
 }: PostJobDialogProps) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [location, setLocation] = useState<{
+    address: string;
+    latitude: number | null;
+    longitude: number | null;
+  }>({
+    address: "",
+    latitude: null,
+    longitude: null,
+  });
 
   const [formData, setFormData] = useState({
     title: "",
@@ -89,11 +99,68 @@ export default function PostJobDialog({
     compensation: "",
   });
 
+  // Fetch hospital's current location when dialog opens
+  useEffect(() => {
+    if (open && hospitalId) {
+      fetchHospitalLocation();
+    }
+  }, [open, hospitalId]);
+
+  const fetchHospitalLocation = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("hospital_profiles")
+        .select("address, city, state, latitude, longitude")
+        .eq("id", hospitalId)
+        .single();
+
+      if (error) throw error;
+
+      if (data) {
+        const addressParts = [data.address, data.city, data.state]
+          .filter(Boolean)
+          .join(", ");
+        
+        setLocation({
+          address: addressParts || "",
+          latitude: data.latitude,
+          longitude: data.longitude,
+        });
+      }
+    } catch (error) {
+      console.error("Error fetching hospital location:", error);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Validate location
+    if (!location.latitude || !location.longitude) {
+      toast({
+        title: "Location Required",
+        description: "Please select a valid location with GPS coordinates for proximity search to work.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setLoading(true);
 
     try {
+      // First, update hospital profile with location coordinates
+      const { error: profileError } = await supabase
+        .from("hospital_profiles")
+        .update({
+          address: location.address,
+          latitude: location.latitude,
+          longitude: location.longitude,
+        })
+        .eq("id", hospitalId);
+
+      if (profileError) throw profileError;
+
+      // Then create the job post
       const { error } = await supabase.from("job_posts").insert({
         hospital_id: hospitalId,
         title: formData.title,
@@ -187,6 +254,15 @@ export default function PostJobDialog({
               required
             />
           </div>
+
+          {/* Location Autocomplete with GPS capture */}
+          <LocationAutocomplete
+            value={location}
+            onChange={setLocation}
+            label="Hospital Location (for proximity search)"
+            required
+            placeholder="Search for hospital address..."
+          />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
