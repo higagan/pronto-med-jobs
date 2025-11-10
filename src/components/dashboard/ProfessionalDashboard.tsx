@@ -8,6 +8,9 @@ import { LogOut, Briefcase, Search, User as UserIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import JobCard from "./JobCard";
 import { Input } from "@/components/ui/input";
+import ComplianceStatusCard from "./ComplianceStatusCard";
+import EarningsSummaryCard from "./EarningsSummaryCard";
+import AvailabilityCalendarWidget from "./AvailabilityCalendarWidget";
 
 interface ProfessionalDashboardProps {
   user: User;
@@ -155,8 +158,29 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
-        {/* Search */}
+        {/* Top Cards Row */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+          {/* Compliance Status */}
+          <ComplianceStatusCard status="current" expiryDate="Dec 31, 2025" />
+          
+          {/* Earnings Summary */}
+          <EarningsSummaryCard upcomingPayouts={45000} totalEarnedYTD={325000} />
+        </div>
+
+        {/* Availability Calendar Widget */}
+        <div className="mb-8">
+          <AvailabilityCalendarWidget />
+        </div>
+
+        {/* Search & Browse Jobs Section */}
         <div className="mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-semibold">Browse Job Opportunities</h2>
+            <Button className="bg-primary hover:bg-primary-hover">
+              <Briefcase className="mr-2 h-4 w-4" />
+              Browse All Jobs
+            </Button>
+          </div>
           <div className="relative max-w-md">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -171,9 +195,9 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
 
         {/* Job Listings */}
         <div className="mb-6">
-          <h2 className="text-xl font-semibold mb-4">
-            Available Positions ({filteredJobs.length})
-          </h2>
+          <h3 className="text-lg font-medium mb-4 text-muted-foreground">
+            Showing {filteredJobs.length} available positions
+          </h3>
         </div>
 
         {loading ? (
