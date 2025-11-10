@@ -43,7 +43,7 @@ export default function Jobs() {
   const [cities, setCities] = useState<string[]>([]);
   const [userCity, setUserCity] = useState<string | null>(null);
   const [locationDetected, setLocationDetected] = useState(false);
-  const [distanceFilter, setDistanceFilter] = useState<number[]>([50]); // km
+  const [distanceFilter, setDistanceFilter] = useState<number[]>([10]); // km - Default to 10km for GPS-first search
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
 
@@ -94,9 +94,10 @@ export default function Jobs() {
           
           if (city) {
             setUserCity(city);
+            setLocationDetected(true);
             toast({
               title: "Location detected",
-              description: `Showing jobs near ${city}`,
+              description: `Showing jobs within ${distanceFilter[0]} km of ${city}`,
             });
           }
         } catch (error) {
@@ -240,13 +241,13 @@ export default function Jobs() {
               </Button>
             </div>
 
-            {/* Active Location Filter Display */}
+            {/* Active Location Filter Display - GPS-First Prominence */}
             {locationDetected && userCity && (
-              <div className="bg-secondary/10 rounded-xl p-4 border-2 border-secondary/20 space-y-3">
+              <div className="bg-primary/5 rounded-xl p-4 border-2 border-primary/20 space-y-3 shadow-sm">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Navigation className="h-4 w-4 text-secondary" strokeWidth={2} />
-                    <span className="text-sm font-semibold text-secondary">Showing jobs near {userCity}</span>
+                    <Navigation className="h-5 w-5 text-primary" strokeWidth={2} />
+                    <span className="text-sm font-bold text-primary">{userCity}, {distanceFilter[0]} km Radius</span>
                   </div>
                   <Button
                     variant="ghost"
@@ -255,15 +256,15 @@ export default function Jobs() {
                       setUserCity(null);
                       setLocationDetected(false);
                     }}
-                    className="h-8 px-2"
+                    className="h-8 px-2 hover:bg-destructive/10"
                   >
                     <X className="h-4 w-4" />
                   </Button>
                 </div>
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-medium text-muted-foreground">Search Radius</label>
-                    <span className="text-xs text-muted-foreground font-semibold">{distanceFilter[0]} km</span>
+                    <label className="text-xs font-semibold text-foreground">Adjust Search Radius</label>
+                    <span className="text-xs text-foreground font-bold">{distanceFilter[0]} km</span>
                   </div>
                   <Slider
                     value={distanceFilter}
