@@ -4,10 +4,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { LogOut, Plus, Briefcase, Users } from "lucide-react";
+import { LogOut, Plus, Briefcase, Users, Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import PostJobDialog from "./PostJobDialog";
 import JobCard from "./JobCard";
+import EditHospitalProfileDialog from "./EditHospitalProfileDialog";
 
 interface HospitalDashboardProps {
   user: User;
@@ -33,6 +34,7 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
   const [jobs, setJobs] = useState<JobPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [showPostDialog, setShowPostDialog] = useState(false);
+  const [showEditProfileDialog, setShowEditProfileDialog] = useState(false);
   const [hospitalProfile, setHospitalProfile] = useState<any>(null);
 
   useEffect(() => {
@@ -98,6 +100,24 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
     });
   };
 
+  const handleProfileUpdated = () => {
+    setShowEditProfileDialog(false);
+    fetchHospitalProfile();
+    toast({
+      title: "Profile Updated",
+      description: "Your hospital profile has been successfully updated.",
+    });
+  };
+
+  const isProfileComplete = () => {
+    return (
+      hospitalProfile?.hospital_name &&
+      hospitalProfile?.latitude &&
+      hospitalProfile?.longitude &&
+      hospitalProfile?.address
+    );
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -109,10 +129,16 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
             </h1>
             <p className="text-sm text-muted-foreground">{user.email}</p>
           </div>
-          <Button variant="outline" onClick={handleLogout}>
-            <LogOut className="mr-2 h-4 w-4" />
-            Logout
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setShowEditProfileDialog(true)}>
+              <Settings className="mr-2 h-4 w-4" />
+              Edit Profile
+            </Button>
+            <Button variant="outline" onClick={handleLogout}>
+              <LogOut className="mr-2 h-4 w-4" />
+              Logout
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -153,10 +179,52 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
           </Card>
         </div>
 
+        {/* Profile Completion Warning */}
+        {!isProfileComplete() && (
+          <Card className="mb-6 border-warning bg-warning/10">
+            <CardContent className="pt-6">
+              <div className="flex items-start gap-4">
+                <Settings className="h-5 w-5 text-warning flex-shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <h3 className="font-semibold text-foreground mb-1">
+                    Complete Your Hospital Profile
+                  </h3>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Please complete your profile with hospital name and GPS-based address before posting jobs. 
+                    This information is required for the "Near Me" search functionality.
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="default"
+                    onClick={() => setShowEditProfileDialog(true)}
+                  >
+                    <Settings className="mr-2 h-4 w-4" />
+                    Complete Profile Now
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Actions */}
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-semibold">Your Job Postings</h2>
-          <Button onClick={() => setShowPostDialog(true)}>
+          <Button
+            onClick={() => {
+              if (!isProfileComplete()) {
+                toast({
+                  title: "Complete Your Profile",
+                  description:
+                    "Please complete your hospital profile before posting jobs.",
+                  variant: "destructive",
+                });
+                setShowEditProfileDialog(true);
+                return;
+              }
+              setShowPostDialog(true);
+            }}
+          >
             <Plus className="mr-2 h-4 w-4" />
             Post New Job
           </Button>
@@ -192,6 +260,13 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
         onOpenChange={setShowPostDialog}
         onSuccess={handleJobPosted}
         hospitalId={hospitalProfile?.id}
+      />
+
+      <EditHospitalProfileDialog
+        open={showEditProfileDialog}
+        onOpenChange={setShowEditProfileDialog}
+        onSuccess={handleProfileUpdated}
+        hospitalProfile={hospitalProfile}
       />
     </div>
   );
