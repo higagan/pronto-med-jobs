@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import LocationAutocomplete from "@/components/ui/location-autocomplete";
+import GoogleLocationAutocomplete from "@/components/ui/google-location-autocomplete";
 
 const DEPARTMENTS = [
   "Emergency",
@@ -255,8 +255,8 @@ export default function PostJobDialog({
             />
           </div>
 
-          {/* Location Autocomplete with GPS capture */}
-          <LocationAutocomplete
+          {/* Google Maps Location Autocomplete with GPS capture */}
+          <GoogleLocationAutocomplete
             value={location}
             onChange={setLocation}
             label="Hospital Location (for proximity search)"

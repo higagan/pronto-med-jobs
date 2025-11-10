@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Calendar, Clock, DollarSign, MapPin, Briefcase, Loader2, Users, Building2, Stethoscope, User, Star } from "lucide-react";
 import ApplicationsList from "./ApplicationsList";
 import { format } from "date-fns";
+import { calculateDistance, formatDistance, extractLocality } from "@/lib/distance";
 import {
   Dialog,
   DialogContent,
@@ -24,9 +25,13 @@ interface JobCardProps {
   professionalId?: string;
   onUpdate: () => void;
   showLoginPrompt?: boolean;
+  userLocation?: {
+    latitude: number;
+    longitude: number;
+  } | null;
 }
 
-export default function JobCard({ job, isHospital, professionalId, onUpdate, showLoginPrompt = false }: JobCardProps) {
+export default function JobCard({ job, isHospital, professionalId, onUpdate, showLoginPrompt = false, userLocation }: JobCardProps) {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
@@ -201,6 +206,32 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
   const showSpecialization = job.required_specialization && 
     job.required_specialization.toLowerCase() !== job.department.toLowerCase();
 
+  // Calculate distance if user location is available
+  const distance = userLocation && job.hospital_profiles?.latitude && job.hospital_profiles?.longitude
+    ? calculateDistance(
+        userLocation.latitude,
+        userLocation.longitude,
+        job.hospital_profiles.latitude,
+        job.hospital_profiles.longitude
+      )
+    : null;
+
+  // Determine location display text
+  const getLocationDisplay = () => {
+    // Authenticated user with GPS access - show distance
+    if (distance !== null && !isHospital) {
+      return formatDistance(distance);
+    }
+    
+    // Unauthenticated or no GPS - show locality/neighborhood
+    if (job.hospital_profiles?.address) {
+      return extractLocality(job.hospital_profiles.address);
+    }
+    
+    // Fallback to city if no address
+    return job.hospital_profiles?.city || "Location not set";
+  };
+
   return (
     <>
       <Card className="hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border-2">
@@ -231,10 +262,15 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
                     <span className="text-muted-foreground">/5.0</span>
                   </div>
                   
-                  {!isHospital && job.hospital_profiles?.city && (
+                  {!isHospital && (
                     <>
                       <span className="text-muted-foreground">•</span>
-                      <span className="text-sm text-muted-foreground">{job.hospital_profiles.city}</span>
+                      <div className="flex items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={2} />
+                        <span className={`text-sm ${distance !== null ? 'text-primary font-semibold' : 'text-muted-foreground'}`}>
+                          {getLocationDisplay()}
+                        </span>
+                      </div>
                     </>
                   )}
                 </div>

@@ -42,6 +42,7 @@ export default function Jobs() {
   const [selectedCity, setSelectedCity] = useState<string>("all");
   const [cities, setCities] = useState<string[]>([]);
   const [userCity, setUserCity] = useState<string | null>(null);
+  const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locationDetected, setLocationDetected] = useState(false);
   const [distanceFilter, setDistanceFilter] = useState<number[]>([10]); // km - Default to 10km for GPS-first search
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
@@ -80,6 +81,9 @@ export default function Jobs() {
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
+        
+        // Store GPS coordinates for distance calculation
+        setUserLocation({ latitude, longitude });
         
         try {
           const response = await fetch(
@@ -160,7 +164,10 @@ export default function Jobs() {
           *,
           hospital_profiles (
             hospital_name,
-            city
+            city,
+            address,
+            latitude,
+            longitude
           )
         `)
         .eq("status", "open")
@@ -252,10 +259,11 @@ export default function Jobs() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => {
-                      setUserCity(null);
-                      setLocationDetected(false);
-                    }}
+                  onClick={() => {
+                    setUserCity(null);
+                    setUserLocation(null);
+                    setLocationDetected(false);
+                  }}
                     className="h-8 px-2 hover:bg-destructive/10"
                   >
                     <X className="h-4 w-4" />
@@ -312,11 +320,12 @@ export default function Jobs() {
               {(searchTerm || selectedCity !== "all") && (
               <Button 
                   variant="outline" 
-                  onClick={() => {
-                    setSearchTerm("");
-                    setUserCity(null);
-                    setLocationDetected(false);
-                  }} 
+                onClick={() => {
+                  setSearchTerm("");
+                  setUserCity(null);
+                  setUserLocation(null);
+                  setLocationDetected(false);
+                }}
                   size="lg"
                 >
                   Clear Filters
@@ -333,6 +342,7 @@ export default function Jobs() {
                 isHospital={false}
                 onUpdate={fetchJobs}
                 showLoginPrompt={true}
+                userLocation={userLocation}
               />
             ))}
           </div>

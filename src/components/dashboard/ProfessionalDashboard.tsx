@@ -27,6 +27,9 @@ interface JobPost {
   hospital_profiles: {
     hospital_name: string;
     city: string;
+    address: string;
+    latitude: number | null;
+    longitude: number | null;
   };
 }
 
@@ -38,10 +41,12 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [professionalProfile, setProfessionalProfile] = useState<any>(null);
+  const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
 
   useEffect(() => {
     fetchProfessionalProfile();
     fetchJobs();
+    detectUserLocation();
   }, [user]);
 
   useEffect(() => {
@@ -82,7 +87,10 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
           *,
           hospital_profiles (
             hospital_name,
-            city
+            city,
+            address,
+            latitude,
+            longitude
           )
         `)
         .eq("status", "open")
@@ -95,6 +103,22 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
       console.error("Error fetching jobs:", error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const detectUserLocation = () => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setUserLocation({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+          });
+        },
+        (error) => {
+          console.log("Location access denied or unavailable:", error);
+        }
+      );
     }
   };
 
@@ -174,6 +198,7 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
                 isHospital={false}
                 professionalId={professionalProfile?.id}
                 onUpdate={fetchJobs}
+                userLocation={userLocation}
               />
             ))}
           </div>
