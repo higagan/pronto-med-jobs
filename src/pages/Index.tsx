@@ -53,7 +53,7 @@ export default function Index() {
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold font-heading leading-[1.1] tracking-tight text-primary">
               Find Dedicated Staff for 
               <span className="text-secondary"> Any Shift </span>
-              — <strong>Quickly</strong>
+              
             </h1>
             
             <p className="text-lg md:text-xl text-muted-foreground leading-relaxed max-w-2xl mx-auto">
