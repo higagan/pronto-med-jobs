@@ -7,6 +7,7 @@ import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import SelectRole from "./pages/SelectRole";
+import MinimalProfileDetails from "./pages/MinimalProfileDetails";
 import Jobs from "./pages/Jobs";
 import ProfessionalProfile from "./pages/ProfessionalProfile";
 import NotFound from "./pages/NotFound";
@@ -24,6 +25,7 @@ const App = () => (
           <Route path="/auth" element={<Auth />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/select-role" element={<SelectRole />} />
+          <Route path="/complete-profile" element={<MinimalProfileDetails />} />
           <Route path="/jobs" element={<Jobs />} />
           <Route path="/profile" element={<ProfessionalProfile />} />
           <Route path="/profile/:id" element={<ProfessionalProfile />} />

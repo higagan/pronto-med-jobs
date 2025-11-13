@@ -1,0 +1,210 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useToast } from "@/hooks/use-toast";
+import { Loader2, Building2, UserCircle, FileText } from "lucide-react";
+
+type UserRole = "hospital" | "professional";
+
+export default function MinimalProfileDetails() {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
+  const [selectedRole, setSelectedRole] = useState<UserRole>("professional");
+  const [fullName, setFullName] = useState("");
+  const [licenseId, setLicenseId] = useState("");
+  const [experienceYears, setExperienceYears] = useState("");
+
+  useEffect(() => {
+    // Check if user is logged in
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!session) {
+        navigate("/auth");
+      }
+    });
+  }, [navigate]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("No user found");
+
+      // Check if profile already exists
+      const { data: existingProfile } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("id", user.id)
+        .single();
+
+      // Update or create profile
+      const { error: profileError } = await supabase
+        .from("profiles")
+        .upsert({
+          id: user.id,
+          full_name: fullName,
+          email: user.email || null,
+          phone: user.phone || null,
+        });
+
+      if (profileError) throw profileError;
+
+      // Check if role already exists
+      const { data: existingRole } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id)
+        .single();
+
+      // Create or update user role
+      if (!existingRole) {
+        const { error: roleError } = await supabase
+          .from("user_roles")
+          .insert({
+            user_id: user.id,
+            role: selectedRole,
+          });
+
+        if (roleError) throw roleError;
+      }
+
+      // Create or update role-specific profile
+      if (selectedRole === "hospital") {
+        const { error: hospitalError } = await supabase
+          .from("hospital_profiles")
+          .upsert({
+            user_id: user.id,
+            hospital_name: fullName,
+          });
+
+        if (hospitalError) throw hospitalError;
+      } else {
+        const { error: professionalError } = await supabase
+          .from("professional_profiles")
+          .upsert({
+            user_id: user.id,
+            specialization: "General",
+            experience_years: experienceYears ? parseInt(experienceYears) : null,
+            qualifications: licenseId || null,
+          });
+
+        if (professionalError) throw professionalError;
+      }
+
+      toast({
+        title: "Profile completed!",
+        description: "Your profile has been set up successfully.",
+      });
+
+      navigate("/dashboard");
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to complete profile",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,hsl(217_91%_60%/.08),transparent_70%)] pointer-events-none"></div>
+      <Card className="w-full max-w-md shadow-xl border-2 border-primary/20 relative z-10">
+        <CardHeader className="space-y-1">
+          <CardTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent text-center">Complete Your Profile</CardTitle>
+          <CardDescription className="text-center">
+            We need a few details to get you started
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="name" className="text-sm font-medium">Full Name</Label>
+              <Input
+                id="name"
+                type="text"
+                placeholder="Enter your full name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
+                className="h-11"
+              />
+            </div>
+
+            <div className="space-y-3">
+              <Label className="text-sm font-medium">Primary Role</Label>
+              <RadioGroup value={selectedRole} onValueChange={(value) => setSelectedRole(value as UserRole)}>
+                <div className="flex items-center space-x-3 p-4 border-2 rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
+                  <RadioGroupItem value="professional" id="professional" />
+                  <Label htmlFor="professional" className="flex items-center cursor-pointer flex-1">
+                    <UserCircle className="mr-3 h-5 w-5 text-primary" />
+                    <div>
+                      <div className="font-medium">Healthcare Professional</div>
+                      <div className="text-xs text-muted-foreground">Find and apply for shifts</div>
+                    </div>
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-3 p-4 border-2 rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
+                  <RadioGroupItem value="hospital" id="hospital" />
+                  <Label htmlFor="hospital" className="flex items-center cursor-pointer flex-1">
+                    <Building2 className="mr-3 h-5 w-5 text-primary" />
+                    <div>
+                      <div className="font-medium">Healthcare Facility</div>
+                      <div className="text-xs text-muted-foreground">Post jobs and find staff</div>
+                    </div>
+                  </Label>
+                </div>
+              </RadioGroup>
+            </div>
+
+            {selectedRole === "professional" && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="license" className="text-sm font-medium">License ID / Experience</Label>
+                  <div className="relative">
+                    <FileText className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                    <Input
+                      id="license"
+                      type="text"
+                      placeholder="Enter your license ID or qualifications"
+                      value={licenseId}
+                      onChange={(e) => setLicenseId(e.target.value)}
+                      className="h-11 pl-10"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="experience" className="text-sm font-medium">Years of Experience (Optional)</Label>
+                  <Input
+                    id="experience"
+                    type="number"
+                    placeholder="e.g., 5"
+                    value={experienceYears}
+                    onChange={(e) => setExperienceYears(e.target.value)}
+                    min="0"
+                    className="h-11"
+                  />
+                </div>
+              </>
+            )}
+
+            <Button type="submit" className="w-full h-11 bg-primary hover:bg-primary-hover text-primary-foreground" disabled={loading}>
+              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Complete Profile
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+

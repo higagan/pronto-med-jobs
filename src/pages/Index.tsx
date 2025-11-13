@@ -22,19 +22,19 @@ export default function Index() {
   return (
     <div className="min-h-screen bg-background">
       {/* Navigation */}
-      <nav className="sticky top-0 z-50 border-b bg-card/95 backdrop-blur-xl shadow-sm">
+      <nav className="sticky top-0 z-50 border-b bg-card/95 backdrop-blur-xl shadow-md border-primary/10">
         <div className="container mx-auto px-6 py-5 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
-              <HeartPulse className="h-6 w-6 text-primary" strokeWidth={2} />
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-lg">
+              <HeartPulse className="h-6 w-6 text-white" strokeWidth={2} />
             </div>
-            <span className="text-xl font-bold">ProntoMed Jobs</span>
+            <span className="text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">ProntoMed Jobs</span>
           </div>
           <div className="flex gap-3">
             <Button variant="ghost" onClick={() => navigate("/jobs")} size="lg">
               Browse Jobs
             </Button>
-            <Button onClick={() => navigate("/auth")} size="lg">
+            <Button onClick={() => navigate("/auth")} size="lg" className="bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary shadow-md hover:shadow-lg">
               Get Started
             </Button>
           </div>
@@ -42,18 +42,18 @@ export default function Index() {
       </nav>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden">
-        <div className="container mx-auto px-6 py-24 md:py-32 lg:py-40">
+      <section className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-secondary/5 to-primary/10">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,hsl(217_91%_60%/.1),transparent_50%)] pointer-events-none"></div>
+        <div className="container mx-auto px-6 py-24 md:py-32 lg:py-40 relative z-10">
           <div className="max-w-4xl mx-auto text-center space-y-8">
-            <Badge className="w-fit mx-auto shadow-sm" variant="secondary">
+            <Badge className="w-fit mx-auto shadow-md bg-gradient-to-r from-secondary to-secondary/80 text-white border-0" variant="secondary">
               <Sparkles className="h-3 w-3 mr-1.5" strokeWidth={2} />
               The Future of Healthcare Staffing
             </Badge>
             
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold font-heading leading-[1.1] tracking-tight text-primary">
-              Find Dedicated Staff for 
-              <span className="text-secondary"> Any Shift </span>
-              
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold font-heading leading-[1.1] tracking-tight">
+              <span className="bg-gradient-to-r from-primary via-primary to-secondary bg-clip-text text-transparent">Find Dedicated Staff for </span>
+              <span className="bg-gradient-to-r from-secondary to-primary bg-clip-text text-transparent">Any Shift</span>
             </h1>
             
             <p className="text-lg md:text-xl text-muted-foreground leading-relaxed max-w-2xl mx-auto">
@@ -64,7 +64,7 @@ export default function Index() {
               <Button 
                 size="lg" 
                 onClick={() => navigate("/auth")} 
-                className="group shadow-lg hover:shadow-xl"
+                className="group shadow-lg hover:shadow-xl bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary"
               >
                 <Building2 className="mr-2 h-5 w-5" strokeWidth={2} />
                 Post a Job
@@ -74,7 +74,7 @@ export default function Index() {
                 size="lg" 
                 variant="outline" 
                 onClick={() => navigate("/jobs")}
-                className="group"
+                className="group border-2 border-primary/20 hover:border-primary/40 hover:bg-primary/5"
               >
                 <UserCircle className="mr-2 h-5 w-5" strokeWidth={2} />
                 Find Shifts
@@ -160,7 +160,7 @@ export default function Index() {
       </section>
 
       {/* For Hospitals Section */}
-      <section className="py-32 bg-muted/30">
+      <section className="py-32 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
         <div className="container mx-auto px-6">
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-16 space-y-4">
@@ -256,7 +256,7 @@ export default function Index() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-32 bg-muted/30">
+      <section className="py-32 bg-gradient-to-br from-primary/10 via-secondary/5 to-primary/10">
         <div className="container mx-auto px-6">
           <div className="max-w-3xl mx-auto text-center space-y-8">
             <Badge variant="secondary" className="mx-auto w-fit">

@@ -4,21 +4,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Building2, UserCircle, Mail } from "lucide-react";
-
-type UserRole = "hospital" | "professional";
+import { Loader2, Phone, Chrome, Mail, Eye, EyeOff, AtSign, Key, ArrowLeft } from "lucide-react";
 
 export default function Auth() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<UserRole>("professional");
 
   // Login state
   const [loginEmail, setLoginEmail] = useState("");
@@ -27,21 +21,52 @@ export default function Auth() {
   // Signup state
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
-  const [fullName, setFullName] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // Phone auth state
   const [phoneNumber, setPhoneNumber] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
+  const [showPhoneForm, setShowPhoneForm] = useState(false);
+
+  // View mode: 'signup' or 'login' (only for email)
+  const [mode, setMode] = useState<"signup" | "login">("signup");
+  const [showEmailForm, setShowEmailForm] = useState(false);
 
   useEffect(() => {
     // Check if user is already logged in
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
-        navigate("/dashboard");
+        checkProfileAndRedirect(session.user.id);
       }
     });
   }, [navigate]);
+
+  const checkProfileAndRedirect = async (userId: string) => {
+    try {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", userId)
+        .maybeSingle();
+
+      const { data: role } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (!profile || !profile.full_name || !role) {
+        navigate("/complete-profile");
+      } else {
+        navigate("/dashboard");
+      }
+    } catch (error) {
+      navigate("/complete-profile");
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,7 +85,7 @@ export default function Auth() {
           title: "Welcome back!",
           description: "You've been successfully logged in.",
         });
-        navigate("/dashboard");
+        checkProfileAndRedirect(data.user.id);
       }
     } catch (error: any) {
       toast({
@@ -77,17 +102,22 @@ export default function Auth() {
     e.preventDefault();
     setLoading(true);
 
+    if (signupPassword !== confirmPassword) {
+      toast({
+        title: "Password mismatch",
+        description: "Passwords do not match. Please try again.",
+        variant: "destructive",
+      });
+      setLoading(false);
+      return;
+    }
+
     try {
-      // Sign up the user - database trigger will create profile
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: signupEmail,
         password: signupPassword,
         options: {
-          emailRedirectTo: `${window.location.origin}/dashboard`,
-          data: {
-            full_name: fullName,
-            role: selectedRole,
-          },
+          emailRedirectTo: `${window.location.origin}/complete-profile`,
         },
       });
 
@@ -98,8 +128,7 @@ export default function Auth() {
           title: "Account created!",
           description: "Please check your email to verify your account.",
         });
-
-        navigate("/dashboard");
+        navigate("/complete-profile");
       }
     } catch (error: any) {
       toast({
@@ -118,7 +147,7 @@ export default function Auth() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/dashboard`,
+          redirectTo: `${window.location.origin}/complete-profile`,
         },
       });
 
@@ -178,7 +207,8 @@ export default function Auth() {
           title: "Welcome!",
           description: "You've been successfully logged in.",
         });
-        navigate("/dashboard");
+        // Auto-create account if new user, then check profile
+        checkProfileAndRedirect(data.user.id);
       }
     } catch (error: any) {
       toast({
@@ -191,197 +221,325 @@ export default function Auth() {
     }
   };
 
+  const handleBack = () => {
+    setShowPhoneForm(false);
+    setShowEmailForm(false);
+    setOtpSent(false);
+    setPhoneNumber("");
+    setOtp("");
+    setLoginEmail("");
+    setLoginPassword("");
+    setSignupEmail("");
+    setSignupPassword("");
+    setConfirmPassword("");
+  };
+
+  const showMainButtons = !showPhoneForm && !showEmailForm && !otpSent;
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md shadow-lg">
-        <CardHeader>
-          <CardTitle className="text-2xl font-bold text-center">ProntoMed Jobs</CardTitle>
-          <CardDescription className="text-center">
-            Connect healthcare providers with professionals
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Tabs defaultValue="phone" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="phone">Phone</TabsTrigger>
-              <TabsTrigger value="login">Email</TabsTrigger>
-              <TabsTrigger value="signup">Sign Up</TabsTrigger>
-            </TabsList>
+    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 flex items-center justify-center p-4 md:p-6">
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,hsl(217_91%_60%/.08),transparent_70%)] pointer-events-none"></div>
+      <div className="w-full max-w-md relative z-10">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mb-2">WELCOME</h1>
+          <p className="text-lg text-foreground font-medium">Join us today!!</p>
+        </div>
 
-            <TabsContent value="phone" className="space-y-4">
-              {!otpSent ? (
-                <form onSubmit={handleSendOTP} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="phone">Phone Number</Label>
-                    <Input
-                      id="phone"
-                      type="tel"
-                      placeholder="+1234567890"
-                      value={phoneNumber}
-                      onChange={(e) => setPhoneNumber(e.target.value)}
-                      required
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Include country code (e.g., +1 for US)
-                    </p>
-                  </div>
-                  <Button type="submit" className="w-full" disabled={loading}>
-                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Send OTP
-                  </Button>
-                </form>
-              ) : (
-                <form onSubmit={handleVerifyOTP} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="otp">Enter OTP</Label>
-                    <div className="flex justify-center">
-                      <InputOTP maxLength={6} value={otp} onChange={(value) => setOtp(value)}>
-                        <InputOTPGroup>
-                          <InputOTPSlot index={0} />
-                          <InputOTPSlot index={1} />
-                          <InputOTPSlot index={2} />
-                          <InputOTPSlot index={3} />
-                          <InputOTPSlot index={4} />
-                          <InputOTPSlot index={5} />
-                        </InputOTPGroup>
-                      </InputOTP>
-                    </div>
-                    <p className="text-xs text-muted-foreground text-center">
-                      Enter the 6-digit code sent to {phoneNumber}
-                    </p>
-                  </div>
-                  <Button type="submit" className="w-full" disabled={loading || otp.length !== 6}>
-                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Verify OTP
-                  </Button>
-                  <Button 
-                    type="button" 
-                    variant="ghost" 
-                    className="w-full"
-                    onClick={() => {
-                      setOtpSent(false);
-                      setOtp("");
-                    }}
-                  >
-                    Change phone number
-                  </Button>
-                </form>
-              )}
-            </TabsContent>
+        {/* Back Button - Show when any form is active */}
+        {!showMainButtons && (
+          <div className="mb-4">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={handleBack}
+              className="text-primary hover:text-primary hover:bg-primary/10"
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back
+            </Button>
+          </div>
+        )}
 
-            <TabsContent value="login" className="space-y-4">
-              <form onSubmit={handleLogin} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="login-email">Email</Label>
-                  <Input
-                    id="login-email"
-                    type="email"
-                    placeholder="you@example.com"
-                    value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="login-password">Password</Label>
-                  <Input
-                    id="login-password"
-                    type="password"
-                    placeholder="••••••••"
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    required
-                  />
-                </div>
-                <Button type="submit" className="w-full bg-primary hover:bg-primary-hover" disabled={loading}>
+        {/* Three Main Buttons - Only show when no form is active */}
+        {showMainButtons && (
+          <div className="space-y-3 mb-6">
+          {/* Phone/SMS Login - Vibrant Primary Button */}
+          <Button
+            type="button"
+            onClick={() => setShowPhoneForm(true)}
+            className="w-full h-14 bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary text-primary-foreground font-semibold text-base shadow-lg hover:shadow-xl transition-all"
+            disabled={loading}
+          >
+            <Phone className="mr-2 h-5 w-5" />
+            Login / Sign Up with Phone
+          </Button>
+
+          {/* Google Login - Standard Google Colors */}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleGoogleLogin}
+            className="w-full h-14 bg-white hover:bg-gray-50 text-gray-700 border-2 border-gray-300 font-semibold text-base"
+            disabled={loading}
+          >
+            <Chrome className="mr-2 h-5 w-5" />
+            Continue with Google
+          </Button>
+
+          {/* Username/Email Login - Ghost Button */}
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => setShowEmailForm(true)}
+            className="w-full h-14 text-primary hover:bg-primary/10 font-semibold text-base"
+            disabled={loading}
+          >
+            <Mail className="mr-2 h-5 w-5" />
+            Login / Sign Up with Email
+          </Button>
+          </div>
+        )}
+
+        {/* Phone/SMS Login Form */}
+        {showPhoneForm && !otpSent && (
+          <div className="mb-6 p-4 border-2 rounded-lg bg-card">
+            <form onSubmit={handleSendOTP} className="space-y-3">
+              <Label htmlFor="phone" className="text-sm font-medium">Phone Number</Label>
+              <div className="relative">
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input
+                  id="phone"
+                  type="tel"
+                  placeholder="+1234567890"
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  required
+                  className="h-12 pl-10"
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Include country code (e.g., +1 for US)
+              </p>
+              <div className="flex gap-2">
+                <Button type="submit" className="flex-1 h-11 bg-primary hover:bg-primary-hover text-primary-foreground" disabled={loading}>
                   {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Send Verification Code
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={handleBack}
+                  className="h-11"
+                >
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* OTP Verification */}
+        {otpSent && (
+          <div className="mb-6 p-4 border-2 rounded-lg bg-card">
+            <form onSubmit={handleVerifyOTP} className="space-y-4">
+              <Label htmlFor="otp" className="text-sm font-medium">Enter verification code</Label>
+              <div className="flex justify-center">
+                <InputOTP maxLength={6} value={otp} onChange={(value) => setOtp(value)}>
+                  <InputOTPGroup>
+                    <InputOTPSlot index={0} />
+                    <InputOTPSlot index={1} />
+                    <InputOTPSlot index={2} />
+                    <InputOTPSlot index={3} />
+                    <InputOTPSlot index={4} />
+                    <InputOTPSlot index={5} />
+                  </InputOTPGroup>
+                </InputOTP>
+              </div>
+              <p className="text-xs text-muted-foreground text-center">
+                Code sent to {phoneNumber}
+              </p>
+              <Button type="submit" className="w-full h-12 bg-primary hover:bg-primary-hover text-primary-foreground" disabled={loading || otp.length !== 6}>
+                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Verify & Continue
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full"
+                onClick={() => {
+                  setOtpSent(false);
+                  setOtp("");
+                }}
+              >
+                Change phone number
+              </Button>
+            </form>
+          </div>
+        )}
+
+        {/* Email Form - Only shown when Email button is clicked */}
+        {showEmailForm && (
+          <>
+            <Separator className="my-6" />
+            <div className="space-y-4">
+              {/* Toggle between Login and Signup */}
+              <div className="flex gap-2 mb-4">
+                <Button
+                  type="button"
+                  variant={mode === "login" ? "default" : "outline"}
+                  onClick={() => setMode("login")}
+                  className={`flex-1 ${mode === "login" ? "bg-primary text-primary-foreground" : ""}`}
+                >
                   Login
                 </Button>
-              </form>
-
-              <div className="relative my-4">
-                <Separator />
-                <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-2 text-xs text-muted-foreground">
-                  OR
-                </span>
+                <Button
+                  type="button"
+                  variant={mode === "signup" ? "default" : "outline"}
+                  onClick={() => setMode("signup")}
+                  className={`flex-1 ${mode === "signup" ? "bg-primary text-primary-foreground" : ""}`}
+                >
+                  Sign Up
+                </Button>
               </div>
 
-              <Button 
-                type="button" 
-                variant="outline" 
-                className="w-full border-secondary text-secondary hover:bg-secondary hover:text-white"
-                onClick={handleGoogleLogin}
-                disabled={loading}
-              >
-                <Mail className="mr-2 h-4 w-4" />
-                Continue with Google
-              </Button>
-            </TabsContent>
-
-            <TabsContent value="signup">
-              <form onSubmit={handleSignup} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="signup-name">Full Name</Label>
-                  <Input
-                    id="signup-name"
-                    type="text"
-                    placeholder="John Doe"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="signup-email">Email</Label>
-                  <Input
-                    id="signup-email"
-                    type="email"
-                    placeholder="you@example.com"
-                    value={signupEmail}
-                    onChange={(e) => setSignupEmail(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="signup-password">Password</Label>
-                  <Input
-                    id="signup-password"
-                    type="password"
-                    placeholder="••••••••"
-                    value={signupPassword}
-                    onChange={(e) => setSignupPassword(e.target.value)}
-                    required
-                    minLength={6}
-                  />
-                </div>
-                <div className="space-y-3">
-                  <Label>I am a:</Label>
-                  <RadioGroup value={selectedRole} onValueChange={(value) => setSelectedRole(value as UserRole)}>
-                    <div className="flex items-center space-x-2 p-3 border rounded-lg cursor-pointer hover:bg-muted/50">
-                      <RadioGroupItem value="professional" id="professional" />
-                      <Label htmlFor="professional" className="flex items-center cursor-pointer flex-1">
-                        <UserCircle className="mr-2 h-5 w-5 text-primary" />
-                        Healthcare Professional
-                      </Label>
+              {mode === "signup" ? (
+                <form onSubmit={handleSignup} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-email" className="text-sm font-medium">Email</Label>
+                    <div className="relative">
+                      <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                      <Input
+                        id="signup-email"
+                        type="email"
+                        placeholder="Example@gmail.com"
+                        value={signupEmail}
+                        onChange={(e) => setSignupEmail(e.target.value)}
+                        required
+                        className="h-12 pl-10"
+                      />
                     </div>
-                    <div className="flex items-center space-x-2 p-3 border rounded-lg cursor-pointer hover:bg-muted/50">
-                      <RadioGroupItem value="hospital" id="hospital" />
-                      <Label htmlFor="hospital" className="flex items-center cursor-pointer flex-1">
-                        <Building2 className="mr-2 h-5 w-5 text-primary" />
-                        Healthcare Facility
-                      </Label>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-password" className="text-sm font-medium">Password</Label>
+                    <div className="relative">
+                      <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                      <Input
+                        id="signup-password"
+                        type={showPassword ? "text" : "password"}
+                        placeholder="••••••••"
+                        value={signupPassword}
+                        onChange={(e) => setSignupPassword(e.target.value)}
+                        required
+                        minLength={6}
+                        className="h-12 pl-10 pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      >
+                        {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      </button>
                     </div>
-                  </RadioGroup>
-                </div>
-                <Button type="submit" className="w-full bg-primary hover:bg-primary-hover" disabled={loading}>
-                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Create Account
-                </Button>
-              </form>
-            </TabsContent>
-          </Tabs>
-        </CardContent>
-      </Card>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="confirm-password" className="text-sm font-medium">Confirm Password</Label>
+                    <div className="relative">
+                      <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                      <Input
+                        id="confirm-password"
+                        type={showConfirmPassword ? "text" : "password"}
+                        placeholder="••••••••"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        required
+                        minLength={6}
+                        className="h-12 pl-10 pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      >
+                        {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button type="submit" className="flex-1 h-12 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold" disabled={loading}>
+                      {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      Sign Up
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={handleBack}
+                      className="h-12"
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              ) : (
+                <form onSubmit={handleLogin} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="login-email" className="text-sm font-medium">Email</Label>
+                    <div className="relative">
+                      <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                      <Input
+                        id="login-email"
+                        type="email"
+                        placeholder="Example@gmail.com"
+                        value={loginEmail}
+                        onChange={(e) => setLoginEmail(e.target.value)}
+                        required
+                        className="h-12 pl-10"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="login-password" className="text-sm font-medium">Password</Label>
+                    <div className="relative">
+                      <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                      <Input
+                        id="login-password"
+                        type={showPassword ? "text" : "password"}
+                        placeholder="••••••••"
+                        value={loginPassword}
+                        onChange={(e) => setLoginPassword(e.target.value)}
+                        required
+                        className="h-12 pl-10 pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      >
+                        {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button type="submit" className="flex-1 h-12 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold" disabled={loading}>
+                      {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      Login
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={handleBack}
+                      className="h-12"
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }

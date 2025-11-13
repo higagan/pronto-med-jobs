@@ -40,6 +40,15 @@ export default function Dashboard() {
 
   const fetchUserRole = async (userId: string) => {
     try {
+      // Check if profile is complete
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", userId)
+        .maybeSingle();
+
+      if (profileError) throw profileError;
+
       const { data, error } = await supabase
         .from("user_roles")
         .select("role")
@@ -48,16 +57,16 @@ export default function Dashboard() {
 
       if (error) throw error;
       
-      // If no role exists, redirect to role selection
-      if (!data) {
-        navigate("/select-role");
+      // If profile is incomplete (no full_name or no role), redirect to complete profile
+      if (!profile || !profile.full_name || !data) {
+        navigate("/complete-profile");
         return;
       }
       
       setUserRole(data.role);
     } catch (error) {
       console.error("Error fetching user role:", error);
-      navigate("/select-role");
+      navigate("/complete-profile");
     } finally {
       setLoading(false);
     }
