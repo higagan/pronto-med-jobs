@@ -2,12 +2,10 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Briefcase, Search, ArrowLeft, Navigation, Filter, X } from "lucide-react";
+import { Briefcase, Search, ArrowLeft, Filter } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import JobCard from "@/components/dashboard/JobCard";
 import { Input } from "@/components/ui/input";
-import { Slider } from "@/components/ui/slider";
-import { toast } from "@/hooks/use-toast";
 import {
   Dialog,
   DialogContent,
@@ -39,102 +37,16 @@ export default function Jobs() {
   const [filteredJobs, setFilteredJobs] = useState<JobPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCity, setSelectedCity] = useState<string>("all");
-  const [cities, setCities] = useState<string[]>([]);
-  const [userCity, setUserCity] = useState<string | null>(null);
-  const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
-  const [locationDetected, setLocationDetected] = useState(false);
-  const [distanceFilter, setDistanceFilter] = useState<number[]>([10]); // km - Default to 10km for GPS-first search
-  const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
     fetchJobs();
-    detectUserLocation();
   }, []);
-
-  // Auto-select user's city once jobs are loaded and location is detected
-  useEffect(() => {
-    if (userCity && cities.length > 0 && !locationDetected) {
-      // Check if user's city exists in available cities
-      const matchingCity = cities.find(
-        city => city.toLowerCase() === userCity.toLowerCase()
-      );
-      if (matchingCity) {
-        setSelectedCity(matchingCity);
-      }
-      setLocationDetected(true);
-    }
-  }, [userCity, cities, locationDetected]);
-
-  const detectUserLocation = async () => {
-    if (!navigator.geolocation) {
-      toast({
-        title: "Location not available",
-        description: "Your browser doesn't support location services.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setIsDetectingLocation(true);
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        const { latitude, longitude } = position.coords;
-        
-        // Store GPS coordinates for distance calculation
-        setUserLocation({ latitude, longitude });
-        
-        try {
-          const response = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`
-          );
-          const data = await response.json();
-          
-          const city = data.address?.city || 
-                      data.address?.town || 
-                      data.address?.village || 
-                      data.address?.state_district;
-          
-          if (city) {
-            setUserCity(city);
-            setLocationDetected(true);
-            toast({
-              title: "Location detected",
-              description: `Showing jobs within ${distanceFilter[0]} km of ${city}`,
-            });
-          }
-        } catch (error) {
-          console.error("Error reverse geocoding:", error);
-          toast({
-            title: "Location error",
-            description: "Unable to detect your location. Please select manually.",
-            variant: "destructive",
-          });
-        } finally {
-          setIsDetectingLocation(false);
-        }
-      },
-      (error) => {
-        console.log("Location access denied:", error);
-        toast({
-          title: "Location access denied",
-          description: "Please enable location access or select a city manually.",
-          variant: "destructive",
-        });
-        setIsDetectingLocation(false);
-      }
-    );
-  };
-
-  const handleUseMyLocation = () => {
-    detectUserLocation();
-  };
 
   useEffect(() => {
     let filtered = jobs;
 
-    // Filter by search term (including city search)
+    // Filter by search term
     if (searchTerm) {
       filtered = filtered.filter(
         (job) =>
@@ -146,15 +58,8 @@ export default function Jobs() {
       );
     }
 
-    // Filter by detected city location
-    if (userCity && locationDetected) {
-      filtered = filtered.filter(
-        (job) => job.hospital_profiles.city?.toLowerCase() === userCity.toLowerCase()
-      );
-    }
-
     setFilteredJobs(filtered);
-  }, [searchTerm, jobs, userCity, locationDetected]);
+  }, [searchTerm, jobs]);
 
   const fetchJobs = async () => {
     try {
@@ -176,16 +81,6 @@ export default function Jobs() {
       if (error) throw error;
       setJobs(data || []);
       setFilteredJobs(data || []);
-
-      // Extract unique cities
-      const uniqueCities = Array.from(
-        new Set(
-          (data || [])
-            .map((job) => job.hospital_profiles.city)
-            .filter(Boolean)
-        )
-      ).sort();
-      setCities(uniqueCities);
     } catch (error) {
       console.error("Error fetching jobs:", error);
     } finally {
@@ -235,42 +130,7 @@ export default function Jobs() {
                   <Filter className="h-5 w-5" strokeWidth={2} />
                 </Button>
               </div>
-              
-              <Button
-                variant={locationDetected && userCity ? "default" : "outline"}
-                onClick={handleUseMyLocation}
-                disabled={isDetectingLocation}
-                className="h-12 md:h-14 rounded-xl border-2 font-semibold px-4 md:px-6 whitespace-nowrap flex-shrink-0"
-              >
-                <Navigation className={`h-4 w-4 mr-2 ${isDetectingLocation ? 'animate-spin' : ''}`} strokeWidth={2} />
-                <span className="hidden sm:inline">{isDetectingLocation ? "Detecting..." : locationDetected && userCity ? userCity : "Near Me"}</span>
-                <span className="sm:hidden">{isDetectingLocation ? "..." : "Near Me"}</span>
-              </Button>
             </div>
-
-            {/* Active Location Filter Display - GPS-First Prominence */}
-            {locationDetected && userCity && (
-              <div className="bg-primary/5 rounded-xl p-4 border-2 border-primary/20 space-y-3 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Navigation className="h-5 w-5 text-primary" strokeWidth={2} />
-                    <span className="text-sm font-bold text-primary">{userCity}, {distanceFilter[0]} km Radius</span>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                  onClick={() => {
-                    setUserCity(null);
-                    setUserLocation(null);
-                    setLocationDetected(false);
-                  }}
-                    className="h-8 px-2 hover:bg-destructive/10"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            )}
           </div>
           
           <div className="text-center mt-6">
@@ -298,23 +158,18 @@ export default function Jobs() {
             <CardContent className="pt-6 text-center py-20">
               <Briefcase className="mx-auto h-20 w-20 text-muted-foreground mb-6" strokeWidth={1.5} />
               <h3 className="text-2xl font-bold mb-3">
-                {searchTerm || selectedCity !== "all" ? "No jobs match your filters" : "No job postings available"}
+                {searchTerm ? "No jobs match your search" : "No job postings available"}
               </h3>
               <p className="text-base text-muted-foreground mb-8 max-w-md mx-auto">
-                {searchTerm || selectedCity !== "all" ? "Try adjusting your search terms or location" : "Check back soon for new opportunities"}
+                {searchTerm ? "Try adjusting your search terms" : "Check back soon for new opportunities"}
               </p>
-              {(searchTerm || selectedCity !== "all") && (
+              {searchTerm && (
               <Button 
                   variant="outline" 
-                onClick={() => {
-                  setSearchTerm("");
-                  setUserCity(null);
-                  setUserLocation(null);
-                  setLocationDetected(false);
-                }}
+                onClick={() => setSearchTerm("")}
                   size="lg"
                 >
-                  Clear Filters
+                  Clear Search
                 </Button>
               )}
             </CardContent>
@@ -328,7 +183,6 @@ export default function Jobs() {
                 isHospital={false}
                 onUpdate={fetchJobs}
                 showLoginPrompt={true}
-                userLocation={userLocation}
               />
             ))}
           </div>
