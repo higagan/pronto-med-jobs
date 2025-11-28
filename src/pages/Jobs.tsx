@@ -269,20 +269,6 @@ export default function Jobs() {
                     <X className="h-4 w-4" />
                   </Button>
                 </div>
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-semibold text-foreground">Adjust Search Radius</label>
-                    <span className="text-xs text-foreground font-bold">{distanceFilter[0]} km</span>
-                  </div>
-                  <Slider
-                    value={distanceFilter}
-                    onValueChange={setDistanceFilter}
-                    min={5}
-                    max={100}
-                    step={5}
-                    className="w-full"
-                  />
-                </div>
               </div>
             )}
           </div>
