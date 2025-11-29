@@ -252,7 +252,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "hospital" | "professional"
+      app_role: "hospital" | "professional" | "admin"
       application_status: "pending" | "accepted" | "rejected"
       job_status: "open" | "filled" | "closed"
     }
@@ -382,7 +382,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["hospital", "professional"],
+      app_role: ["hospital", "professional", "admin"],
       application_status: ["pending", "accepted", "rejected"],
       job_status: ["open", "filled", "closed"],
     },
