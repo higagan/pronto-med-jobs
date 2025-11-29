@@ -198,7 +198,19 @@ export default function AdminJobManagement() {
       fetchJobs();
     } catch (error) {
       console.error("Error deleting job:", error);
-      toast.error("Failed to delete job");
+      const message =
+        error && typeof error === "object" && "message" in error
+          ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (error as any).message
+          : "Failed to delete job";
+
+      if (typeof message === "string" && message.toLowerCase().includes("row level security")) {
+        toast.error(
+          "You don't have permission to delete this job. Only admins or the owning hospital can delete job listings."
+        );
+      } else {
+        toast.error(message);
+      }
     } finally {
       setDeletingJobId(null);
       setJobToDelete(null);
