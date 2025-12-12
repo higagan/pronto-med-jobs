@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import PostJobDialog from "./PostJobDialog";
 import JobCard from "./JobCard";
 import EditHospitalProfileDialog from "./EditHospitalProfileDialog";
+import Navigation from "@/components/Navigation";
 
 interface HospitalDashboardProps {
   user: User;
@@ -120,6 +121,7 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
 
   return (
     <div className="min-h-screen bg-background">
+      <Navigation />
       {/* Header */}
       <header className="border-b bg-card shadow-sm">
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
@@ -127,7 +129,7 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
             <h1 className="text-2xl font-bold text-foreground">
               {hospitalProfile?.hospital_name || "Hospital Dashboard"}
             </h1>
-            <p className="text-sm text-muted-foreground">{user.email}</p>
+            <p className="text-sm text-muted-foreground">{user.email} • Staff Smarter. Not Harder.</p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => setShowEditProfileDialog(true)}>
@@ -210,7 +212,7 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
         {/* Actions */}
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-semibold">Your Job Postings</h2>
-          <Button
+            <Button
             onClick={() => {
               if (!isProfileComplete()) {
                 toast({
@@ -226,7 +228,7 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
             }}
           >
             <Plus className="mr-2 h-4 w-4" />
-            Post New Job
+            Fill Your Shifts in Under 60 Minutes
           </Button>
         </div>
 
@@ -242,7 +244,7 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
               <p className="text-muted-foreground mb-4">No job postings yet</p>
               <Button onClick={() => setShowPostDialog(true)}>
                 <Plus className="mr-2 h-4 w-4" />
-                Post Your First Job
+                Fill Your First Shift in Under 60 Minutes
               </Button>
             </CardContent>
           </Card>

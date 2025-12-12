@@ -8,6 +8,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Phone, Chrome, Mail, Eye, EyeOff, AtSign, Key, ArrowLeft } from "lucide-react";
+import Navigation from "@/components/Navigation";
 
 export default function Auth() {
   const navigate = useNavigate();
@@ -83,7 +84,7 @@ export default function Auth() {
       if (data.user) {
         toast({
           title: "Welcome back!",
-          description: "You've been successfully logged in.",
+          description: "You've been successfully logged in. Ready to continue your healthcare journey.",
         });
         checkProfileAndRedirect(data.user.id);
       }
@@ -126,7 +127,7 @@ export default function Auth() {
       if (authData.user) {
         toast({
           title: "Account created!",
-          description: "Please check your email to verify your account.",
+          description: "Please check your email to verify your account. You're one step closer to connecting with healthcare opportunities.",
         });
         navigate("/complete-profile");
       }
@@ -205,7 +206,7 @@ export default function Auth() {
       if (data.user) {
         toast({
           title: "Welcome!",
-          description: "You've been successfully logged in.",
+          description: "You've been successfully logged in. Ready to find your next opportunity.",
         });
         // Auto-create account if new user, then check profile
         checkProfileAndRedirect(data.user.id);
@@ -237,13 +238,15 @@ export default function Auth() {
   const showMainButtons = !showPhoneForm && !showEmailForm && !otpSent;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 flex items-center justify-center p-4 md:p-6">
+    <div className="min-h-screen bg-background">
+      <Navigation />
+      <div className="bg-gradient-to-br from-primary/5 via-background to-secondary/5 flex items-center justify-center p-4 md:p-6 min-h-[calc(100vh-73px)]">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,hsl(217_91%_60%/.08),transparent_70%)] pointer-events-none"></div>
       <div className="w-full max-w-md relative z-10">
         {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mb-2">WELCOME</h1>
-          <p className="text-lg text-foreground font-medium">Join us today!!</p>
+          <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mb-2 font-heading">Join the Future of Healthcare Workforce Management</h1>
+          <p className="text-lg text-foreground font-medium">Trust, Efficiency, and Care. Connect with pre-vetted medical professionals or find flexible, high-paying shifts.</p>
         </div>
 
         {/* Back Button - Show when any form is active */}
@@ -539,6 +542,7 @@ export default function Auth() {
             </div>
           </>
         )}
+      </div>
       </div>
     </div>
   );

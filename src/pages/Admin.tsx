@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import AdminUserManagement from "@/components/admin/AdminUserManagement";
 import AdminJobManagement from "@/components/admin/AdminJobManagement";
+import Navigation from "@/components/Navigation";
 
 export default function Admin() {
   const navigate = useNavigate();
@@ -74,6 +75,7 @@ export default function Admin() {
 
   return (
     <div className="min-h-screen bg-background">
+      <Navigation />
       <header className="border-b border-border bg-card shadow-sm">
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
           <h1 className="text-2xl font-bold text-foreground">Admin Panel</h1>

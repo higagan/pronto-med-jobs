@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Building2, UserCircle, FileText } from "lucide-react";
+import Navigation from "@/components/Navigation";
 
 type UserRole = "hospital" | "professional";
 
@@ -116,8 +117,10 @@ export default function MinimalProfileDetails() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,hsl(217_91%_60%/.08),transparent_70%)] pointer-events-none"></div>
+    <div className="min-h-screen bg-background">
+      <Navigation />
+      <div className="bg-gradient-to-br from-primary/5 via-background to-secondary/5 flex items-center justify-center p-4 min-h-[calc(100vh-73px)]">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,hsl(217_91%_60%/.08),transparent_70%)] pointer-events-none"></div>
       <Card className="w-full max-w-md shadow-xl border-2 border-primary/20 relative z-10">
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent text-center">Complete Your Profile</CardTitle>
@@ -204,6 +207,7 @@ export default function MinimalProfileDetails() {
           </form>
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

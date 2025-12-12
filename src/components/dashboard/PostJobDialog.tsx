@@ -203,9 +203,9 @@ export default function PostJobDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Post a New Job</DialogTitle>
+          <DialogTitle>Fill Your Shifts in Under 60 Minutes</DialogTitle>
           <DialogDescription>
-            Fill in the details for the position you want to hire for
+            Post your open shift and connect with pre-vetted healthcare professionals instantly. Get immediate responses from qualified candidates.
           </DialogDescription>
         </DialogHeader>
 
@@ -344,7 +344,7 @@ export default function PostJobDialog({
             </Button>
             <Button type="submit" disabled={loading}>
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Post Job
+              Fill Your Shifts in Under 60 Minutes
             </Button>
           </div>
         </form>

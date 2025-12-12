@@ -11,6 +11,9 @@ import { Input } from "@/components/ui/input";
 import ComplianceStatusCard from "./ComplianceStatusCard";
 import EarningsSummaryCard from "./EarningsSummaryCard";
 import AvailabilityCalendarWidget from "./AvailabilityCalendarWidget";
+import ApplicationsTracking from "./ApplicationsTracking";
+import ProfileCompletionCard from "./ProfileCompletionCard";
+import Navigation from "@/components/Navigation";
 
 interface ProfessionalDashboardProps {
   user: User;
@@ -82,6 +85,10 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
     }
   };
 
+  const handleProfileRefresh = () => {
+    fetchProfessionalProfile();
+  };
+
   const fetchJobs = async () => {
     try {
       const { data, error } = await supabase
@@ -136,12 +143,13 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
 
   return (
     <div className="min-h-screen bg-background">
+      <Navigation />
       {/* Header */}
       <header className="border-b bg-card shadow-sm">
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Professional Dashboard</h1>
-            <p className="text-sm text-muted-foreground">{user.email}</p>
+            <h1 className="text-2xl font-bold text-foreground">Your Schedule. Your Terms.</h1>
+            <p className="text-sm text-muted-foreground">{user.email} • Find flexible, high-paying shifts that fit your life</p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => navigate("/profile")}>
@@ -158,6 +166,17 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
+        {/* Profile Completion - Prominent if incomplete */}
+        {user.id && (
+          <div className="mb-6">
+            <ProfileCompletionCard 
+              userId={user.id} 
+              professionalProfileId={professionalProfile?.id}
+              onRefresh={handleProfileRefresh}
+            />
+          </div>
+        )}
+
         {/* Top Cards Row */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
           {/* Compliance Status */}
@@ -172,13 +191,20 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
           <AvailabilityCalendarWidget />
         </div>
 
+        {/* Applications Tracking Section */}
+        {professionalProfile?.id && (
+          <div className="mb-8">
+            <ApplicationsTracking professionalId={professionalProfile.id} />
+          </div>
+        )}
+
         {/* Search & Browse Jobs Section */}
         <div className="mb-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold">Browse Job Opportunities</h2>
-            <Button className="bg-primary hover:bg-primary-hover">
+            <h2 className="text-xl font-semibold">Access the Largest Network of Flexible Medical Jobs</h2>
+            <Button className="bg-primary hover:bg-primary-hover" onClick={() => navigate("/jobs")}>
               <Briefcase className="mr-2 h-4 w-4" />
-              Browse All Jobs
+              Find Your Next Shift
             </Button>
           </div>
           <div className="relative max-w-md">

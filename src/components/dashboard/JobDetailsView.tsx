@@ -1,0 +1,395 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import {
+  MapPin,
+  Loader2,
+  Star,
+} from "lucide-react";
+import { format } from "date-fns";
+import { calculateDistance, formatDistance, extractLocality } from "@/lib/distance";
+import { cn } from "@/lib/utils";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+
+interface JobDetailsViewProps {
+  job: any;
+  professionalId?: string;
+  onUpdate: () => void;
+  showLoginPrompt?: boolean;
+  userLocation?: {
+    latitude: number;
+    longitude: number;
+  } | null;
+}
+
+export default function JobDetailsView({
+  job,
+  professionalId,
+  onUpdate,
+  showLoginPrompt = false,
+  userLocation,
+}: JobDetailsViewProps) {
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [showApplyDialog, setShowApplyDialog] = useState(false);
+  const [coverLetter, setCoverLetter] = useState("");
+  const [hasApplied, setHasApplied] = useState(false);
+  const [profileCompletion, setProfileCompletion] = useState(100);
+
+  // Check if user has already applied and profile completion
+  useEffect(() => {
+    const checkProfileAndApplication = async () => {
+      if (professionalId && job.id) {
+        const { data: appData } = await supabase
+          .from("applications")
+          .select("id")
+          .eq("job_id", job.id)
+          .eq("professional_id", professionalId)
+          .maybeSingle();
+
+        setHasApplied(!!appData);
+
+        const { data: profData } = await supabase
+          .from("professional_profiles")
+          .select("*")
+          .eq("id", professionalId)
+          .single();
+
+        if (profData) {
+          const { data: userData } = await supabase
+            .from("profiles")
+            .select("*")
+            .eq("id", profData.user_id)
+            .single();
+
+          const fields = [
+            userData?.full_name,
+            userData?.phone,
+            profData?.specialization,
+            profData?.experience_years,
+            profData?.qualifications,
+            profData?.bio,
+          ];
+          const filledFields = fields.filter(
+            (field) => field && field.toString().trim() !== ""
+          ).length;
+          const completion = Math.round((filledFields / fields.length) * 100);
+          setProfileCompletion(completion);
+        }
+      }
+    };
+
+    checkProfileAndApplication();
+  }, [professionalId, job.id]);
+
+  const handleApplyClick = () => {
+    if (showLoginPrompt) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to apply for this position",
+      });
+      navigate("/auth");
+    } else if (profileCompletion < 70) {
+      toast({
+        title: "Complete your profile",
+        description:
+          "You need at least 70% profile completion to apply. Click here to complete your profile.",
+        action: (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate("/profile")}
+          >
+            Complete Profile
+          </Button>
+        ),
+        duration: 5000,
+      });
+    } else {
+      setShowApplyDialog(true);
+    }
+  };
+
+  const handleApply = async () => {
+    if (!professionalId) return;
+    setLoading(true);
+
+    try {
+      const { error } = await supabase.from("applications").insert({
+        job_id: job.id,
+        professional_id: professionalId,
+        cover_letter: coverLetter,
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Application submitted!",
+        description: "The hospital will review your application.",
+      });
+      setShowApplyDialog(false);
+      setCoverLetter("");
+      setHasApplied(true);
+      onUpdate();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to submit application",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Calculate distance if user location is available
+  const distance =
+    userLocation &&
+    job.hospital_profiles?.latitude &&
+    job.hospital_profiles?.longitude
+      ? calculateDistance(
+          userLocation.latitude,
+          userLocation.longitude,
+          job.hospital_profiles.latitude,
+          job.hospital_profiles.longitude
+        )
+      : null;
+
+  // Determine location display text
+  const getLocationDisplay = () => {
+    if (distance !== null) {
+      return formatDistance(distance);
+    }
+    if (job.hospital_profiles?.address) {
+      return extractLocality(job.hospital_profiles.address);
+    }
+    return job.hospital_profiles?.city || "Location not set";
+  };
+
+  const showSpecialization =
+    job.required_specialization &&
+    job.required_specialization.toLowerCase() !== job.department.toLowerCase();
+
+  if (!job) {
+    return (
+      <div className="flex items-center justify-center h-full text-muted-foreground">
+        <p>Select a job to view details</p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="h-full overflow-y-auto bg-background">
+        <div className="max-w-3xl mx-auto px-6 py-6 space-y-6">
+          {/* Header Section with Apply Button */}
+          <div className="flex items-start justify-between gap-4 pb-4 border-b border-border">
+            <div className="flex-1">
+              {/* Job Title */}
+              <h1 className="text-2xl md:text-3xl font-bold text-foreground leading-tight mb-3">
+                {job.title}
+              </h1>
+
+              {/* Company Name with Rating */}
+              <div className="flex items-center gap-3 mb-2">
+                <span className="text-lg font-semibold text-foreground">
+                  {job.hospital_profiles?.hospital_name || "Hospital"}
+                </span>
+                <div className="flex items-center gap-1">
+                  <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                  <span className="text-sm font-medium text-muted-foreground">4.5</span>
+                </div>
+              </div>
+
+              {/* Location */}
+              <div className="flex items-center gap-2 text-sm">
+                <MapPin className="h-4 w-4 text-muted-foreground" />
+                <span className={distance !== null ? "text-primary font-semibold" : "text-muted-foreground"}>
+                  {getLocationDisplay()}
+                </span>
+                {job.hospital_profiles?.address && (
+                  <span className="text-muted-foreground/50">•</span>
+                )}
+                {job.hospital_profiles?.address && (
+                  <span className="text-muted-foreground">{job.hospital_profiles.address}</span>
+                )}
+              </div>
+            </div>
+
+            {/* Apply Button - Top Right */}
+            {job.status === "open" && (
+              <div className="flex-shrink-0">
+                <Button
+                  onClick={handleApplyClick}
+                  disabled={loading || hasApplied}
+                  className="font-semibold px-6 py-2.5 h-auto min-w-[120px]"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Applying...
+                    </>
+                  ) : hasApplied ? (
+                    "Applied"
+                  ) : (
+                    "Apply now"
+                  )}
+                </Button>
+              </div>
+            )}
+          </div>
+
+          {/* Compensation - Clean Display */}
+          <div className="pb-4 border-b border-border">
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl md:text-3xl font-bold text-foreground">
+                ₹{job.compensation}
+              </span>
+              <span className="text-lg text-muted-foreground">per hour</span>
+            </div>
+          </div>
+
+          {/* Job Details - Clean List Format */}
+          <div className="space-y-3 pb-4 border-b border-border">
+            <div className="flex items-start gap-4">
+              <div className="w-24 flex-shrink-0">
+                <p className="text-sm text-muted-foreground">Shift Date</p>
+              </div>
+              <div className="flex-1">
+                <p className="text-sm font-medium text-foreground">
+                  {format(new Date(job.shift_date), "EEEE, MMMM d, yyyy")}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-4">
+              <div className="w-24 flex-shrink-0">
+                <p className="text-sm text-muted-foreground">Shift Time</p>
+              </div>
+              <div className="flex-1">
+                <p className="text-sm font-medium text-foreground">
+                  {job.shift_start_time.slice(0, 5)} - {job.shift_end_time.slice(0, 5)}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-4">
+              <div className="w-24 flex-shrink-0">
+                <p className="text-sm text-muted-foreground">Department</p>
+              </div>
+              <div className="flex-1">
+                <p className="text-sm font-medium text-foreground">{job.department}</p>
+              </div>
+            </div>
+
+            {showSpecialization && (
+              <div className="flex items-start gap-4">
+                <div className="w-24 flex-shrink-0">
+                  <p className="text-sm text-muted-foreground">Specialization</p>
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-foreground">
+                    {job.required_specialization}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Job Description */}
+          {job.description &&
+            job.description.length > 15 &&
+            !job.description.match(/^[a-z\s]{1,10}$/i) && (
+              <div className="space-y-3 pt-4">
+                <h2 className="text-lg font-semibold text-foreground mb-3">
+                  Job Description
+                </h2>
+                <div className="prose prose-sm max-w-none">
+                  <p className="text-foreground whitespace-pre-wrap leading-relaxed text-sm">
+                    {job.description}
+                  </p>
+                </div>
+              </div>
+            )}
+
+          {/* Apply Button - Bottom (for mobile/backup) */}
+          {job.status === "open" && (
+            <div className="pt-6 border-t border-border space-y-3">
+              {!showLoginPrompt && profileCompletion < 70 && (
+                <p className="text-sm text-destructive text-center font-medium">
+                  Complete {70 - profileCompletion}% more of your profile to apply
+                </p>
+              )}
+              <div className="lg:hidden">
+                <Button
+                  onClick={handleApplyClick}
+                  disabled={loading || hasApplied}
+                  className="w-full font-semibold h-12"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Applying...
+                    </>
+                  ) : hasApplied ? (
+                    "Applied"
+                  ) : (
+                    "Apply now"
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Apply Dialog */}
+      <Dialog open={showApplyDialog} onOpenChange={setShowApplyDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Apply for {job.title}</DialogTitle>
+            <DialogDescription>
+              Submit your application with a cover letter
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="cover-letter">Cover Letter (Optional)</Label>
+              <Textarea
+                id="cover-letter"
+                value={coverLetter}
+                onChange={(e) => setCoverLetter(e.target.value)}
+                placeholder="Tell the hospital why you're a great fit for this position..."
+                rows={6}
+              />
+            </div>
+            <div className="flex justify-end gap-3">
+              <Button
+                variant="outline"
+                onClick={() => setShowApplyDialog(false)}
+              >
+                Cancel
+              </Button>
+              <Button onClick={handleApply} disabled={loading}>
+                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Submit Application
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+

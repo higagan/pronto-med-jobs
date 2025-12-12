@@ -8,118 +8,123 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    /* Vibrant Modern Healthcare Palette */
-    --background: 240 20% 99%;
-    --foreground: 240 10% 15%;
+    /* Trust, Efficiency, and Care - Professional Healthcare Palette */
+    --background: 0 0% 100%;
+    --foreground: 210 11% 23%;
 
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 15%;
+    --card-foreground: 210 11% 23%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 15%;
+    --popover-foreground: 210 11% 23%;
 
-    /* Primary: Vibrant Blue - Modern & Energetic */
-    --primary: 217 91% 60%;
+    /* Primary: Trust Blue - Professional & Reliable */
+    /* #0056b3 = hsl(217, 100%, 35%) - deeper professional blue */
+    --primary: 217 100% 35%;
     --primary-foreground: 0 0% 100%;
-    --primary-hover: 217 91% 55%;
+    --primary-hover: 217 100% 30%;
 
-    /* Secondary: Vibrant Teal/Emerald - Fresh & Dynamic */
-    --secondary: 158 64% 52%;
+    /* Secondary: Healing Green - Health & Growth */
+    /* #4caf50 = hsl(122, 47%, 51%) - lighter health green */
+    --secondary: 122 47% 51%;
     --secondary-foreground: 0 0% 100%;
 
-    --muted: 240 10% 96%;
-    --muted-foreground: 240 4% 46%;
+    --muted: 210 7% 96%;
+    --muted-foreground: 210 7% 46%;
 
-    --accent: 217 91% 95%;
-    --accent-foreground: 217 91% 40%;
+    /* Accent: Action Gold/Orange - Optimism & Urgency (for CTAs) */
+    /* #ffc107 = hsl(45, 100%, 51%) */
+    --accent: 45 100% 51%;
+    --accent-foreground: 210 11% 23%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 158 64% 52%;
+    /* Success: Healing Green */
+    --success: 122 47% 51%;
     --success-foreground: 0 0% 100%;
 
-    --border: 240 10% 88%;
-    --input: 240 10% 88%;
-    --ring: 217 91% 60%;
+    --border: 210 7% 88%;
+    --input: 210 7% 88%;
+    --ring: 217 100% 35%;
 
     --radius: 1rem;
 
-    /* Vibrant Modern Gradients */
-    --gradient-hero: linear-gradient(135deg, hsl(217 91% 60%) 0%, hsl(217 91% 50%) 50%, hsl(158 64% 52%) 100%);
-    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(217 91% 98%) 100%);
-    --gradient-primary: linear-gradient(135deg, hsl(217 91% 60%) 0%, hsl(217 91% 55%) 100%);
-    --gradient-secondary: linear-gradient(135deg, hsl(158 64% 52%) 0%, hsl(158 64% 48%) 100%);
+    /* Professional Healthcare Gradients */
+    --gradient-hero: linear-gradient(135deg, hsl(217 100% 35%) 0%, hsl(217 100% 30%) 50%, hsl(122 47% 51%) 100%);
+    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(217 100% 98%) 100%);
+    --gradient-primary: linear-gradient(135deg, hsl(217 100% 35%) 0%, hsl(217 100% 30%) 100%);
+    --gradient-secondary: linear-gradient(135deg, hsl(122 47% 51%) 0%, hsl(122 47% 46%) 100%);
 
-    /* Vibrant colored shadows with depth */
-    --shadow-sm: 0 2px 4px 0 hsl(217 91% 60% / 0.1), 0 1px 2px -1px hsl(217 91% 60% / 0.1);
-    --shadow-md: 0 4px 8px -2px hsl(217 91% 60% / 0.15), 0 2px 4px -2px hsl(217 91% 60% / 0.1);
-    --shadow-lg: 0 10px 20px -4px hsl(217 91% 60% / 0.2), 0 4px 8px -4px hsl(217 91% 60% / 0.15);
-    --shadow-xl: 0 20px 30px -6px hsl(217 91% 60% / 0.25), 0 8px 12px -6px hsl(217 91% 60% / 0.2);
+    /* Professional shadows with Trust Blue accent */
+    --shadow-sm: 0 2px 4px 0 hsl(217 100% 35% / 0.1), 0 1px 2px -1px hsl(217 100% 35% / 0.1);
+    --shadow-md: 0 4px 8px -2px hsl(217 100% 35% / 0.15), 0 2px 4px -2px hsl(217 100% 35% / 0.1);
+    --shadow-lg: 0 10px 20px -4px hsl(217 100% 35% / 0.2), 0 4px 8px -4px hsl(217 100% 35% / 0.15);
+    --shadow-xl: 0 20px 30px -6px hsl(217 100% 35% / 0.25), 0 8px 12px -6px hsl(217 100% 35% / 0.2);
 
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 240 10% 15%;
-    --sidebar-primary: 217 91% 60%;
+    --sidebar-foreground: 210 11% 23%;
+    --sidebar-primary: 217 100% 35%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 10% 96%;
-    --sidebar-accent-foreground: 240 10% 15%;
-    --sidebar-border: 240 10% 88%;
-    --sidebar-ring: 217 91% 60%;
+    --sidebar-accent: 210 7% 96%;
+    --sidebar-accent-foreground: 210 11% 23%;
+    --sidebar-border: 210 7% 88%;
+    --sidebar-ring: 217 100% 35%;
   }
 
   .dark {
-    --background: 240 20% 8%;
+    --background: 210 11% 8%;
     --foreground: 0 0% 98%;
 
-    --card: 240 15% 12%;
+    --card: 210 11% 12%;
     --card-foreground: 0 0% 98%;
 
-    --popover: 240 15% 12%;
+    --popover: 210 11% 12%;
     --popover-foreground: 0 0% 98%;
 
-    /* Primary: Vibrant Blue for dark mode */
-    --primary: 217 91% 65%;
-    --primary-foreground: 240 20% 8%;
-    --primary-hover: 217 91% 70%;
+    /* Primary: Trust Blue for dark mode */
+    --primary: 217 100% 50%;
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 217 100% 55%;
 
-    /* Secondary: Vibrant Teal for dark mode */
-    --secondary: 158 64% 58%;
-    --secondary-foreground: 240 20% 8%;
+    /* Secondary: Healing Green for dark mode */
+    --secondary: 122 47% 58%;
+    --secondary-foreground: 0 0% 100%;
 
-    --muted: 240 15% 18%;
-    --muted-foreground: 240 5% 65%;
+    --muted: 210 11% 18%;
+    --muted-foreground: 210 7% 65%;
 
-    --accent: 217 91% 25%;
-    --accent-foreground: 217 91% 90%;
+    --accent: 45 100% 55%;
+    --accent-foreground: 210 11% 23%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
 
-    --success: 158 64% 58%;
-    --success-foreground: 240 20% 8%;
+    --success: 122 47% 58%;
+    --success-foreground: 0 0% 100%;
 
-    --border: 240 15% 20%;
-    --input: 240 15% 20%;
-    --ring: 217 91% 65%;
+    --border: 210 11% 20%;
+    --input: 210 11% 20%;
+    --ring: 217 100% 50%;
 
-    --gradient-hero: linear-gradient(135deg, hsl(217 91% 65%) 0%, hsl(217 91% 55%) 50%, hsl(158 64% 58%) 100%);
-    --gradient-card: linear-gradient(180deg, hsl(240 15% 12%) 0%, hsl(240 20% 8%) 100%);
-    --gradient-primary: linear-gradient(135deg, hsl(217 91% 65%) 0%, hsl(217 91% 60%) 100%);
-    --gradient-secondary: linear-gradient(135deg, hsl(158 64% 58%) 0%, hsl(158 64% 53%) 100%);
+    --gradient-hero: linear-gradient(135deg, hsl(217 100% 50%) 0%, hsl(217 100% 40%) 50%, hsl(122 47% 58%) 100%);
+    --gradient-card: linear-gradient(180deg, hsl(210 11% 12%) 0%, hsl(210 11% 8%) 100%);
+    --gradient-primary: linear-gradient(135deg, hsl(217 100% 50%) 0%, hsl(217 100% 45%) 100%);
+    --gradient-secondary: linear-gradient(135deg, hsl(122 47% 58%) 0%, hsl(122 47% 53%) 100%);
 
-    --shadow-sm: 0 2px 4px 0 hsl(217 91% 65% / 0.3), 0 1px 2px -1px hsl(217 91% 65% / 0.3);
-    --shadow-md: 0 4px 8px -2px hsl(217 91% 65% / 0.4), 0 2px 4px -2px hsl(217 91% 65% / 0.3);
-    --shadow-lg: 0 10px 20px -4px hsl(217 91% 65% / 0.45), 0 4px 8px -4px hsl(217 91% 65% / 0.4);
-    --shadow-xl: 0 20px 30px -6px hsl(217 91% 65% / 0.5), 0 8px 12px -6px hsl(217 91% 65% / 0.45);
+    --shadow-sm: 0 2px 4px 0 hsl(217 100% 50% / 0.3), 0 1px 2px -1px hsl(217 100% 50% / 0.3);
+    --shadow-md: 0 4px 8px -2px hsl(217 100% 50% / 0.4), 0 2px 4px -2px hsl(217 100% 50% / 0.3);
+    --shadow-lg: 0 10px 20px -4px hsl(217 100% 50% / 0.45), 0 4px 8px -4px hsl(217 100% 50% / 0.4);
+    --shadow-xl: 0 20px 30px -6px hsl(217 100% 50% / 0.5), 0 8px 12px -6px hsl(217 100% 50% / 0.45);
 
-    --sidebar-background: 240 15% 12%;
+    --sidebar-background: 210 11% 12%;
     --sidebar-foreground: 0 0% 98%;
-    --sidebar-primary: 217 91% 65%;
-    --sidebar-primary-foreground: 240 20% 8%;
-    --sidebar-accent: 240 15% 18%;
+    --sidebar-primary: 217 100% 50%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 210 11% 18%;
     --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 240 15% 20%;
-    --sidebar-ring: 217 91% 65%;
+    --sidebar-border: 210 11% 20%;
+    --sidebar-ring: 217 100% 50%;
   }
 }
 
@@ -130,14 +135,14 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Roboto', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+    font-family: 'Roboto', 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
     font-size: 16px;
-    line-height: 1.6;
+    line-height: 1.5;
   }
 
   h1, h2, h3, h4, h5, h6 {
     @apply font-bold;
-    font-family: 'Poppins', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Montserrat', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     line-height: 1.2;
   }
 

@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Building2, UserCircle } from "lucide-react";
+import Navigation from "@/components/Navigation";
 
 type UserRole = "hospital" | "professional";
 
@@ -70,7 +71,7 @@ export default function SelectRole() {
 
       toast({
         title: "Profile created!",
-        description: "Your profile has been set up successfully.",
+        description: "Your profile has been set up successfully. You're ready to connect with healthcare opportunities.",
       });
 
       navigate("/dashboard");
@@ -86,12 +87,14 @@ export default function SelectRole() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+    <div className="min-h-screen bg-background">
+      <Navigation />
+      <div className="flex items-center justify-center p-4 min-h-[calc(100vh-73px)]">
       <Card className="w-full max-w-md shadow-lg">
         <CardHeader>
-          <CardTitle className="text-2xl font-bold text-center">Complete Your Profile</CardTitle>
+          <CardTitle className="text-2xl font-bold text-center font-heading">Complete Your Profile</CardTitle>
           <CardDescription className="text-center">
-            Tell us a bit about yourself to get started
+            Join the future of healthcare workforce management. Tell us about yourself to get started.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -135,6 +138,7 @@ export default function SelectRole() {
           </form>
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }
