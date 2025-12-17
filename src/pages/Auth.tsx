@@ -14,6 +14,7 @@ export default function Auth() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [existingUserId, setExistingUserId] = useState<string | null>(null);
 
   // Login state
   const [loginEmail, setLoginEmail] = useState("");
@@ -37,10 +38,12 @@ export default function Auth() {
   const [showEmailForm, setShowEmailForm] = useState(false);
 
   useEffect(() => {
-    // Check if user is already logged in
+    // Check if user is already logged in.
+    // IMPORTANT: Don't auto-redirect from /auth. It creates a confusing loop
+    // where refreshing/back navigation keeps sending users to /complete-profile.
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
-        checkProfileAndRedirect(session.user.id);
+        setExistingUserId(session.user.id);
       }
     });
   }, [navigate]);
@@ -60,12 +63,42 @@ export default function Auth() {
         .maybeSingle();
 
       if (!profile || !profile.full_name || !role) {
-        navigate("/complete-profile");
+        navigate("/complete-profile", { replace: true });
       } else {
-        navigate("/dashboard");
+        navigate("/dashboard", { replace: true });
       }
     } catch (error) {
-      navigate("/complete-profile");
+      navigate("/complete-profile", { replace: true });
+    }
+  };
+
+  const handleContinueExistingSession = async () => {
+    if (!existingUserId) return;
+    setLoading(true);
+    try {
+      await checkProfileAndRedirect(existingUserId);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    setLoading(true);
+    try {
+      await supabase.auth.signOut();
+      setExistingUserId(null);
+      toast({
+        title: "Signed out",
+        description: "You can sign in with a different account.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Sign out failed",
+        description: error.message || "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -267,6 +300,36 @@ export default function Auth() {
         {/* Three Main Buttons - Only show when no form is active */}
         {showMainButtons && (
           <div className="space-y-3 mb-6">
+          {existingUserId && (
+            <div className="p-4 rounded-2xl border border-border bg-card shadow-sm">
+              <div className="text-sm font-semibold text-foreground">
+                You’re already signed in
+              </div>
+              <div className="text-sm text-muted-foreground mt-1">
+                Continue where you left off, or sign out to use a different number/email.
+              </div>
+              <div className="flex gap-2 mt-4">
+                <Button
+                  type="button"
+                  onClick={handleContinueExistingSession}
+                  className="flex-1 h-11"
+                  disabled={loading}
+                >
+                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Continue
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleSignOut}
+                  className="h-11"
+                  disabled={loading}
+                >
+                  Sign out
+                </Button>
+              </div>
+            </div>
+          )}
           {/* Phone/SMS Login - Vibrant Primary Button */}
           <Button
             type="button"
