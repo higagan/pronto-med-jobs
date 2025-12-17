@@ -119,20 +119,20 @@ export default function JobFiltersComponent({
   const hasActiveFilters = activeFilterCount > 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-2">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Filter className="h-5 w-5 text-primary" />
           <h3 className="font-semibold text-lg">Filter Jobs</h3>
           {hasActiveFilters && (
-            <Badge variant="secondary" className="ml-2">
+            <Badge variant="info" className="ml-2">
               {activeFilterCount} active
             </Badge>
           )}
         </div>
         {hasActiveFilters && (
-          <Button variant="ghost" size="sm" onClick={handleReset}>
+          <Button variant="ghost" size="sm" onClick={handleReset} className="h-10 px-3">
             <X className="h-4 w-4 mr-1" />
             Clear All
           </Button>
@@ -186,27 +186,28 @@ export default function JobFiltersComponent({
           <Briefcase className="h-4 w-4" />
           Department
         </Label>
-        <div className="max-h-48 overflow-y-auto border rounded-md p-3 space-y-2">
+        <div className="max-h-56 overflow-y-auto border rounded-xl p-3 space-y-1">
           {DEPARTMENTS.map((dept) => (
-            <div key={dept} className="flex items-center space-x-2">
+            <label
+              key={dept}
+              htmlFor={`dept-${dept}`}
+              className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-muted/60 cursor-pointer"
+            >
               <Checkbox
                 id={`dept-${dept}`}
                 checked={localFilters.departments.includes(dept)}
                 onCheckedChange={() => toggleDepartment(dept)}
               />
-              <Label
-                htmlFor={`dept-${dept}`}
-                className="text-sm font-normal cursor-pointer flex-1"
-              >
+              <span className="text-sm font-normal flex-1">
                 {dept}
-              </Label>
-            </div>
+              </span>
+            </label>
           ))}
         </div>
         {localFilters.departments.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-2">
             {localFilters.departments.map((dept) => (
-              <Badge key={dept} variant="secondary" className="flex items-center gap-1">
+              <Badge key={dept} variant="neutral" className="flex items-center gap-1">
                 {dept}
                 <X
                   className="h-3 w-3 cursor-pointer"
@@ -224,27 +225,28 @@ export default function JobFiltersComponent({
           <Briefcase className="h-4 w-4" />
           Specialization
         </Label>
-        <div className="max-h-48 overflow-y-auto border rounded-md p-3 space-y-2">
+        <div className="max-h-56 overflow-y-auto border rounded-xl p-3 space-y-1">
           {SPECIALIZATIONS.map((spec) => (
-            <div key={spec} className="flex items-center space-x-2">
+            <label
+              key={spec}
+              htmlFor={`spec-${spec}`}
+              className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-muted/60 cursor-pointer"
+            >
               <Checkbox
                 id={`spec-${spec}`}
                 checked={localFilters.specializations.includes(spec)}
                 onCheckedChange={() => toggleSpecialization(spec)}
               />
-              <Label
-                htmlFor={`spec-${spec}`}
-                className="text-sm font-normal cursor-pointer flex-1"
-              >
+              <span className="text-sm font-normal flex-1">
                 {spec}
-              </Label>
-            </div>
+              </span>
+            </label>
           ))}
         </div>
         {localFilters.specializations.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-2">
             {localFilters.specializations.map((spec) => (
-              <Badge key={spec} variant="secondary" className="flex items-center gap-1">
+              <Badge key={spec} variant="neutral" className="flex items-center gap-1">
                 {spec}
                 <X
                   className="h-3 w-3 cursor-pointer"
@@ -314,7 +316,7 @@ export default function JobFiltersComponent({
       )}
 
       {!userLocation && (
-        <div className="text-xs text-muted-foreground p-3 bg-muted rounded-md">
+        <div className="text-xs text-muted-foreground p-3 bg-muted rounded-xl">
           Enable location access to filter by distance
         </div>
       )}

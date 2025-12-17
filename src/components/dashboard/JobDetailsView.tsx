@@ -6,11 +6,12 @@ import { useToast } from "@/hooks/use-toast";
 import {
   MapPin,
   Loader2,
-  Star,
+  ShieldCheck,
 } from "lucide-react";
 import { format } from "date-fns";
 import { calculateDistance, formatDistance, extractLocality } from "@/lib/distance";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -192,7 +193,7 @@ export default function JobDetailsView({
   return (
     <>
       <div className="h-full overflow-y-auto bg-background">
-        <div className="max-w-3xl mx-auto px-6 py-6 space-y-6">
+        <div className="max-w-3xl mx-auto px-6 py-6 space-y-6 pb-28 lg:pb-6">
           {/* Header Section with Apply Button */}
           <div className="flex items-start justify-between gap-4 pb-4 border-b border-border">
             <div className="flex-1">
@@ -201,15 +202,15 @@ export default function JobDetailsView({
                 {job.title}
               </h1>
 
-              {/* Company Name with Rating */}
-              <div className="flex items-center gap-3 mb-2">
+              {/* Facility + trust */}
+              <div className="flex flex-wrap items-center gap-2 mb-2">
                 <span className="text-lg font-semibold text-foreground">
                   {job.hospital_profiles?.hospital_name || "Hospital"}
                 </span>
-                <div className="flex items-center gap-1">
-                  <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                  <span className="text-sm font-medium text-muted-foreground">4.5</span>
-                </div>
+                <Badge variant="verified">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Secure platform
+                </Badge>
               </div>
 
               {/* Location */}
@@ -229,7 +230,7 @@ export default function JobDetailsView({
 
             {/* Apply Button - Top Right */}
             {job.status === "open" && (
-              <div className="flex-shrink-0">
+              <div className="flex-shrink-0 hidden lg:block">
                 <Button
                   onClick={handleApplyClick}
                   disabled={loading || hasApplied}
@@ -323,19 +324,55 @@ export default function JobDetailsView({
               </div>
             )}
 
-          {/* Apply Button - Bottom (for mobile/backup) */}
+          {/* What happens next (trust + clarity) */}
           {job.status === "open" && (
             <div className="pt-6 border-t border-border space-y-3">
-              {!showLoginPrompt && profileCompletion < 70 && (
-                <p className="text-sm text-destructive text-center font-medium">
-                  Complete {70 - profileCompletion}% more of your profile to apply
-                </p>
-              )}
-              <div className="lg:hidden">
+              <h2 className="text-base font-semibold text-foreground">What happens next</h2>
+              <ul className="text-sm text-muted-foreground space-y-1.5">
+                <li>1) You submit your application (optional note).</li>
+                <li>2) The facility reviews and contacts you if selected.</li>
+                <li>3) You confirm availability and final details.</li>
+              </ul>
+              <p className="text-xs text-muted-foreground">
+                We never share sensitive details publicly. Applications are submitted through our secure platform.
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Sticky mobile apply bar (thumb-friendly) */}
+      {job.status === "open" && (
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+          <div className="max-w-3xl mx-auto px-4 py-3">
+            {!showLoginPrompt && profileCompletion < 70 ? (
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-foreground truncate">
+                    Complete your profile to apply
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    You need {70 - profileCompletion}% more to unlock applications.
+                  </div>
+                </div>
+                <Button variant="outline" onClick={() => navigate("/profile")} className="h-11">
+                  Complete
+                </Button>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-foreground truncate">
+                    ₹{job.compensation}/hour
+                  </div>
+                  <div className="text-xs text-muted-foreground truncate">
+                    {format(new Date(job.shift_date), "EEE, MMM d")} • {job.shift_start_time.slice(0, 5)} – {job.shift_end_time.slice(0, 5)}
+                  </div>
+                </div>
                 <Button
                   onClick={handleApplyClick}
                   disabled={loading || hasApplied}
-                  className="w-full font-semibold h-12"
+                  className={cn("h-12 px-6 font-semibold", showLoginPrompt ? "" : "")}
                 >
                   {loading ? (
                     <>
@@ -345,24 +382,41 @@ export default function JobDetailsView({
                   ) : hasApplied ? (
                     "Applied"
                   ) : (
-                    "Apply now"
+                    "Apply"
                   )}
                 </Button>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Apply Dialog */}
       <Dialog open={showApplyDialog} onOpenChange={setShowApplyDialog}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>Apply for {job.title}</DialogTitle>
             <DialogDescription>
-              Submit your application with a cover letter
+              Quick apply — add an optional cover note for context.
             </DialogDescription>
           </DialogHeader>
+          <div className="rounded-xl border border-border bg-muted/30 p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-foreground truncate">
+                  {job.hospital_profiles?.hospital_name || "Hospital"}
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                  <span>{format(new Date(job.shift_date), "EEE, MMM d")}</span>
+                  <span>•</span>
+                  <span>{job.shift_start_time.slice(0, 5)} – {job.shift_end_time.slice(0, 5)}</span>
+                </div>
+              </div>
+              <Badge variant="info" className="flex-shrink-0">
+                ₹{job.compensation}/hour
+              </Badge>
+            </div>
+          </div>
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="cover-letter">Cover Letter (Optional)</Label>
@@ -370,9 +424,12 @@ export default function JobDetailsView({
                 id="cover-letter"
                 value={coverLetter}
                 onChange={(e) => setCoverLetter(e.target.value)}
-                placeholder="Tell the hospital why you're a great fit for this position..."
-                rows={6}
+                placeholder="Optional: availability, relevant unit experience, certifications…"
+                rows={5}
               />
+              <p className="text-xs text-muted-foreground">
+                Keep it short. Facilities respond faster to clear availability and relevant experience.
+              </p>
             </div>
             <div className="flex justify-end gap-3">
               <Button

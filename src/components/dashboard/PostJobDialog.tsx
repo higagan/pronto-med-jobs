@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2 } from "lucide-react";
+import { Clock, DollarSign, Loader2, MapPin, ShieldCheck } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import GoogleLocationAutocomplete from "@/components/ui/google-location-autocomplete";
+import { Badge } from "@/components/ui/badge";
 
 const DEPARTMENTS = [
   "Emergency",
@@ -78,6 +79,7 @@ export default function PostJobDialog({
 }: PostJobDialogProps) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [isUsingDefaultLocation, setIsUsingDefaultLocation] = useState(false);
   const [location, setLocation] = useState<{
     address: string;
     latitude: number | null;
@@ -120,12 +122,16 @@ export default function PostJobDialog({
         const addressParts = [data.address, data.city, data.state]
           .filter(Boolean)
           .join(", ");
-        
+
+        const hasDefaultCoordinates = !!data.latitude && !!data.longitude;
+
         setLocation({
           address: addressParts || "",
           latitude: data.latitude,
           longitude: data.longitude,
         });
+
+        setIsUsingDefaultLocation(!!addressParts && hasDefaultCoordinates);
       }
     } catch (error) {
       console.error("Error fetching hospital location:", error);
@@ -201,153 +207,217 @@ export default function PostJobDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
-          <DialogTitle>Fill Your Shifts in Under 60 Minutes</DialogTitle>
+          <div className="flex items-center justify-between gap-3">
+            <DialogTitle>Post a shift</DialogTitle>
+            <Badge variant="verified" className="hidden sm:inline-flex">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Secure platform
+            </Badge>
+          </div>
           <DialogDescription>
-            Post your open shift and connect with pre-vetted healthcare professionals instantly. Get immediate responses from qualified candidates.
+            Add the essentials (role, time, pay). You can always edit later.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="title">Job Title *</Label>
-              <Input
-                id="title"
-                value={formData.title}
-                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                placeholder="e.g. Emergency Room Nurse"
-                required
-              />
-            </div>
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto pr-1">
+          <div className="space-y-6">
+            {/* Core details */}
+            <section className="rounded-2xl border border-border bg-card p-4 md:p-5">
+              <div className="flex items-start justify-between gap-4 mb-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-foreground">Core details</h3>
+                  <p className="text-sm text-muted-foreground">What role, where, and when?</p>
+                </div>
+                <Badge variant="neutral" className="hidden md:inline-flex">
+                  <Clock className="h-3.5 w-3.5" />
+                  ~2 min
+                </Badge>
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="department">Department *</Label>
-              <Select
-                value={formData.department}
-                onValueChange={(value) => setFormData({ ...formData, department: value })}
-                required
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select department" />
-                </SelectTrigger>
-                <SelectContent>
-                  {DEPARTMENTS.map((dept) => (
-                    <SelectItem key={dept} value={dept}>
-                      {dept}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="title">Job title *</Label>
+                  <Input
+                    id="title"
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    placeholder="e.g. ER Nurse (RN)"
+                    required
+                  />
+                </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="description">Job Description *</Label>
-            <Textarea
-              id="description"
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Describe the role, responsibilities, and requirements"
-              rows={4}
-              required
-            />
-          </div>
+                <div className="space-y-2">
+                  <Label htmlFor="department">Department *</Label>
+                  <Select
+                    value={formData.department}
+                    onValueChange={(value) => setFormData({ ...formData, department: value })}
+                    required
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select department" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {DEPARTMENTS.map((dept) => (
+                        <SelectItem key={dept} value={dept}>
+                          {dept}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
 
-          {/* Google Maps Location Autocomplete with GPS capture */}
-          <GoogleLocationAutocomplete
-            value={location}
-            onChange={setLocation}
-            label="Hospital Location (for proximity search)"
-            required
-            placeholder="Search for hospital address..."
-          />
+              <div className="mt-4">
+                {/* Google Maps Location Autocomplete with GPS capture */}
+                <div className="flex items-center justify-between gap-3 mb-2">
+                  <div className="text-sm font-medium text-foreground flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-muted-foreground" />
+                    Hospital location *
+                  </div>
+                  {isUsingDefaultLocation && (
+                    <Badge variant="info" className="hidden sm:inline-flex">
+                      Using profile location
+                    </Badge>
+                  )}
+                </div>
+                <GoogleLocationAutocomplete
+                  value={location}
+                  onChange={(next) => {
+                    setLocation(next);
+                    setIsUsingDefaultLocation(false);
+                  }}
+                  label="Hospital Location (for proximity search)"
+                  required
+                  placeholder="Search for hospital address..."
+                />
+                <p className="text-xs text-muted-foreground mt-2">
+                  We use GPS coordinates to show this shift to nearby professionals.
+                </p>
+              </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="shift_date">Shift Date *</Label>
-              <Input
-                id="shift_date"
-                type="date"
-                value={formData.shift_date}
-                onChange={(e) => setFormData({ ...formData, shift_date: e.target.value })}
-                required
-              />
-            </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                <div className="space-y-2">
+                  <Label htmlFor="shift_date">Shift date *</Label>
+                  <Input
+                    id="shift_date"
+                    type="date"
+                    value={formData.shift_date}
+                    onChange={(e) => setFormData({ ...formData, shift_date: e.target.value })}
+                    required
+                  />
+                </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="shift_start_time">Start Time *</Label>
-              <Input
-                id="shift_start_time"
-                type="time"
-                value={formData.shift_start_time}
-                onChange={(e) =>
-                  setFormData({ ...formData, shift_start_time: e.target.value })
-                }
-                required
-              />
-            </div>
+                <div className="space-y-2">
+                  <Label htmlFor="shift_start_time">Start time *</Label>
+                  <Input
+                    id="shift_start_time"
+                    type="time"
+                    value={formData.shift_start_time}
+                    onChange={(e) => setFormData({ ...formData, shift_start_time: e.target.value })}
+                    required
+                  />
+                </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="shift_end_time">End Time *</Label>
-              <Input
-                id="shift_end_time"
-                type="time"
-                value={formData.shift_end_time}
-                onChange={(e) => setFormData({ ...formData, shift_end_time: e.target.value })}
-                required
-              />
-            </div>
-          </div>
+                <div className="space-y-2">
+                  <Label htmlFor="shift_end_time">End time *</Label>
+                  <Input
+                    id="shift_end_time"
+                    type="time"
+                    value={formData.shift_end_time}
+                    onChange={(e) => setFormData({ ...formData, shift_end_time: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+            </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="required_specialization">Required Specialization *</Label>
-              <Select
-                value={formData.required_specialization}
-                onValueChange={(value) =>
-                  setFormData({ ...formData, required_specialization: value })
-                }
-                required
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select specialization" />
-                </SelectTrigger>
-                <SelectContent>
-                  {SPECIALIZATIONS.map((spec) => (
-                    <SelectItem key={spec} value={spec}>
-                      {spec}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {/* Requirements + pay */}
+            <section className="rounded-2xl border border-border bg-card p-4 md:p-5">
+              <div className="mb-4">
+                <h3 className="text-sm font-semibold text-foreground">Requirements & pay</h3>
+                <p className="text-sm text-muted-foreground">Help the right candidates self-select.</p>
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="compensation">Compensation (₹) *</Label>
-              <Input
-                id="compensation"
-                type="number"
-                step="0.01"
-                value={formData.compensation}
-                onChange={(e) => setFormData({ ...formData, compensation: e.target.value })}
-                placeholder="e.g. 5000.00"
-                required
-              />
-            </div>
-          </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="required_specialization">Required specialization *</Label>
+                  <Select
+                    value={formData.required_specialization}
+                    onValueChange={(value) => setFormData({ ...formData, required_specialization: value })}
+                    required
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select specialization" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SPECIALIZATIONS.map((spec) => (
+                        <SelectItem key={spec} value={spec}>
+                          {spec}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-          <div className="flex justify-end gap-3 pt-4">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={loading}>
-              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Fill Your Shifts in Under 60 Minutes
-            </Button>
+                <div className="space-y-2">
+                  <Label htmlFor="compensation">Pay rate (₹/hour) *</Label>
+                  <div className="relative">
+                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="compensation"
+                      type="number"
+                      step="0.01"
+                      value={formData.compensation}
+                      onChange={(e) => setFormData({ ...formData, compensation: e.target.value })}
+                      placeholder="e.g. 5000"
+                      required
+                      className="pl-9"
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Clear pay rates increase qualified applications.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* Notes */}
+            <section className="rounded-2xl border border-border bg-card p-4 md:p-5">
+              <div className="mb-4">
+                <h3 className="text-sm font-semibold text-foreground">Shift notes</h3>
+                <p className="text-sm text-muted-foreground">Optional, but helps reduce back-and-forth.</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="description">Description</Label>
+                <Textarea
+                  id="description"
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  placeholder="Unit details, required certifications, dress code, reporting instructions…"
+                  rows={4}
+                />
+              </div>
+            </section>
           </div>
         </form>
+
+        {/* Sticky footer actions */}
+        <div className="pt-4 mt-4 border-t border-border flex items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground hidden sm:block">
+            <span className="font-medium text-foreground">Tip:</span> The essentials are role, date/time, and pay.
+          </p>
+          <div className="flex justify-end gap-3 w-full sm:w-auto">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="flex-1 sm:flex-none">
+              Cancel
+            </Button>
+            <Button type="submit" disabled={loading} className="flex-1 sm:flex-none">
+              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Post shift
+            </Button>
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   );

@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Calendar, Clock, DollarSign, MapPin, Briefcase, Loader2, Users, Building2, Stethoscope, User, Star } from "lucide-react";
+import { Calendar, Clock, DollarSign, MapPin, Loader2, Users, Building2, Stethoscope, User, ShieldCheck } from "lucide-react";
 import ApplicationsList from "./ApplicationsList";
 import { format } from "date-fns";
 import { calculateDistance, formatDistance, extractLocality } from "@/lib/distance";
@@ -125,16 +125,16 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
     }
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusVariant = (status: string) => {
     switch (status) {
       case "open":
-        return "bg-success text-success-foreground";
+        return "success";
       case "filled":
-        return "bg-muted text-muted-foreground";
+        return "neutral";
       case "closed":
-        return "bg-destructive text-destructive-foreground";
+        return "destructive";
       default:
-        return "bg-muted";
+        return "neutral";
     }
   };
 
@@ -234,18 +234,18 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
 
   return (
     <>
-      <Card className="hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border-2">
+      <Card className="border border-border bg-card hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
         <CardContent className="p-5 md:p-6 space-y-5">
           {/* Job Header */}
           <div className="space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div className="flex-1 min-w-0 space-y-2">
                 {/* Job Title - Largest Element */}
-                <h3 className="text-2xl md:text-3xl font-bold leading-tight text-foreground">
+                <h3 className="text-xl md:text-2xl font-bold leading-tight text-foreground">
                   {job.title}
                 </h3>
                 
-                {/* Facility Name with Rating Placeholder */}
+                {/* Facility Name + Trust + Location */}
                 <div className="flex items-center gap-2 flex-wrap">
                   <div className="flex items-center gap-2 text-sm">
                     <Building2 className="h-4 w-4 flex-shrink-0 text-muted-foreground" strokeWidth={2} />
@@ -254,13 +254,10 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
                     </span>
                   </div>
                   
-                  {/* Rating placeholder - TODO: Add to database */}
-                  <div className="flex items-center gap-1 text-sm">
-                    <span className="text-muted-foreground">|</span>
-                    <Star className="h-3.5 w-3.5 fill-yellow-500 text-yellow-500" strokeWidth={2} />
-                    <span className="font-medium text-foreground">4.5</span>
-                    <span className="text-muted-foreground">/5.0</span>
-                  </div>
+                  <Badge variant="verified" className="font-semibold">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    Secure platform
+                  </Badge>
                   
                   {!isHospital && (
                     <>
@@ -276,18 +273,29 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
                 </div>
               </div>
               
-              <Badge variant={getStatusColor(job.status) as any} className="flex-shrink-0 font-semibold">
-                {job.status}
+              <Badge variant={getStatusVariant(job.status) as any} className="flex-shrink-0 font-semibold capitalize">
+                {job.status === "open" ? "Open" : job.status}
               </Badge>
             </div>
             
             {/* Prominent Rate Display */}
-            <div className="bg-secondary/10 rounded-xl p-4 border-2 border-secondary/20">
-              <div className="flex items-center gap-2">
-                <DollarSign className="h-7 w-7 text-secondary flex-shrink-0" strokeWidth={2.5} />
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-4xl md:text-5xl font-extrabold text-secondary">₹{job.compensation}</span>
-                  <span className="text-xl font-bold text-secondary/80">/hour</span>
+            <div className="bg-primary/5 rounded-2xl p-4 border border-primary/15">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2">
+                  <DollarSign className="h-6 w-6 text-primary flex-shrink-0" strokeWidth={2.5} />
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-3xl md:text-4xl font-extrabold text-foreground">₹{job.compensation}</span>
+                    <span className="text-base font-semibold text-muted-foreground">/hour</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col items-end text-right">
+                  <div className="text-sm font-semibold text-foreground">
+                    {format(new Date(job.shift_date), "EEE, MMM d")}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    {job.shift_start_time.slice(0, 5)} – {job.shift_end_time.slice(0, 5)}
+                  </div>
                 </div>
               </div>
             </div>
@@ -384,7 +392,7 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
               {showLoginPrompt ? (
                 <Button 
                   onClick={handleApplyClick} 
-                  className="w-full h-12 md:h-14 text-base md:text-lg font-bold shadow-md hover:shadow-xl rounded-xl"
+                  className="w-full h-12 md:h-14 text-base md:text-lg font-bold shadow-md hover:shadow-lg rounded-xl"
                   size="lg"
                 >
                   Apply Now
@@ -405,13 +413,30 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
       </Card>
 
       <Dialog open={showApplyDialog} onOpenChange={setShowApplyDialog}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>Apply for {job.title}</DialogTitle>
             <DialogDescription>
-              Submit your application with a cover letter
+              Quick apply — add an optional cover note for context.
             </DialogDescription>
           </DialogHeader>
+          <div className="rounded-xl border border-border bg-muted/30 p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-foreground truncate">
+                  {job.hospital_profiles?.hospital_name || "Hospital"}
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                  <span>{format(new Date(job.shift_date), "EEE, MMM d")}</span>
+                  <span>•</span>
+                  <span>{job.shift_start_time.slice(0, 5)} – {job.shift_end_time.slice(0, 5)}</span>
+                </div>
+              </div>
+              <Badge variant="info" className="flex-shrink-0">
+                ₹{job.compensation}/hour
+              </Badge>
+            </div>
+          </div>
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="cover-letter">Cover Letter (Optional)</Label>
@@ -419,8 +444,8 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
                 id="cover-letter"
                 value={coverLetter}
                 onChange={(e) => setCoverLetter(e.target.value)}
-                placeholder="Tell the hospital why you're a great fit for this position..."
-                rows={6}
+                placeholder="Optional: availability, relevant unit experience, certifications…"
+                rows={5}
               />
             </div>
             <div className="flex justify-end gap-3">
