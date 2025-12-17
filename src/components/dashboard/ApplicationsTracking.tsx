@@ -51,6 +51,7 @@ interface Application {
     title: string;
     department: string;
     description: string;
+    required_specialization: string;
     shift_date: string;
     shift_start_time: string;
     shift_end_time: string;
@@ -100,6 +101,7 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
             title,
             department,
             description,
+            required_specialization,
             shift_date,
             shift_start_time,
             shift_end_time,
