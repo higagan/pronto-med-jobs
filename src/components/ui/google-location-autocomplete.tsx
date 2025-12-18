@@ -80,16 +80,32 @@ export default function GoogleLocationAutocomplete({
     }
   }, [value?.address]);
 
+  // Fallback to manual input if Google Maps fails or hasn't loaded
   if (loadError) {
     return (
       <div className="space-y-2">
-        <Label>{label} {required && "*"}</Label>
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            Failed to load Google Maps. Please check your API key and try again.
-          </AlertDescription>
-        </Alert>
+        <Label htmlFor="location">{label} {required && "*"}</Label>
+        <div className="relative">
+          <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
+          <Input
+            id="location"
+            value={address}
+            onChange={(e) => {
+              setAddress(e.target.value);
+              onChange({
+                address: e.target.value,
+                latitude: null,
+                longitude: null,
+              });
+            }}
+            placeholder={placeholder}
+            required={required}
+            className="pl-10"
+          />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Enter address manually (Google Maps autocomplete unavailable)
+        </p>
       </div>
     );
   }
