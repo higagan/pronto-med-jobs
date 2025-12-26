@@ -102,6 +102,30 @@ export default function Auth() {
     }
   };
 
+  const normalizePhoneNumber = (raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed) return "";
+
+    // Keep leading '+' if present; remove spaces/dashes/parentheses elsewhere.
+    const cleaned = trimmed.startsWith("+")
+      ? "+" + trimmed.slice(1).replace(/[^\d]/g, "")
+      : trimmed.replace(/[^\d]/g, "");
+
+    // If user entered an Indian 10-digit mobile number, assume +91.
+    if (!cleaned.startsWith("+") && cleaned.length === 10) {
+      return `+91${cleaned}`;
+    }
+
+    // If user entered country code without '+', add it.
+    if (!cleaned.startsWith("+") && cleaned.length > 10) {
+      return `+${cleaned}`;
+    }
+
+    return cleaned;
+  };
+
+  const isLikelyE164 = (value: string) => /^\+\d{10,15}$/.test(value);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -201,12 +225,23 @@ export default function Auth() {
     setLoading(true);
 
     try {
+      const normalized = normalizePhoneNumber(phoneNumber);
+      if (!isLikelyE164(normalized)) {
+        toast({
+          title: "Enter a valid phone number",
+          description: "Use country code format, e.g. +91XXXXXXXXXX",
+          variant: "destructive",
+        });
+        return;
+      }
+
       const { error } = await supabase.auth.signInWithOtp({
-        phone: phoneNumber,
+        phone: normalized,
       });
 
       if (error) throw error;
 
+      setPhoneNumber(normalized);
       setOtpSent(true);
       toast({
         title: "OTP sent!",
@@ -377,7 +412,7 @@ export default function Auth() {
                 <Input
                   id="phone"
                   type="tel"
-                  placeholder="+1234567890"
+                  placeholder="+91 77953 74024"
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   required
@@ -385,7 +420,7 @@ export default function Auth() {
                 />
               </div>
               <p className="text-xs text-muted-foreground">
-                Include country code (e.g., +1 for US)
+                Include country code (E.164). Example: +91XXXXXXXXXX
               </p>
               <div className="flex gap-2">
                 <Button type="submit" className="flex-1 h-11 bg-primary hover:bg-primary-hover text-primary-foreground" disabled={loading}>

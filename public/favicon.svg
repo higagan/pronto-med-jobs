@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 28" width="32" height="28">
+  <!-- Heart shape -->
+  <path
+    d="M11,23 C11,23 3,16 3,9.5 C3,4.5 6.5,1 11,1 C12.8,1 14,1.8 14.5,3.2 C15,1.8 16.2,1 18,1 C22.5,1 26,4.5 26,9.5 C26,16 18,23 18,23 C17,24 15,25.5 14.5,25.5 C14,25.5 12,24 11,23 Z"
+    fill="#E63946"
+  />
+  
+  <!-- Letter M inside heart -->
+  <path
+    d="M10,18 L10,8 L14.5,14 L19,8 L19,18"
+    stroke="#FFFFFF"
+    stroke-width="3"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="none"
+  />
+  
+  <!-- ECG line extending from M -->
+  <path
+    d="M19,18 L20,18 L21,16 L22,18 L23,16 L24,18 L25,17 L26,18 L27,16 L28,18 L29,17 L30,18 L31,18"
+    stroke="#FFFFFF"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="none"
+  />
+</svg>
