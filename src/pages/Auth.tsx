@@ -38,6 +38,52 @@ export default function Auth() {
   const [showEmailForm, setShowEmailForm] = useState(false);
 
   useEffect(() => {
+    // Handle OAuth callback (hash-based redirect from Supabase)
+    const handleAuthCallback = async () => {
+      const hashParams = new URLSearchParams(window.location.hash.substring(1));
+      const accessToken = hashParams.get('access_token');
+      const error = hashParams.get('error');
+      const errorDescription = hashParams.get('error_description');
+
+      if (error) {
+        toast({
+          title: "Authentication failed",
+          description: errorDescription || error,
+          variant: "destructive",
+        });
+        // Clean up the URL
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return;
+      }
+
+      if (accessToken) {
+        // Exchange the hash for a session
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        
+        if (sessionError) {
+          toast({
+            title: "Session error",
+            description: sessionError.message,
+            variant: "destructive",
+          });
+          return;
+        }
+
+        if (session?.user) {
+          // Clean up the URL hash
+          window.history.replaceState({}, document.title, window.location.pathname);
+          // Redirect based on profile completion
+          await checkProfileAndRedirect(session.user.id);
+        }
+      }
+    };
+
+    // Check if this is an OAuth callback
+    if (window.location.hash.includes('access_token')) {
+      handleAuthCallback();
+      return;
+    }
+
     // Check if user is already logged in.
     // IMPORTANT: Don't auto-redirect from /auth. It creates a confusing loop
     // where refreshing/back navigation keeps sending users to /complete-profile.
@@ -202,14 +248,23 @@ export default function Auth() {
   const handleGoogleLogin = async () => {
     setLoading(true);
     try {
+      // Use the current origin (medibrick.com) for redirect
+      const redirectUrl = `${window.location.origin}/auth`;
+      
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/complete-profile`,
+          redirectTo: redirectUrl,
+          queryParams: {
+            access_type: 'offline',
+            prompt: 'consent',
+          },
         },
       });
 
       if (error) throw error;
+      // Note: User will be redirected to Google, then back to redirectUrl
+      // The useEffect will handle the callback
     } catch (error: any) {
       toast({
         title: "Google login failed",
