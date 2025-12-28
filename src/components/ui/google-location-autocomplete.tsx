@@ -1,11 +1,9 @@
-import { useState, useEffect, useRef } from "react";
-import { useLoadScript } from "@react-google-maps/api";
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { MapPin, Loader2, AlertCircle } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-
-const libraries: ("places")[] = ["places"];
+import { Button } from "@/components/ui/button";
+import { MapPin, Loader2, LocateFixed } from "lucide-react";
 
 interface GoogleLocationAutocompleteProps {
   value?: {
@@ -23,6 +21,11 @@ interface GoogleLocationAutocompleteProps {
   placeholder?: string;
 }
 
+/**
+ * NOTE: Kept the component name for backwards compatibility.
+ * This no longer uses Google Maps (avoids BillingNotEnabledMapError).
+ * It geocodes the typed address via Supabase Edge Function `geocode-address`.
+ */
 export default function GoogleLocationAutocomplete({
   value,
   onChange,
@@ -31,119 +34,121 @@ export default function GoogleLocationAutocomplete({
   placeholder = "Enter hospital address...",
 }: GoogleLocationAutocompleteProps) {
   const [address, setAddress] = useState(value?.address || "");
-  const inputRef = useRef<HTMLInputElement>(null);
-  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
+  const [isGeocoding, setIsGeocoding] = useState(false);
+  const [error, setError] = useState<string>("");
 
-  const GOOGLE_MAPS_API_KEY = "AIzaSyA8YjtpS8FidOZ__aw5mMZDy2nyehmQv1Q";
-
-  const { isLoaded, loadError } = useLoadScript({
-    googleMapsApiKey: GOOGLE_MAPS_API_KEY,
-    libraries,
-  });
-
-  useEffect(() => {
-    if (isLoaded && inputRef.current && !autocompleteRef.current) {
-      // Initialize Google Places Autocomplete
-      autocompleteRef.current = new google.maps.places.Autocomplete(
-        inputRef.current,
-        {
-          componentRestrictions: { country: "in" },
-          fields: ["formatted_address", "geometry", "name"],
-          types: ["establishment", "geocode"],
-        }
-      );
-
-      // Listen for place selection
-      autocompleteRef.current.addListener("place_changed", () => {
-        const place = autocompleteRef.current?.getPlace();
-
-        if (place?.geometry?.location) {
-          const lat = place.geometry.location.lat();
-          const lng = place.geometry.location.lng();
-          const selectedAddress = place.formatted_address || place.name || "";
-
-          setAddress(selectedAddress);
-          onChange({
-            address: selectedAddress,
-            latitude: lat,
-            longitude: lng,
-          });
-        }
-      });
-    }
-  }, [isLoaded, onChange]);
+  const hasCoords = useMemo(
+    () => typeof value?.latitude === "number" && typeof value?.longitude === "number",
+    [value?.latitude, value?.longitude]
+  );
 
   // Sync external value changes
   useEffect(() => {
-    if (value?.address !== address) {
-      setAddress(value?.address || "");
+    if (value?.address !== undefined && value.address !== address) {
+      setAddress(value.address || "");
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value?.address]);
 
-  // Fallback to manual input if Google Maps fails or hasn't loaded
-  if (loadError) {
-    return (
-      <div className="space-y-2">
-        <Label htmlFor="location">{label} {required && "*"}</Label>
-        <div className="relative">
-          <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
+  const geocode = async (rawAddress?: string) => {
+    const target = (rawAddress ?? address).trim();
+    if (!target) return;
+
+    setIsGeocoding(true);
+    setError("");
+
+    try {
+      const { data, error: fnError } = await supabase.functions.invoke("geocode-address", {
+        body: { address: target },
+      });
+
+      if (fnError) throw fnError;
+
+      if (data?.error) {
+        setError(data.error);
+        onChange({ address: target, latitude: null, longitude: null });
+        return;
+      }
+
+      const nextAddress = data?.display_name || target;
+      const lat = typeof data?.lat === "number" ? data.lat : Number(data?.lat);
+      const lng = typeof data?.lng === "number" ? data.lng : Number(data?.lng);
+
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+        setError('Could not find location, try "Apollo Hospital Bannerghatta, Bangalore"');
+        onChange({ address: nextAddress, latitude: null, longitude: null });
+        return;
+      }
+
+      setAddress(nextAddress);
+      onChange({ address: nextAddress, latitude: lat, longitude: lng });
+    } catch (e) {
+      console.error("Geocoding failed:", e);
+      setError('Could not find location, try "Apollo Hospital Bannerghatta, Bangalore"');
+      onChange({ address: target, latitude: null, longitude: null });
+    } finally {
+      setIsGeocoding(false);
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="location">
+        {label} {required && "*"}
+      </Label>
+
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             id="location"
             value={address}
             onChange={(e) => {
-              setAddress(e.target.value);
-              onChange({
-                address: e.target.value,
-                latitude: null,
-                longitude: null,
-              });
+              const next = e.target.value;
+              setAddress(next);
+              setError("");
+              onChange({ address: next, latitude: null, longitude: null });
+            }}
+            onBlur={() => {
+              // Only auto-geocode if we don't already have coords
+              if (!hasCoords) void geocode();
             }}
             placeholder={placeholder}
             required={required}
             className="pl-10"
           />
+          {isGeocoding && (
+            <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
+          )}
         </div>
-        <p className="text-xs text-muted-foreground">
-          Enter address manually (Google Maps autocomplete unavailable)
-        </p>
-      </div>
-    );
-  }
 
-  if (!isLoaded) {
-    return (
-      <div className="space-y-2">
-        <Label>{label} {required && "*"}</Label>
-        <div className="relative">
-          <Input disabled placeholder="Loading Google Maps..." />
-          <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-2">
-      <Label htmlFor="location">{label} {required && "*"}</Label>
-      <div className="relative">
-        <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
-        <Input
-          ref={inputRef}
-          id="location"
-          value={address}
-          onChange={(e) => setAddress(e.target.value)}
-          placeholder={placeholder}
-          required={required}
-          className="pl-10"
-        />
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => geocode()}
+          disabled={isGeocoding || !address.trim()}
+          className="shrink-0"
+        >
+          {isGeocoding ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <LocateFixed className="h-4 w-4" />
+          )}
+          <span className="sr-only">Get GPS coordinates</span>
+        </Button>
       </div>
 
-      {/* Show coordinates if location is selected */}
-      {value?.latitude && value?.longitude && (
+      {error && <p className="text-sm text-destructive">{error}</p>}
+
+      {hasCoords && value?.latitude != null && value?.longitude != null && (
         <p className="text-xs text-muted-foreground flex items-center gap-1">
           <MapPin className="h-3 w-3" />
           GPS coordinates captured: {value.latitude.toFixed(6)}, {value.longitude.toFixed(6)}
         </p>
+      )}
+
+      {!hasCoords && !error && (
+        <p className="text-xs text-muted-foreground">Type an address and we’ll fetch GPS coordinates.</p>
       )}
     </div>
   );
