@@ -11,6 +11,7 @@ import MinimalProfileDetails from "./pages/MinimalProfileDetails";
 import Jobs from "./pages/Jobs";
 import ProfessionalProfile from "./pages/ProfessionalProfile";
 import Admin from "./pages/Admin";
+import NearbyJobs from "./pages/NearbyJobs";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -31,6 +32,7 @@ const App = () => (
           <Route path="/profile" element={<ProfessionalProfile />} />
           <Route path="/profile/:id" element={<ProfessionalProfile />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/nearby" element={<NearbyJobs />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

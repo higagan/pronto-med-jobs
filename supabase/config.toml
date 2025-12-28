@@ -1,1 +1,7 @@
 project_id = "qxrrjpepoyubksiuxany"
+
+[functions.geocode-address]
+verify_jwt = false
+
+[functions.staff-nearby-postings]
+verify_jwt = false
