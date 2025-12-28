@@ -90,7 +90,7 @@ export default function Index() {
               </div>
               <div className="flex items-center gap-2.5 text-sm md:text-base text-foreground">
                 <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" strokeWidth={2} />
-                <span>HIPAA-Compliant</span>
+                <span>24/7 Support</span>
               </div>
               <div className="flex items-center gap-2.5 text-sm md:text-base text-foreground">
                 <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" strokeWidth={2} />
@@ -178,7 +178,7 @@ export default function Index() {
                 { icon: Briefcase, title: "Fill Your Shifts in Under 60 Minutes", desc: "Post job listings for short-term or locum positions and get immediate responses from qualified professionals." },
                 { icon: Users, title: "Access Pre-Vetted Professionals", desc: "Review detailed profiles of verified healthcare professionals with credential verification." },
                 { icon: Clock, title: "On-Demand Medical Workforce", desc: "Match with the right candidates instantly to ensure zero downtime." },
-                { icon: Shield, title: "Secure & HIPAA-Compliant", desc: "Build trusted relationships with professionals backed by secure, compliant processes." },
+                { icon: Shield, title: "Secure & Compliant", desc: "Build trusted relationships with professionals backed by secure, verified processes." },
               ].map((item, index) => (
                 <div key={index} className="flex items-start gap-4 p-6 rounded-xl bg-card border border-border/50">
                   <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
@@ -226,7 +226,7 @@ export default function Index() {
                 { icon: Briefcase, title: "Access the Largest Network of Flexible Medical Jobs", desc: "Browse high-paying locum and temporary positions that match your availability and expertise." },
                 { icon: Zap, title: "Your Schedule. Your Terms.", desc: "Competitive rates for flexible work with secure, timely payments. Work when you want." },
                 { icon: TrendingUp, title: "Build Your Professional Reputation", desc: "Showcase your credentials, experience, and collect verified reviews from healthcare facilities." },
-                { icon: Shield, title: "Work with Trusted Facilities", desc: "All facilities are verified and positions are backed by secure, HIPAA-compliant contracts." },
+                { icon: Shield, title: "Work with Trusted Facilities", desc: "All facilities are verified and positions are backed by secure, compliant contracts." },
               ].map((item, index) => (
                 <div key={index} className="flex items-start gap-4 p-6 rounded-xl bg-card border border-border/50">
                   <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
