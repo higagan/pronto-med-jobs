@@ -40,11 +40,26 @@ serve(async (req) => {
       || req.headers.get("x-real-ip")
       || "unknown";
 
-    // Geocode IP address to get city and country
     let city: string | null = null;
     let country: string | null = null;
-    
-    if (ip_address && ip_address !== "unknown") {
+
+    // Priority 1: Reverse geocode GPS coordinates (most accurate)
+    if (latitude && longitude) {
+      try {
+        const geoRes = await fetch(
+          `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
+        );
+        const geoData = await geoRes.json();
+        city = geoData.city || geoData.locality || null;
+        country = geoData.countryName || null;
+        console.log("GPS Reverse geocode result:", { city, country, raw: geoData });
+      } catch (geoErr) {
+        console.error("GPS reverse geocode failed:", geoErr);
+      }
+    }
+
+    // Priority 2: Fall back to IP geolocation if GPS didn't work
+    if (!city && !country && ip_address && ip_address !== "unknown") {
       try {
         const geoRes = await fetch(`http://ip-api.com/json/${ip_address}?fields=status,city,country`);
         const geoData = await geoRes.json();
@@ -52,7 +67,7 @@ serve(async (req) => {
           city = geoData.city || null;
           country = geoData.country || null;
         }
-        console.log("IP Geolocation result:", geoData);
+        console.log("IP Geolocation fallback result:", geoData);
       } catch (geoErr) {
         console.error("IP geolocation failed:", geoErr);
       }
