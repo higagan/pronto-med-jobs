@@ -58,24 +58,7 @@ export default function Index() {
       language: navigator.language,
       device_type: getDeviceType(),
       ...utmParams,
-      latitude: undefined as number | undefined,
-      longitude: undefined as number | undefined,
-      city: undefined as string | undefined,
-      country: undefined as string | undefined,
     };
-
-    try {
-      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, reject, {
-          timeout: 5000,
-          maximumAge: 300000,
-        });
-      });
-      analyticsData.latitude = position.coords.latitude;
-      analyticsData.longitude = position.coords.longitude;
-    } catch {
-      // Continue without location
-    }
 
     const { data, error } = await supabase.functions.invoke("join-waitlist", {
       body: analyticsData,
@@ -112,23 +95,23 @@ export default function Index() {
   const benefits = [
     {
       icon: Wallet,
-      title: "Better Pay",
-      description: "Earn ₹2,000–₹5,000+ per shift. No middlemen cutting your earnings.",
+      title: "Earn More",
+      description: "Get paid what you deserve. Direct payments, no middlemen.",
     },
     {
       icon: Calendar,
-      title: "Pick Your Shifts",
-      description: "Work when you want. Morning, evening, weekends — you decide.",
+      title: "Your Schedule",
+      description: "Pick shifts that fit your life. Mornings, nights, weekends.",
     },
     {
       icon: MapPin,
       title: "Work Nearby",
-      description: "Find shifts at hospitals close to you. Less travel, more time.",
+      description: "Find hospitals close to home. Less commute, more balance.",
     },
     {
       icon: Clock,
-      title: "Get Paid Fast",
-      description: "No more chasing payments. Get paid directly after every shift.",
+      title: "Fast Payments",
+      description: "No more chasing. Get paid after every completed shift.",
     },
   ];
 
@@ -151,20 +134,20 @@ export default function Index() {
             {/* Social Proof Badge */}
             <Badge className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 text-primary border-primary/20 font-medium">
               <Sparkles className="h-3.5 w-3.5" />
-              Launching Soon in Bangalore
+              Now Accepting Early Signups
             </Badge>
             
             {/* Headline - Emotional, Direct */}
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold font-heading leading-tight tracking-tight text-foreground">
-              Tired of Low Pay &{" "}
-              <span className="text-primary">Rigid Schedules?</span>
+              Work Less. Earn More.{" "}
+              <span className="text-primary">On Your Terms.</span>
             </h1>
             
             {/* Subheadline - Clear Value */}
             <p className="text-lg md:text-xl text-muted-foreground leading-relaxed">
               MediBricks connects doctors & nurses with{" "}
-              <span className="text-foreground font-medium">high-paying shifts</span> at top hospitals.{" "}
-              <span className="text-foreground font-medium">You pick when & where you work.</span>
+              <span className="text-foreground font-medium">flexible, high-paying shifts</span> at hospitals near you.{" "}
+              <span className="text-foreground font-medium">No agencies. No hassle.</span>
             </p>
 
             {/* Waitlist Form */}
@@ -173,7 +156,7 @@ export default function Index() {
                 <div className="flex items-center justify-center gap-3 p-4 rounded-2xl bg-primary/10 border border-primary/20">
                   <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" />
                   <span className="text-primary font-medium text-sm md:text-base">
-                    You're in! We'll text you when we launch.
+                    You're in! We'll notify you when we launch.
                   </span>
                 </div>
               ) : (
@@ -207,7 +190,7 @@ export default function Index() {
                 </form>
               )}
               <p className="text-xs text-muted-foreground">
-                Join 50+ healthcare professionals waiting for launch. No spam.
+                Be first to know when we launch. No spam, ever.
               </p>
             </div>
 
@@ -215,11 +198,11 @@ export default function Index() {
             <div className="flex flex-wrap items-center justify-center gap-4 pt-2 text-sm text-muted-foreground">
               <span className="flex items-center gap-1.5">
                 <Heart className="h-4 w-4 text-red-500" />
-                Free forever for staff
+                100% free for healthcare staff
               </span>
               <span className="flex items-center gap-1.5">
                 <Star className="h-4 w-4 text-yellow-500" />
-                Top hospitals only
+                Verified hospitals only
               </span>
             </div>
           </div>
@@ -290,10 +273,10 @@ export default function Index() {
         <div className="container mx-auto px-4">
           <div className="max-w-md mx-auto text-center space-y-6">
             <h2 className="text-2xl md:text-3xl font-bold font-heading text-foreground">
-              Ready to Take Control?
+              Ready to Work on Your Terms?
             </h2>
             <p className="text-muted-foreground">
-              Join the waitlist and be first to access flexible, high-paying shifts in Bangalore.
+              Join the waitlist and be first to access flexible shifts near you.
             </p>
             
             {isSubmitted ? (
@@ -340,10 +323,10 @@ export default function Index() {
         <div className="container mx-auto px-4 text-center">
           <MediBricksLogo variant="default" size="sm" />
           <p className="text-xs text-muted-foreground mt-4">
-            © 2025 MediBricks · Bangalore, India
+            © 2025 MediBricks
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            Built for healthcare heroes 💙
+            Made with 💙 for healthcare heroes
           </p>
         </div>
       </footer>
