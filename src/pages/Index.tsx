@@ -35,10 +35,30 @@ export default function Index() {
     
     setIsSubmitting(true);
     
-    // For now, just simulate success - you can add a waitlist table later
-    await new Promise(resolve => setTimeout(resolve, 800));
+    const { error } = await supabase
+      .from('waitlist')
+      .insert({ email: email.trim().toLowerCase() });
     
     setIsSubmitting(false);
+    
+    if (error) {
+      if (error.code === '23505') {
+        // Duplicate email
+        toast({
+          title: "Already on the list!",
+          description: "This email is already registered for our waitlist.",
+        });
+        setIsSubmitted(true);
+      } else {
+        toast({
+          title: "Oops!",
+          description: "Something went wrong. Please try again.",
+          variant: "destructive",
+        });
+      }
+      return;
+    }
+    
     setIsSubmitted(true);
     setEmail("");
     
