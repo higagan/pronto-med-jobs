@@ -22,8 +22,6 @@ serve(async (req) => {
       email,
       latitude,
       longitude,
-      city,
-      country,
       user_agent,
       referrer,
       utm_source,
@@ -41,6 +39,24 @@ serve(async (req) => {
       || req.headers.get("cf-connecting-ip") 
       || req.headers.get("x-real-ip")
       || "unknown";
+
+    // Geocode IP address to get city and country
+    let city: string | null = null;
+    let country: string | null = null;
+    
+    if (ip_address && ip_address !== "unknown") {
+      try {
+        const geoRes = await fetch(`http://ip-api.com/json/${ip_address}?fields=status,city,country`);
+        const geoData = await geoRes.json();
+        if (geoData.status === "success") {
+          city = geoData.city || null;
+          country = geoData.country || null;
+        }
+        console.log("IP Geolocation result:", geoData);
+      } catch (geoErr) {
+        console.error("IP geolocation failed:", geoErr);
+      }
+    }
 
     // Validate email
     if (!email || !email.includes("@")) {
