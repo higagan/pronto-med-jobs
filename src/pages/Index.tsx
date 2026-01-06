@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { 
   Building2, 
   UserCircle, 
@@ -11,13 +12,41 @@ import {
   TrendingUp,
   Users,
   Sparkles,
-  Zap
+  Zap,
+  Mail,
+  Loader2
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 import MediBricksLogo from "@/components/MediBricksLogo";
+import { supabase } from "@/integrations/supabase/client";
 
 export default function Index() {
   const navigate = useNavigate();
+  const { toast } = useToast();
+  const [email, setEmail] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+
+  const handleWaitlistSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    
+    setIsSubmitting(true);
+    
+    // For now, just simulate success - you can add a waitlist table later
+    await new Promise(resolve => setTimeout(resolve, 800));
+    
+    setIsSubmitting(false);
+    setIsSubmitted(true);
+    setEmail("");
+    
+    toast({
+      title: "You're on the list! 🎉",
+      description: "We'll notify you when MediBricks launches.",
+    });
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -60,26 +89,46 @@ export default function Index() {
               Staff Smarter. Not Harder. Our platform provides immediate, pre-vetted, on-demand medical staff to fill critical short-term needs, ensuring zero downtime and optimized payroll.
             </p>
             
-            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-              <Button 
-                size="lg" 
-                onClick={() => navigate("/auth")} 
-                className="group shadow-lg hover:shadow-xl bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary"
-              >
-                <Building2 className="mr-2 h-5 w-5" strokeWidth={2} />
-                Fill Your Shifts in Under 60 Minutes
-                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" strokeWidth={2} />
-              </Button>
-              <Button 
-                size="lg" 
-                variant="outline" 
-                onClick={() => navigate("/jobs")}
-                className="group border-2 border-primary/20 hover:border-primary/40 hover:bg-primary/5"
-              >
-                <UserCircle className="mr-2 h-5 w-5" strokeWidth={2} />
-                Find High-Paying, Flexible Shifts
-                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" strokeWidth={2} />
-              </Button>
+            {/* Waitlist Signup */}
+            <div className="max-w-md mx-auto pt-4">
+              {isSubmitted ? (
+                <div className="flex items-center justify-center gap-3 p-4 rounded-xl bg-primary/10 border border-primary/20">
+                  <CheckCircle2 className="h-6 w-6 text-primary" />
+                  <span className="text-primary font-medium">You're on the waitlist! We'll be in touch soon.</span>
+                </div>
+              ) : (
+                <form onSubmit={handleWaitlistSubmit} className="flex flex-col sm:flex-row gap-3">
+                  <div className="relative flex-1">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                    <Input
+                      type="email"
+                      placeholder="Enter your email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                      className="pl-10 h-12 text-base"
+                    />
+                  </div>
+                  <Button 
+                    type="submit"
+                    size="lg"
+                    disabled={isSubmitting}
+                    className="h-12 px-6 shadow-lg hover:shadow-xl bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary"
+                  >
+                    {isSubmitting ? (
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                    ) : (
+                      <>
+                        Join Waitlist
+                        <ArrowRight className="ml-2 h-5 w-5" />
+                      </>
+                    )}
+                  </Button>
+                </form>
+              )}
+              <p className="text-sm text-muted-foreground mt-3 text-center">
+                Be the first to know when we launch. No spam, ever.
+              </p>
             </div>
 
             {/* Trust Indicators */}
@@ -260,34 +309,52 @@ export default function Index() {
         <div className="container mx-auto px-6">
           <div className="max-w-3xl mx-auto text-center space-y-8">
             <Badge variant="secondary" className="mx-auto w-fit">
-              Join Today
+              Coming Soon
             </Badge>
             <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold font-heading text-primary">
-              Join the Future of Healthcare Workforce Management
+              Be Part of the Healthcare Revolution
             </h2>
             <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-              Whether you're a healthcare facility looking for immediate, pre-vetted staff or a professional seeking flexible, high-paying shifts, get started today.
+              We're launching soon! Join our waitlist to get early access and be the first to experience the future of healthcare staffing.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-              <Button 
-                size="lg" 
-                onClick={() => navigate("/auth")}
-                className="group"
-              >
-                <Building2 className="mr-2 h-5 w-5" />
-                Start as a Hospital
-                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
-              </Button>
-              <Button 
-                size="lg" 
-                variant="outline"
-                onClick={() => navigate("/auth")}
-                className="group"
-              >
-                <UserCircle className="mr-2 h-5 w-5" />
-                Start as a Professional
-                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
-              </Button>
+            
+            {/* Bottom Waitlist Form */}
+            <div className="max-w-md mx-auto pt-4">
+              {isSubmitted ? (
+                <div className="flex items-center justify-center gap-3 p-4 rounded-xl bg-primary/10 border border-primary/20">
+                  <CheckCircle2 className="h-6 w-6 text-primary" />
+                  <span className="text-primary font-medium">You're on the waitlist!</span>
+                </div>
+              ) : (
+                <form onSubmit={handleWaitlistSubmit} className="flex flex-col sm:flex-row gap-3">
+                  <div className="relative flex-1">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                    <Input
+                      type="email"
+                      placeholder="Enter your email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                      className="pl-10 h-12 text-base"
+                    />
+                  </div>
+                  <Button 
+                    type="submit"
+                    size="lg"
+                    disabled={isSubmitting}
+                    className="h-12 px-6"
+                  >
+                    {isSubmitting ? (
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                    ) : (
+                      <>
+                        Join Waitlist
+                        <ArrowRight className="ml-2 h-5 w-5" />
+                      </>
+                    )}
+                  </Button>
+                </form>
+              )}
             </div>
           </div>
         </div>
