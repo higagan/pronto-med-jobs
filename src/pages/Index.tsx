@@ -29,21 +29,69 @@ export default function Index() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
+  const getDeviceType = () => {
+    const ua = navigator.userAgent;
+    if (/tablet|ipad|playbook|silk/i.test(ua)) return "tablet";
+    if (/mobile|iphone|ipod|android|blackberry|opera mini|iemobile/i.test(ua)) return "mobile";
+    return "desktop";
+  };
+
+  const getUTMParams = () => {
+    const params = new URLSearchParams(window.location.search);
+    return {
+      utm_source: params.get("utm_source") || undefined,
+      utm_medium: params.get("utm_medium") || undefined,
+      utm_campaign: params.get("utm_campaign") || undefined,
+    };
+  };
+
   const handleWaitlistSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
     
     setIsSubmitting(true);
-    
-    const { error } = await supabase
-      .from('waitlist')
-      .insert({ email: email.trim().toLowerCase() });
+
+    // Collect analytics data
+    const utmParams = getUTMParams();
+    const analyticsData = {
+      email: email.trim().toLowerCase(),
+      user_agent: navigator.userAgent,
+      referrer: document.referrer || undefined,
+      screen_width: window.screen.width,
+      screen_height: window.screen.height,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      language: navigator.language,
+      device_type: getDeviceType(),
+      ...utmParams,
+      latitude: undefined as number | undefined,
+      longitude: undefined as number | undefined,
+      city: undefined as string | undefined,
+      country: undefined as string | undefined,
+    };
+
+    // Try to get location (will prompt user)
+    try {
+      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          timeout: 5000,
+          maximumAge: 300000,
+        });
+      });
+      analyticsData.latitude = position.coords.latitude;
+      analyticsData.longitude = position.coords.longitude;
+    } catch {
+      // User denied or location unavailable - continue without it
+    }
+
+    // Call edge function to capture IP and store data
+    const { data, error } = await supabase.functions.invoke("join-waitlist", {
+      body: analyticsData,
+    });
     
     setIsSubmitting(false);
     
-    if (error) {
-      if (error.code === '23505') {
-        // Duplicate email
+    if (error || data?.error) {
+      if (data?.error === "duplicate") {
         toast({
           title: "Already on the list!",
           description: "This email is already registered for our waitlist.",

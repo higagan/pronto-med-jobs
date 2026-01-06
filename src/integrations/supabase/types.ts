@@ -240,19 +240,64 @@ export type Database = {
       }
       waitlist: {
         Row: {
+          city: string | null
+          country: string | null
           created_at: string
+          device_type: string | null
           email: string
           id: string
+          ip_address: string | null
+          language: string | null
+          latitude: number | null
+          longitude: number | null
+          referrer: string | null
+          screen_height: number | null
+          screen_width: number | null
+          timezone: string | null
+          user_agent: string | null
+          utm_campaign: string | null
+          utm_medium: string | null
+          utm_source: string | null
         }
         Insert: {
+          city?: string | null
+          country?: string | null
           created_at?: string
+          device_type?: string | null
           email: string
           id?: string
+          ip_address?: string | null
+          language?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          referrer?: string | null
+          screen_height?: number | null
+          screen_width?: number | null
+          timezone?: string | null
+          user_agent?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
         }
         Update: {
+          city?: string | null
+          country?: string | null
           created_at?: string
+          device_type?: string | null
           email?: string
           id?: string
+          ip_address?: string | null
+          language?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          referrer?: string | null
+          screen_height?: number | null
+          screen_width?: number | null
+          timezone?: string | null
+          user_agent?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
         }
         Relationships: []
       }

@@ -1,0 +1,95 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+serve(async (req) => {
+  // Handle CORS preflight
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    const body = await req.json();
+    const {
+      email,
+      latitude,
+      longitude,
+      city,
+      country,
+      user_agent,
+      referrer,
+      utm_source,
+      utm_medium,
+      utm_campaign,
+      screen_width,
+      screen_height,
+      timezone,
+      language,
+      device_type,
+    } = body;
+
+    // Get IP address from request headers
+    const ip_address = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() 
+      || req.headers.get("cf-connecting-ip") 
+      || req.headers.get("x-real-ip")
+      || "unknown";
+
+    // Validate email
+    if (!email || !email.includes("@")) {
+      return new Response(
+        JSON.stringify({ error: "Valid email required" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Insert into waitlist
+    const { data, error } = await supabase.from("waitlist").insert({
+      email: email.trim().toLowerCase(),
+      ip_address,
+      latitude,
+      longitude,
+      city,
+      country,
+      user_agent,
+      referrer,
+      utm_source,
+      utm_medium,
+      utm_campaign,
+      screen_width,
+      screen_height,
+      timezone,
+      language,
+      device_type,
+    }).select();
+
+    if (error) {
+      if (error.code === "23505") {
+        return new Response(
+          JSON.stringify({ error: "duplicate", message: "Email already registered" }),
+          { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      throw error;
+    }
+
+    return new Response(
+      JSON.stringify({ success: true, data }),
+      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : "Unknown error";
+    console.error("Waitlist error:", err);
+    return new Response(
+      JSON.stringify({ error: errorMessage }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+});
