@@ -1,352 +1,337 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { 
-  MapPin,
-  Clock,
-  Wallet,
-  Calendar,
+  Building2, 
+  UserCircle, 
+  Briefcase, 
+  Clock, 
+  Shield, 
   ArrowRight,
   CheckCircle2,
-  Star,
-  Heart,
-  Mail,
-  Loader2,
-  Sparkles
+  TrendingUp,
+  Users,
+  Sparkles,
+  Zap
 } from "lucide-react";
-import { useState } from "react";
-import { useToast } from "@/hooks/use-toast";
+import { useNavigate } from "react-router-dom";
 import MediBricksLogo from "@/components/MediBricksLogo";
-import { supabase } from "@/integrations/supabase/client";
 
 export default function Index() {
-  const { toast } = useToast();
-  const [email, setEmail] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
-
-  const getDeviceType = () => {
-    const ua = navigator.userAgent;
-    if (/tablet|ipad|playbook|silk/i.test(ua)) return "tablet";
-    if (/mobile|iphone|ipod|android|blackberry|opera mini|iemobile/i.test(ua)) return "mobile";
-    return "desktop";
-  };
-
-  const getUTMParams = () => {
-    const params = new URLSearchParams(window.location.search);
-    return {
-      utm_source: params.get("utm_source") || undefined,
-      utm_medium: params.get("utm_medium") || undefined,
-      utm_campaign: params.get("utm_campaign") || undefined,
-    };
-  };
-
-  const handleWaitlistSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim()) return;
-    
-    setIsSubmitting(true);
-
-    const utmParams = getUTMParams();
-    const analyticsData = {
-      email: email.trim().toLowerCase(),
-      user_agent: navigator.userAgent,
-      referrer: document.referrer || undefined,
-      screen_width: window.screen.width,
-      screen_height: window.screen.height,
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      language: navigator.language,
-      device_type: getDeviceType(),
-      ...utmParams,
-    };
-
-    const { data, error } = await supabase.functions.invoke("join-waitlist", {
-      body: analyticsData,
-    });
-    
-    setIsSubmitting(false);
-    
-    if (error || data?.error) {
-      if (data?.error === "duplicate") {
-        toast({
-          title: "You're already in! 🎉",
-          description: "We'll notify you as soon as we launch.",
-        });
-        setIsSubmitted(true);
-      } else {
-        toast({
-          title: "Oops!",
-          description: "Something went wrong. Please try again.",
-          variant: "destructive",
-        });
-      }
-      return;
-    }
-    
-    setIsSubmitted(true);
-    setEmail("");
-    
-    toast({
-      title: "Welcome aboard! 🎉",
-      description: "You'll be the first to know when we launch.",
-    });
-  };
-
-  const benefits = [
-    {
-      icon: Wallet,
-      title: "Earn More",
-      description: "Get paid what you deserve. Direct payments, no middlemen.",
-    },
-    {
-      icon: Calendar,
-      title: "Your Schedule",
-      description: "Pick shifts that fit your life. Mornings, nights, weekends.",
-    },
-    {
-      icon: MapPin,
-      title: "Work Nearby",
-      description: "Find hospitals close to home. Less commute, more balance.",
-    },
-    {
-      icon: Clock,
-      title: "Fast Payments",
-      description: "No more chasing. Get paid after every completed shift.",
-    },
-  ];
+  const navigate = useNavigate();
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Nav */}
-      <nav className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur-xl">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between lg:justify-start">
-          <MediBricksLogo variant="default" size="md" />
-          <div className="hidden lg:flex items-center gap-6 ml-auto">
-            <span className="text-sm text-muted-foreground">For Doctors & Nurses</span>
+      {/* Navigation */}
+      <nav className="sticky top-0 z-50 border-b bg-card/95 backdrop-blur-xl shadow-md border-primary/10">
+        <div className="container mx-auto px-6 py-5 flex items-center justify-between">
+          <div 
+            className="flex items-center gap-3 cursor-pointer" 
+            onClick={() => navigate("/")}
+          >
+            <MediBricksLogo variant="default" size="md" />
+          </div>
+          <div className="flex gap-3">
+            <Button variant="ghost" onClick={() => navigate("/jobs")} size="lg">
+              Browse Jobs
+            </Button>
+            <Button onClick={() => navigate("/auth")} size="lg" className="bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary shadow-md hover:shadow-lg">
+              Get Started
+            </Button>
           </div>
         </div>
       </nav>
 
-      {/* Hero - Responsive Layout */}
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-primary/5 pointer-events-none" />
-        
-        <div className="container mx-auto px-4 py-12 md:py-20 lg:py-28 relative z-10">
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+      {/* Hero Section */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-secondary/5 to-primary/10">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,hsl(217_91%_60%/.1),transparent_50%)] pointer-events-none"></div>
+        <div className="container mx-auto px-6 py-24 md:py-32 lg:py-40 relative z-10">
+          <div className="max-w-4xl mx-auto text-center space-y-8">
+            <Badge className="w-fit mx-auto shadow-md bg-gradient-to-r from-secondary to-secondary/80 text-white border-0" variant="secondary">
+              <Sparkles className="h-3 w-3 mr-1.5" strokeWidth={2} />
+              The Future of Workforce Management
+            </Badge>
             
-            {/* Left: Content */}
-            <div className="text-center lg:text-left space-y-6 max-w-xl mx-auto lg:mx-0">
-              <Badge className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 text-primary border-primary/20 font-medium">
-                <Sparkles className="h-3.5 w-3.5" />
-                Now Accepting Early Signups
-              </Badge>
-              
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-bold font-heading leading-tight tracking-tight text-foreground">
-                Work Less. Earn More.{" "}
-                <span className="text-primary">On Your Terms.</span>
-              </h1>
-              
-              <p className="text-lg lg:text-xl text-muted-foreground leading-relaxed">
-                MediBricks connects doctors & nurses with{" "}
-                <span className="text-foreground font-medium">flexible, high-paying shifts</span> at hospitals near you.{" "}
-                <span className="text-foreground font-medium">No agencies. No hassle.</span>
-              </p>
-
-              {/* Waitlist Form */}
-              <div className="pt-2 space-y-3">
-                {isSubmitted ? (
-                  <div className="flex items-center justify-center lg:justify-start gap-3 p-4 rounded-2xl bg-primary/10 border border-primary/20">
-                    <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" />
-                    <span className="text-primary font-medium text-sm md:text-base">
-                      You're in! We'll notify you when we launch.
-                    </span>
-                  </div>
-                ) : (
-                  <form onSubmit={handleWaitlistSubmit} className="space-y-3 sm:space-y-0 sm:flex sm:gap-3">
-                    <div className="relative flex-1">
-                      <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                      <Input
-                        type="email"
-                        placeholder="Enter your email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                        className="pl-12 h-14 text-base rounded-xl border-2 border-muted focus:border-primary w-full"
-                      />
-                    </div>
-                    <Button 
-                      type="submit"
-                      size="lg"
-                      disabled={isSubmitting}
-                      className="w-full sm:w-auto h-14 px-8 text-base font-semibold rounded-xl shadow-lg shadow-primary/25"
-                    >
-                      {isSubmitting ? (
-                        <Loader2 className="h-5 w-5 animate-spin" />
-                      ) : (
-                        <>
-                          Get Early Access
-                          <ArrowRight className="ml-2 h-5 w-5" />
-                        </>
-                      )}
-                    </Button>
-                  </form>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  Be first to know when we launch. No spam, ever.
-                </p>
-              </div>
-
-              {/* Trust Badges */}
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2 text-sm text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                  <Heart className="h-4 w-4 text-red-500" />
-                  100% free for healthcare staff
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Star className="h-4 w-4 text-yellow-500" />
-                  Verified hospitals only
-                </span>
-              </div>
-            </div>
-
-            {/* Right: Benefits Cards (Desktop) */}
-            <div className="hidden lg:grid grid-cols-2 gap-4">
-              {benefits.map((benefit, index) => (
-                <div 
-                  key={index} 
-                  className="p-5 rounded-2xl bg-card border border-border/50 hover:border-primary/30 hover:shadow-lg transition-all duration-200"
-                >
-                  <div className="flex flex-col gap-3">
-                    <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                      <benefit.icon className="h-6 w-6 text-primary" strokeWidth={2} />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-foreground mb-1">{benefit.title}</h3>
-                      <p className="text-sm text-muted-foreground leading-relaxed">{benefit.description}</p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Benefits - Mobile Only */}
-      <section className="py-12 lg:hidden">
-        <div className="container mx-auto px-4">
-          <h2 className="text-2xl font-bold font-heading text-center mb-8 text-foreground">
-            Why Doctors & Nurses Love Us
-          </h2>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto">
-            {benefits.map((benefit, index) => (
-              <div 
-                key={index} 
-                className="p-5 rounded-2xl bg-card border border-border/50"
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold font-heading leading-[1.1] tracking-tight">
+              <span className="bg-gradient-to-r from-primary via-primary to-secondary bg-clip-text text-transparent">Instantly Connect with Vetted Medical </span>
+              <span className="bg-gradient-to-r from-secondary to-primary bg-clip-text text-transparent">Professionals for Any Shift</span>
+            </h1>
+            
+            <p className="text-lg md:text-xl text-muted-foreground leading-relaxed max-w-2xl mx-auto">
+              Staff Smarter. Not Harder. Our platform provides immediate, pre-vetted, on-demand medical staff to fill critical short-term needs, ensuring zero downtime and optimized payroll.
+            </p>
+            
+            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
+              <Button 
+                size="lg" 
+                onClick={() => navigate("/auth")} 
+                className="group shadow-lg hover:shadow-xl bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary"
               >
-                <div className="flex items-start gap-4">
-                  <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <benefit.icon className="h-5 w-5 text-primary" strokeWidth={2} />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-foreground mb-1">{benefit.title}</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{benefit.description}</p>
-                  </div>
-                </div>
+                <Building2 className="mr-2 h-5 w-5" strokeWidth={2} />
+                Fill Your Shifts in Under 60 Minutes
+                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" strokeWidth={2} />
+              </Button>
+              <Button 
+                size="lg" 
+                variant="outline" 
+                onClick={() => navigate("/jobs")}
+                className="group border-2 border-primary/20 hover:border-primary/40 hover:bg-primary/5"
+              >
+                <UserCircle className="mr-2 h-5 w-5" strokeWidth={2} />
+                Find High-Paying, Flexible Shifts
+                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" strokeWidth={2} />
+              </Button>
+            </div>
+
+            {/* Trust Indicators */}
+            <div className="flex flex-wrap gap-6 md:gap-8 justify-center pt-8">
+              <div className="flex items-center gap-2.5 text-sm md:text-base text-foreground">
+                <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" strokeWidth={2} />
+                <span>Credential Verification</span>
               </div>
-            ))}
+              <div className="flex items-center gap-2.5 text-sm md:text-base text-foreground">
+                <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" strokeWidth={2} />
+                <span>24/7 Support</span>
+              </div>
+              <div className="flex items-center gap-2.5 text-sm md:text-base text-foreground">
+                <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" strokeWidth={2} />
+                <span>Seamless Onboarding</span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       {/* How It Works */}
-      <section className="py-12 md:py-20 lg:py-24 bg-muted/30">
-        <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto">
-            <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold font-heading text-center mb-10 lg:mb-14 text-foreground">
-              How It Works
-            </h2>
-            
-            <div className="grid md:grid-cols-3 gap-8 lg:gap-12">
-              {[
-                { step: "1", title: "Create your profile", desc: "Add your qualifications & availability in 2 minutes" },
-                { step: "2", title: "Browse nearby shifts", desc: "See real-time openings at hospitals near you" },
-                { step: "3", title: "Apply with one tap", desc: "Hospital confirms, you show up, you get paid" },
-              ].map((item, index) => (
-                <div key={index} className="text-center md:text-left">
-                  <div className="h-12 w-12 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xl mx-auto md:mx-0 mb-4">
-                    {item.step}
-                  </div>
-                  <h3 className="font-bold text-lg text-foreground mb-2">{item.title}</h3>
-                  <p className="text-muted-foreground">{item.desc}</p>
+      <section className="py-32">
+        <div className="container mx-auto px-6">
+          <div className="max-w-5xl mx-auto">
+            <div className="text-center mb-20 space-y-4">
+              <Badge variant="secondary" className="mx-auto w-fit">
+                Simple Process
+              </Badge>
+              <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold font-heading text-primary">How It Works</h2>
+              <p className="text-lg text-muted-foreground max-w-xl mx-auto">
+                Three simple steps to connect hospitals with pre-vetted healthcare professionals.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-8">
+              <div className="text-center space-y-4">
+                <div className="mx-auto h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
+                  <Briefcase className="h-8 w-8 text-primary" strokeWidth={1.5} />
                 </div>
-              ))}
+                <div className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-bold text-sm mb-2">
+                  1
+                </div>
+                <h3 className="text-xl font-bold font-heading text-primary">Post Open Shifts</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Healthcare facilities post open shifts with date, role, and department details in minutes.
+                </p>
+              </div>
+
+              <div className="text-center space-y-4">
+                <div className="mx-auto h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
+                  <Users className="h-8 w-8 text-primary" strokeWidth={1.5} />
+                </div>
+                <div className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-bold text-sm mb-2">
+                  2
+                </div>
+                <h3 className="text-xl font-bold font-heading text-primary">Professionals Apply</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Pre-vetted healthcare professionals browse available shifts and apply instantly.
+                </p>
+              </div>
+
+              <div className="text-center space-y-4">
+                <div className="mx-auto h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
+                  <CheckCircle2 className="h-8 w-8 text-primary" strokeWidth={1.5} />
+                </div>
+                <div className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-bold text-sm mb-2">
+                  3
+                </div>
+                <h3 className="text-xl font-bold font-heading text-primary">Review, Confirm & Pay</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Facilities review applications, confirm the shift, and <strong>handle payment directly.</strong>
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Final CTA */}
-      <section className="py-12 md:py-20 lg:py-24">
-        <div className="container mx-auto px-4">
-          <div className="max-w-2xl mx-auto text-center space-y-6">
-            <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold font-heading text-foreground">
-              Ready to Work on Your Terms?
-            </h2>
-            <p className="text-muted-foreground text-lg">
-              Join the waitlist and be first to access flexible shifts near you.
-            </p>
-            
-            {isSubmitted ? (
-              <div className="flex items-center justify-center gap-3 p-4 rounded-2xl bg-primary/10 border border-primary/20 max-w-md mx-auto">
-                <CheckCircle2 className="h-5 w-5 text-primary" />
-                <span className="text-primary font-medium">You're on the list! 🎉</span>
-              </div>
-            ) : (
-              <form onSubmit={handleWaitlistSubmit} className="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto">
-                <div className="relative flex-1">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                  <Input
-                    type="email"
-                    placeholder="Your email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    className="pl-12 h-14 text-base rounded-xl border-2 w-full"
-                  />
+      {/* For Hospitals Section */}
+      <section className="py-32 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+        <div className="container mx-auto px-6">
+          <div className="max-w-4xl mx-auto">
+            <div className="text-center mb-16 space-y-4">
+              <Badge variant="secondary" className="mx-auto w-fit">
+                For Hospitals & Clinics
+              </Badge>
+              <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold font-heading text-primary">The Future of Workforce Management</h2>
+              <p className="text-lg text-muted-foreground max-w-xl mx-auto">
+                Immediate, pre-vetted, on-demand medical staff to fill critical short-term needs, ensuring zero downtime and optimized payroll.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+              {[
+                { icon: Briefcase, title: "Fill Your Shifts in Under 60 Minutes", desc: "Post job listings for short-term or locum positions and get immediate responses from qualified professionals." },
+                { icon: Users, title: "Access Pre-Vetted Professionals", desc: "Review detailed profiles of verified healthcare professionals with credential verification." },
+                { icon: Clock, title: "On-Demand Medical Workforce", desc: "Match with the right candidates instantly to ensure zero downtime." },
+                { icon: Shield, title: "Secure & Compliant", desc: "Build trusted relationships with professionals backed by secure, verified processes." },
+              ].map((item, index) => (
+                <div key={index} className="flex items-start gap-4 p-6 rounded-xl bg-card border border-border/50">
+                  <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <item.icon className="h-6 w-6 text-primary" strokeWidth={1.5} />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold font-heading text-primary mb-2">{item.title}</h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
+                  </div>
                 </div>
-                <Button 
-                  type="submit"
-                  size="lg"
-                  disabled={isSubmitting}
-                  className="h-14 px-8 text-base font-semibold rounded-xl"
-                >
-                  {isSubmitting ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : (
-                    <>
-                      Join Waitlist
-                      <ArrowRight className="ml-2 h-5 w-5" />
-                    </>
-                  )}
-                </Button>
-              </form>
-            )}
+              ))}
+            </div>
+
+            <div className="text-center">
+              <Button 
+                size="lg" 
+                onClick={() => navigate("/auth")}
+                className="shadow-md group"
+              >
+                <Building2 className="mr-2 h-5 w-5" strokeWidth={2} />
+                Staff Smarter. Not Harder.
+                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" strokeWidth={2} />
+              </Button>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Simple Footer */}
-      <footer className="border-t py-8">
-        <div className="container mx-auto px-4 text-center">
-          <MediBricksLogo variant="default" size="sm" />
-          <p className="text-xs text-muted-foreground mt-4">
-            © 2025 MediBricks
-          </p>
-          <p className="text-xs text-muted-foreground mt-1">
-            Made with 💙 for healthcare heroes
-          </p>
+      {/* For Professionals Section */}
+      <section className="py-32">
+        <div className="container mx-auto px-6">
+          <div className="max-w-4xl mx-auto">
+            <div className="text-center mb-16 space-y-4">
+              <Badge variant="secondary" className="mx-auto w-fit">
+                For Healthcare Professionals
+              </Badge>
+              <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold font-heading text-primary">The Control You Deserve</h2>
+              <p className="text-lg text-muted-foreground max-w-xl mx-auto">
+                Find flexible, high-paying shifts that fit your life. Take back control of your schedule and career, without the commitment of a full-time contract.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+              {[
+                { icon: Briefcase, title: "Access the Largest Network of Flexible Medical Jobs", desc: "Browse high-paying locum and temporary positions that match your availability and expertise." },
+                { icon: Zap, title: "Your Schedule. Your Terms.", desc: "Competitive rates for flexible work with secure, timely payments. Work when you want." },
+                { icon: TrendingUp, title: "Build Your Professional Reputation", desc: "Showcase your credentials, experience, and collect verified reviews from healthcare facilities." },
+                { icon: Shield, title: "Work with Trusted Facilities", desc: "All facilities are verified and positions are backed by secure, compliant contracts." },
+              ].map((item, index) => (
+                <div key={index} className="flex items-start gap-4 p-6 rounded-xl bg-card border border-border/50">
+                  <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <item.icon className="h-6 w-6 text-primary" strokeWidth={1.5} />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold font-heading text-primary mb-2">{item.title}</h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="text-center">
+              <Button 
+                size="lg" 
+                onClick={() => navigate("/auth")}
+                className="shadow-md group"
+              >
+                <UserCircle className="mr-2 h-5 w-5" strokeWidth={2} />
+                Find Your Next Shift. Instantly.
+                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" strokeWidth={2} />
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-32 bg-gradient-to-br from-primary/10 via-secondary/5 to-primary/10">
+        <div className="container mx-auto px-6">
+          <div className="max-w-3xl mx-auto text-center space-y-8">
+            <Badge variant="secondary" className="mx-auto w-fit">
+              Join Today
+            </Badge>
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold font-heading text-primary">
+              Join the Future of Healthcare Workforce Management
+            </h2>
+            <p className="text-lg text-muted-foreground max-w-xl mx-auto">
+              Whether you're a healthcare facility looking for immediate, pre-vetted staff or a professional seeking flexible, high-paying shifts, get started today.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
+              <Button 
+                size="lg" 
+                onClick={() => navigate("/auth")}
+                className="group"
+              >
+                <Building2 className="mr-2 h-5 w-5" />
+                Start as a Hospital
+                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+              </Button>
+              <Button 
+                size="lg" 
+                variant="outline"
+                onClick={() => navigate("/auth")}
+                className="group"
+              >
+                <UserCircle className="mr-2 h-5 w-5" />
+                Start as a Professional
+                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t bg-muted/30">
+        <div className="container mx-auto px-4 py-12">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+            <div className="space-y-4">
+              <MediBricksLogo variant="default" size="md" ecgColor="text" />
+              <p className="text-sm text-muted-foreground">
+                Trust, Efficiency, and Care. Connecting healthcare facilities with pre-vetted medical professionals for immediate staffing needs.
+              </p>
+            </div>
+            
+            <div>
+              <h4 className="font-semibold font-heading text-primary mb-4">For Professionals</h4>
+              <ul className="space-y-2 text-sm text-foreground">
+                <li><a href="/jobs" className="hover:text-primary transition-colors">Browse Jobs</a></li>
+                <li><a href="/auth" className="hover:text-primary transition-colors">Create Profile</a></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h4 className="font-semibold font-heading text-primary mb-4">For Facilities</h4>
+              <ul className="space-y-2 text-sm text-foreground">
+                <li><a href="/auth" className="hover:text-primary transition-colors">Fill Your Shifts in Under 60 Minutes</a></li>
+                <li><a href="/auth" className="hover:text-primary transition-colors">Access Pre-Vetted Professionals</a></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h4 className="font-semibold font-heading text-primary mb-4">Company</h4>
+              <ul className="space-y-2 text-sm text-foreground">
+                <li><a href="#" className="hover:text-primary transition-colors">About Us</a></li>
+                <li><a href="#" className="hover:text-primary transition-colors">Contact</a></li>
+              </ul>
+            </div>
+          </div>
+          
+          <div className="border-t pt-8 text-center text-sm text-muted-foreground">
+            <p>&copy; 2025 MediBricks. All rights reserved. Connecting Healthcare Talent.</p>
+          </div>
         </div>
       </footer>
     </div>
