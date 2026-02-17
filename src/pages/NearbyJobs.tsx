@@ -12,11 +12,11 @@ export default function NearbyJobs() {
     <div className="min-h-screen bg-background">
       <Navigation />
       
-      <main className="container mx-auto px-4 py-6 max-w-lg">
-        <h1 className="text-2xl font-bold mb-6">MediBricks Location</h1>
+      <main className="container mx-auto px-6 md:px-8 py-10 md:py-12 max-w-xl">
+        <h1 className="font-bold mb-8">MediBricks Location</h1>
         
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-6">
+          <TabsList className="grid w-full grid-cols-2 mb-8">
             <TabsTrigger value="discover" className="flex items-center gap-2">
               <Stethoscope className="h-4 w-4" />
               Find Shifts

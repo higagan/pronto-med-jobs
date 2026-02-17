@@ -106,9 +106,9 @@ export function HospitalSignupForm({ onSuccess }: HospitalSignupFormProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="hospitalName">Hospital Name</Label>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="space-y-2.5">
+            <Label htmlFor="hospitalName" className="text-base font-semibold">Hospital Name</Label>
             <Input
               id="hospitalName"
               placeholder="e.g., Apollo Hospital"
@@ -118,8 +118,8 @@ export function HospitalSignupForm({ onSuccess }: HospitalSignupFormProps) {
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="address">Address</Label>
+          <div className="space-y-2.5">
+            <Label htmlFor="address" className="text-base font-semibold">Address</Label>
             <div className="relative">
               <Input
                 id="address"
