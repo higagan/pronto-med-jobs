@@ -6,7 +6,7 @@ export default function Navigation() {
   const navigate = useNavigate();
 
   return (
-    <nav className="sticky top-0 z-50 border-b bg-card/95 backdrop-blur-xl shadow-md border-primary/10">
+    <nav className="sticky top-0 z-50 border-b glass-strong shadow-glass border-glass-border">
       <div className="container mx-auto px-6 py-5 flex items-center justify-between">
         <div 
           className="flex items-center gap-3 cursor-pointer" 
