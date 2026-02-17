@@ -40,7 +40,7 @@ export default function JobListItem({ job, isSelected, onClick, userLocation }: 
     <div
       onClick={onClick}
       className={cn(
-        "px-4 py-4 border-b border-border cursor-pointer transition-all duration-200",
+        "px-5 py-5 border-b border-border cursor-pointer transition-all duration-200",
         isSelected 
           ? "bg-accent border-l-4 border-l-primary" 
           : "hover:bg-muted/50 border-l-4 border-l-transparent"

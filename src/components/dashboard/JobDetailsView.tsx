@@ -193,9 +193,9 @@ export default function JobDetailsView({
   return (
     <>
       <div className="h-full overflow-y-auto bg-background">
-        <div className="max-w-3xl mx-auto px-6 py-6 space-y-6 pb-28 lg:pb-6">
+        <div className="max-w-3xl mx-auto px-6 md:px-10 py-8 md:py-10 space-y-8 pb-28 lg:pb-10">
           {/* Header Section with Apply Button */}
-          <div className="flex items-start justify-between gap-4 pb-4 border-b border-border">
+          <div className="flex items-start justify-between gap-6 pb-6 border-b border-border">
             <div className="flex-1">
               {/* Job Title */}
               <h1 className="text-2xl md:text-3xl font-bold text-foreground leading-tight mb-3">
@@ -252,7 +252,7 @@ export default function JobDetailsView({
           </div>
 
           {/* Compensation - Clean Display */}
-          <div className="pb-4 border-b border-border">
+          <div className="pb-6 border-b border-border">
             <div className="flex items-baseline gap-2">
               <span className="text-2xl md:text-3xl font-bold text-foreground">
                 ₹{job.compensation}
@@ -262,7 +262,7 @@ export default function JobDetailsView({
           </div>
 
           {/* Job Details - Clean List Format */}
-          <div className="space-y-3 pb-4 border-b border-border">
+          <div className="space-y-4 pb-6 border-b border-border">
             <div className="flex items-start gap-4">
               <div className="w-24 flex-shrink-0">
                 <p className="text-sm text-muted-foreground">Shift Date</p>
@@ -417,8 +417,8 @@ export default function JobDetailsView({
               </Badge>
             </div>
           </div>
-          <div className="space-y-4">
-            <div className="space-y-2">
+          <div className="space-y-5">
+            <div className="space-y-2.5">
               <Label htmlFor="cover-letter">Cover Letter (Optional)</Label>
               <Textarea
                 id="cover-letter"

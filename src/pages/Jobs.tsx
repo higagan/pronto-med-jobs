@@ -279,9 +279,9 @@ export default function Jobs() {
       
       {/* Page Header */}
       <div className="bg-background border-b border-border">
-        <div className="container mx-auto px-4 md:px-6 py-4 md:py-5">
-          <h1 className="text-xl md:text-2xl font-bold text-foreground">Find High-Paying, Flexible Healthcare Shifts Near You</h1>
-          <p className="text-sm text-muted-foreground hidden md:block mt-1">Access the largest network of flexible medical jobs. Your schedule. Your terms.</p>
+        <div className="container mx-auto px-6 md:px-8 py-6 md:py-8">
+          <h1 className="text-2xl md:text-3xl font-bold text-foreground">Find High-Paying, Flexible Healthcare Shifts Near You</h1>
+          <p className="text-sm md:text-base text-muted-foreground hidden md:block mt-2">Access the largest network of flexible medical jobs. Your schedule. Your terms.</p>
         </div>
       </div>
 
@@ -289,7 +289,7 @@ export default function Jobs() {
       <main className="w-full">
         {/* Search Bar - Sticky */}
         <div className="sticky top-[130px] md:top-[145px] z-40 bg-background border-b border-border shadow-sm">
-          <div className="container mx-auto px-4 md:px-6 py-4">
+          <div className="container mx-auto px-6 md:px-8 py-5">
             <div className="max-w-3xl mx-auto">
               <div className="relative">
                 <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" strokeWidth={2} />

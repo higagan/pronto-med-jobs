@@ -363,13 +363,13 @@ export default function Auth() {
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
-      <div className="bg-gradient-to-br from-primary/5 via-background to-secondary/5 flex items-center justify-center p-4 md:p-6 min-h-[calc(100vh-73px)]">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,hsl(217_91%_60%/.08),transparent_70%)] pointer-events-none"></div>
-      <div className="w-full max-w-md relative z-10">
+      <div className="bg-gradient-to-br from-primary/5 via-background to-secondary/5 flex items-center justify-center px-6 py-12 md:px-10 md:py-16 min-h-[calc(100vh-73px)]">
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,hsl(224_76%_33%/.06),transparent_70%)] pointer-events-none"></div>
+      <div className="w-full max-w-lg relative z-10">
         {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mb-2 font-heading">Join the Future of Healthcare Workforce Management</h1>
-          <p className="text-lg text-foreground font-medium">Trust, Efficiency, and Care. Connect with pre-vetted medical professionals or find flexible, high-paying shifts.</p>
+        <div className="text-center mb-12">
+          <h1 className="font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mb-4 font-heading">Join the Future of Healthcare Workforce Management</h1>
+          <p className="text-lg text-foreground/80 font-medium leading-relaxed">Trust, Efficiency, and Care. Connect with pre-vetted medical professionals or find flexible, high-paying shifts.</p>
         </div>
 
         {/* Back Button - Show when any form is active */}
@@ -389,9 +389,9 @@ export default function Auth() {
 
         {/* Three Main Buttons - Only show when no form is active */}
         {showMainButtons && (
-          <div className="space-y-3 mb-6">
+          <div className="space-y-4 mb-8">
           {existingUserId && (
-            <div className="p-4 rounded-2xl border border-border bg-card shadow-sm">
+            <div className="p-6 rounded-2xl border border-border glass shadow-glass">
               <div className="text-sm font-semibold text-foreground">
                 You’re already signed in
               </div>
@@ -459,9 +459,9 @@ export default function Auth() {
 
         {/* Phone/SMS Login Form */}
         {showPhoneForm && !otpSent && (
-          <div className="mb-6 p-4 border-2 rounded-lg bg-card">
-            <form onSubmit={handleSendOTP} className="space-y-3">
-              <Label htmlFor="phone" className="text-sm font-medium">Phone Number</Label>
+          <div className="mb-8 p-6 md:p-8 border border-border rounded-2xl glass shadow-glass">
+            <form onSubmit={handleSendOTP} className="space-y-5">
+              <Label htmlFor="phone" className="text-base font-semibold">Phone Number</Label>
               <div className="relative">
                 <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
@@ -497,9 +497,9 @@ export default function Auth() {
 
         {/* OTP Verification */}
         {otpSent && (
-          <div className="mb-6 p-4 border-2 rounded-lg bg-card">
-            <form onSubmit={handleVerifyOTP} className="space-y-4">
-              <Label htmlFor="otp" className="text-sm font-medium">Enter verification code</Label>
+          <div className="mb-8 p-6 md:p-8 border border-border rounded-2xl glass shadow-glass">
+            <form onSubmit={handleVerifyOTP} className="space-y-5">
+              <Label htmlFor="otp" className="text-base font-semibold">Enter verification code</Label>
               <div className="flex justify-center">
                 <InputOTP maxLength={6} value={otp} onChange={(value) => setOtp(value)}>
                   <InputOTPGroup>
@@ -538,7 +538,7 @@ export default function Auth() {
         {showEmailForm && (
           <>
             <Separator className="my-6" />
-            <div className="space-y-4">
+            <div className="space-y-6">
               {/* Toggle between Login and Signup */}
               <div className="flex gap-2 mb-4">
                 <Button
@@ -560,9 +560,9 @@ export default function Auth() {
               </div>
 
               {mode === "signup" ? (
-                <form onSubmit={handleSignup} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-email" className="text-sm font-medium">Email</Label>
+                <form onSubmit={handleSignup} className="space-y-5">
+                  <div className="space-y-2.5">
+                    <Label htmlFor="signup-email" className="text-base font-semibold">Email</Label>
                     <div className="relative">
                       <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                       <Input
@@ -576,8 +576,8 @@ export default function Auth() {
                       />
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-password" className="text-sm font-medium">Password</Label>
+                  <div className="space-y-2.5">
+                    <Label htmlFor="signup-password" className="text-base font-semibold">Password</Label>
                     <div className="relative">
                       <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                       <Input
@@ -599,8 +599,8 @@ export default function Auth() {
                       </button>
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="confirm-password" className="text-sm font-medium">Confirm Password</Label>
+                  <div className="space-y-2.5">
+                    <Label htmlFor="confirm-password" className="text-base font-semibold">Confirm Password</Label>
                     <div className="relative">
                       <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                       <Input
@@ -638,9 +638,9 @@ export default function Auth() {
                   </div>
                 </form>
               ) : (
-                <form onSubmit={handleLogin} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="login-email" className="text-sm font-medium">Email</Label>
+                <form onSubmit={handleLogin} className="space-y-5">
+                  <div className="space-y-2.5">
+                    <Label htmlFor="login-email" className="text-base font-semibold">Email</Label>
                     <div className="relative">
                       <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                       <Input
@@ -654,8 +654,8 @@ export default function Auth() {
                       />
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="login-password" className="text-sm font-medium">Password</Label>
+                  <div className="space-y-2.5">
+                    <Label htmlFor="login-password" className="text-base font-semibold">Password</Label>
                     <div className="relative">
                       <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                       <Input
