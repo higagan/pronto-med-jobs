@@ -143,11 +143,11 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
     setLoading(true);
 
     try {
-      const { error } = await supabase.from("applications").insert({
+      const { data: newApp, error } = await supabase.from("applications").insert({
         job_id: job.id,
         professional_id: professionalId,
         cover_letter: coverLetter,
-      });
+      }).select("id").single();
 
       if (error) throw error;
 
@@ -159,6 +159,13 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
       setCoverLetter("");
       setHasApplied(true);
       onUpdate();
+
+      // Send new application notification to hospital (fire-and-forget)
+      if (newApp?.id) {
+        supabase.functions.invoke("send-notification", {
+          body: { type: "new_application", applicationId: newApp.id },
+        }).catch(console.error);
+      }
     } catch (error: any) {
       toast({
         title: "Error",
