@@ -207,7 +207,17 @@ export default function PostJobDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+      <DialogContent
+        className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col"
+        onPointerDownOutside={(e) => {
+          const target = e.target as HTMLElement;
+          if (target.closest(".pac-container")) e.preventDefault();
+        }}
+        onInteractOutside={(e) => {
+          const target = e.target as HTMLElement;
+          if (target.closest(".pac-container")) e.preventDefault();
+        }}
+      >
         <DialogHeader>
           <div className="flex items-center justify-between gap-3">
             <DialogTitle>Post a shift</DialogTitle>
