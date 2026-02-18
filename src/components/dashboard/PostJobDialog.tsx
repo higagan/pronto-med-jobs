@@ -20,7 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import GoogleLocationAutocomplete from "@/components/ui/google-location-autocomplete";
 import { Badge } from "@/components/ui/badge";
 
 const DEPARTMENTS = [
@@ -79,7 +78,6 @@ export default function PostJobDialog({
 }: PostJobDialogProps) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
-  const [isUsingDefaultLocation, setIsUsingDefaultLocation] = useState(false);
   const [location, setLocation] = useState<{
     address: string;
     latitude: number | null;
@@ -123,15 +121,11 @@ export default function PostJobDialog({
           .filter(Boolean)
           .join(", ");
 
-        const hasDefaultCoordinates = !!data.latitude && !!data.longitude;
-
         setLocation({
           address: addressParts || "",
           latitude: data.latitude,
           longitude: data.longitude,
         });
-
-        setIsUsingDefaultLocation(!!addressParts && hasDefaultCoordinates);
       }
     } catch (error) {
       console.error("Error fetching hospital location:", error);
@@ -279,33 +273,17 @@ export default function PostJobDialog({
                 </div>
               </div>
 
-              <div className="mt-4">
-                {/* Google Maps Location Autocomplete with GPS capture */}
-                <div className="flex items-center justify-between gap-3 mb-2">
-                  <div className="text-sm font-medium text-foreground flex items-center gap-2">
-                    <MapPin className="h-4 w-4 text-muted-foreground" />
-                    Hospital location *
+              {/* Location badge — auto-populated from hospital profile */}
+              {location.address && (
+                <div className="mt-4 flex items-center gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2.5">
+                  <MapPin className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs text-muted-foreground">Location</p>
+                    <p className="text-sm font-medium text-foreground truncate">{location.address}</p>
                   </div>
-                  {isUsingDefaultLocation && (
-                    <Badge variant="info" className="hidden sm:inline-flex">
-                      Using profile location
-                    </Badge>
-                  )}
+                  <Badge variant="info" className="ml-auto flex-shrink-0 hidden sm:inline-flex">From profile</Badge>
                 </div>
-                <GoogleLocationAutocomplete
-                  value={location}
-                  onChange={(next) => {
-                    setLocation(next);
-                    setIsUsingDefaultLocation(false);
-                  }}
-                  label="Hospital Location (for proximity search)"
-                  required
-                  placeholder="Search for hospital address..."
-                />
-                <p className="text-xs text-muted-foreground mt-2">
-                  We use GPS coordinates to show this shift to nearby professionals.
-                </p>
-              </div>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
                 <div className="space-y-2">
