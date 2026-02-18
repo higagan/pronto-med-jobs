@@ -34,7 +34,7 @@ const App = () => (
           <Route path="/profile/:id" element={<ProfessionalProfile />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/nearby" element={<NearbyJobs />} />
-          <Route path="/facility/:id" element={<FacilityProfile />} />
+          <Route path="/facility/:slug" element={<FacilityProfile />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
