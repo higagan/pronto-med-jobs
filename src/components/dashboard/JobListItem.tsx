@@ -2,7 +2,7 @@ import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { calculateDistance, formatDistance, extractLocality } from "@/lib/distance";
 import { Badge } from "@/components/ui/badge";
-import { Clock, MapPin } from "lucide-react";
+import { Clock, MapPin, Zap } from "lucide-react";
 
 interface JobListItemProps {
   job: any;
@@ -81,10 +81,17 @@ export default function JobListItem({ job, isSelected, onClick, userLocation }: 
 
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <div className="flex items-center gap-1.5 min-w-0">
-          <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
+          <MapPin className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
           <span className={cn("truncate", distance !== null ? "text-primary font-medium" : "text-muted-foreground")}>
             {getLocationDisplay()}
           </span>
+          {/* Nearby pill for <10km */}
+          {distance !== null && distance < 10 && (
+            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-secondary/15 text-secondary flex-shrink-0">
+              <Zap className="h-2.5 w-2.5" />
+              Nearby
+            </span>
+          )}
         </div>
         <span className="text-muted-foreground/60">•</span>
         <div className="flex items-center gap-1.5">

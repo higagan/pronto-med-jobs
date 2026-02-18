@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Briefcase, Search, Filter } from "lucide-react";
+import { Briefcase, Search, Filter, LocateFixed, MapPin, Loader2, Zap } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import { useNavigate } from "react-router-dom";
 import JobListItem from "@/components/dashboard/JobListItem";
@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
 
 interface JobPost {
   id: string;
@@ -39,6 +40,8 @@ interface JobPost {
   };
 }
 
+type LocationState = "idle" | "detecting" | "granted" | "denied";
+
 export default function Jobs() {
   const navigate = useNavigate();
   const [jobs, setJobs] = useState<JobPost[]>([]);
@@ -49,6 +52,7 @@ export default function Jobs() {
   const [selectedJob, setSelectedJob] = useState<JobPost | null>(null);
   const [professionalId, setProfessionalId] = useState<string | undefined>(undefined);
   const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [locationState, setLocationState] = useState<LocationState>("idle");
   const [filters, setFilters] = useState<JobFilters>({
     dateRange: "all",
     shiftTime: "all",
@@ -66,13 +70,11 @@ export default function Jobs() {
   }, []);
 
   useEffect(() => {
-    // Auto-select first job if available and none selected
     if (filteredJobs.length > 0 && !selectedJob) {
       setSelectedJob(filteredJobs[0]);
     } else if (filteredJobs.length === 0) {
       setSelectedJob(null);
     } else if (selectedJob && !filteredJobs.find(j => j.id === selectedJob.id)) {
-      // If selected job is no longer in filtered list, select first one
       setSelectedJob(filteredJobs[0]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -87,131 +89,126 @@ export default function Jobs() {
           .select("id")
           .eq("user_id", session.user.id)
           .maybeSingle();
-        
-        if (profData) {
-          setProfessionalId(profData.id);
-        }
+        if (profData) setProfessionalId(profData.id);
       }
     } catch (error) {
       console.error("Error fetching professional profile:", error);
     }
   };
 
-  const detectUserLocation = () => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          setUserLocation({
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-          });
-        },
-        (error) => {
-          console.log("Location access denied or unavailable:", error);
-        }
-      );
-    }
-  };
+  const detectUserLocation = useCallback(() => {
+    if (!navigator.geolocation) return;
+    setLocationState("detecting");
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setUserLocation({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        });
+        setLocationState("granted");
+      },
+      () => {
+        setLocationState("denied");
+      },
+      { timeout: 8000 }
+    );
+  }, []);
 
+  // Sort + filter jobs whenever deps change
   useEffect(() => {
-    let filtered = jobs;
+    let filtered = [...jobs];
 
-    // Filter by search term
+    // Search
     if (searchTerm) {
+      const q = searchTerm.toLowerCase();
       filtered = filtered.filter(
         (job) =>
-          job.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          job.department.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          job.required_specialization.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          job.hospital_profiles.hospital_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          (job.hospital_profiles.city && job.hospital_profiles.city.toLowerCase().includes(searchTerm.toLowerCase()))
+          job.title.toLowerCase().includes(q) ||
+          job.department.toLowerCase().includes(q) ||
+          job.required_specialization.toLowerCase().includes(q) ||
+          job.hospital_profiles.hospital_name.toLowerCase().includes(q) ||
+          (job.hospital_profiles.city && job.hospital_profiles.city.toLowerCase().includes(q))
       );
     }
 
-    // Filter by date range
+    // Date range
     if (filters.dateRange !== "all") {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      
       filtered = filtered.filter((job) => {
         const jobDate = new Date(job.shift_date);
         jobDate.setHours(0, 0, 0, 0);
-        
         switch (filters.dateRange) {
-          case "today":
-            return jobDate.getTime() === today.getTime();
-          case "week":
-            const weekFromNow = new Date(today);
-            weekFromNow.setDate(weekFromNow.getDate() + 7);
-            return jobDate >= today && jobDate <= weekFromNow;
-          case "month":
-            const monthFromNow = new Date(today);
-            monthFromNow.setMonth(monthFromNow.getMonth() + 1);
-            return jobDate >= today && jobDate <= monthFromNow;
-          default:
-            return true;
+          case "today": return jobDate.getTime() === today.getTime();
+          case "week": {
+            const w = new Date(today); w.setDate(w.getDate() + 7);
+            return jobDate >= today && jobDate <= w;
+          }
+          case "month": {
+            const m = new Date(today); m.setMonth(m.getMonth() + 1);
+            return jobDate >= today && jobDate <= m;
+          }
+          default: return true;
         }
       });
     }
 
-    // Filter by shift time
+    // Shift time
     if (filters.shiftTime !== "all") {
       filtered = filtered.filter((job) => {
-        const startHour = parseInt(job.shift_start_time.split(":")[0]);
-        
+        const h = parseInt(job.shift_start_time.split(":")[0]);
         switch (filters.shiftTime) {
-          case "morning":
-            return startHour >= 6 && startHour < 12;
-          case "day":
-            return startHour >= 12 && startHour < 18;
-          case "evening":
-            return startHour >= 18 && startHour < 24;
-          case "night":
-            return startHour >= 0 && startHour < 6;
-          default:
-            return true;
+          case "morning": return h >= 6 && h < 12;
+          case "day": return h >= 12 && h < 18;
+          case "evening": return h >= 18 && h < 24;
+          case "night": return h >= 0 && h < 6;
+          default: return true;
         }
       });
     }
 
-    // Filter by departments
+    // Departments
     if (filters.departments.length > 0) {
-      filtered = filtered.filter((job) =>
-        filters.departments.includes(job.department)
-      );
+      filtered = filtered.filter((job) => filters.departments.includes(job.department));
     }
 
-    // Filter by specializations
+    // Specializations
     if (filters.specializations.length > 0) {
-      filtered = filtered.filter((job) =>
-        filters.specializations.includes(job.required_specialization)
-      );
+      filtered = filtered.filter((job) => filters.specializations.includes(job.required_specialization));
     }
 
-    // Filter by compensation range
+    // Compensation
     if (filters.minCompensation) {
-      const min = parseFloat(filters.minCompensation);
-      filtered = filtered.filter((job) => job.compensation >= min);
+      filtered = filtered.filter((job) => job.compensation >= parseFloat(filters.minCompensation));
     }
     if (filters.maxCompensation) {
-      const max = parseFloat(filters.maxCompensation);
-      filtered = filtered.filter((job) => job.compensation <= max);
+      filtered = filtered.filter((job) => job.compensation <= parseFloat(filters.maxCompensation));
     }
 
-    // Filter by distance
+    // Distance filter
     if (filters.maxDistance && userLocation) {
       const maxDist = parseFloat(filters.maxDistance);
       filtered = filtered.filter((job) => {
-        if (!job.hospital_profiles.latitude || !job.hospital_profiles.longitude) {
-          return false; // Exclude jobs without location data
-        }
-        const distance = calculateDistance(
-          userLocation.latitude,
-          userLocation.longitude,
-          job.hospital_profiles.latitude,
-          job.hospital_profiles.longitude
+        if (!job.hospital_profiles.latitude || !job.hospital_profiles.longitude) return false;
+        const d = calculateDistance(
+          userLocation.latitude, userLocation.longitude,
+          job.hospital_profiles.latitude, job.hospital_profiles.longitude
         );
-        return distance <= maxDist;
+        return d <= maxDist;
+      });
+    }
+
+    // ✅ Sort by distance if location available, else by date
+    if (userLocation) {
+      filtered.sort((a, b) => {
+        const getDistance = (job: JobPost) => {
+          if (!job.hospital_profiles.latitude || !job.hospital_profiles.longitude) return Infinity;
+          return calculateDistance(
+            userLocation.latitude, userLocation.longitude,
+            job.hospital_profiles.latitude, job.hospital_profiles.longitude
+          );
+        };
+        return getDistance(a) - getDistance(b);
       });
     }
 
@@ -230,9 +227,7 @@ export default function Jobs() {
     return count;
   };
 
-  const handleFiltersChange = (newFilters: JobFilters) => {
-    setFilters(newFilters);
-  };
+  const handleFiltersChange = (newFilters: JobFilters) => setFilters(newFilters);
 
   const handleResetFilters = () => {
     setFilters({
@@ -276,40 +271,106 @@ export default function Jobs() {
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
-      
-      {/* Page Header */}
-      <div className="bg-background border-b border-border">
-        <div className="container mx-auto px-6 md:px-8 py-6 md:py-8">
-          <h1 className="text-2xl md:text-3xl font-bold text-foreground">Find High-Paying, Flexible Healthcare Shifts Near You</h1>
-          <p className="text-sm md:text-base text-muted-foreground hidden md:block mt-2">Access the largest network of flexible medical jobs. Your schedule. Your terms.</p>
+
+      {/* ── Hero Header ── */}
+      <div className="relative overflow-hidden border-b border-border bg-background">
+        {/* Subtle gradient backdrop */}
+        <div
+          className="absolute inset-0 opacity-[0.04] pointer-events-none"
+          style={{ background: "var(--gradient-hero)" }}
+        />
+        <div className="relative container mx-auto px-6 md:px-8 py-8 md:py-10">
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+            <div>
+              {/* Live indicator */}
+              <div className="flex items-center gap-2 mb-3">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-secondary"></span>
+                </span>
+                <span className="text-xs font-semibold text-secondary uppercase tracking-widest">
+                  Live shifts
+                </span>
+              </div>
+
+              <h1 className="text-2xl md:text-3xl font-bold text-foreground leading-tight">
+                Healthcare Shifts Near You
+              </h1>
+              <p className="text-sm md:text-base text-muted-foreground mt-1.5 max-w-xl">
+                Flexible. High-paying. On your terms. Join thousands of doctors & nurses earning more with MediBricks.
+              </p>
+            </div>
+
+            {/* Stats + location pill */}
+            <div className="flex items-center gap-3 flex-wrap">
+              {!loading && jobs.length > 0 && (
+                <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-muted/60 border border-border">
+                  <Zap className="h-4 w-4 text-accent-foreground" />
+                  <span className="text-sm font-semibold text-foreground">
+                    {jobs.length} open {jobs.length === 1 ? "shift" : "shifts"}
+                  </span>
+                </div>
+              )}
+
+              {/* Location pill */}
+              {locationState === "idle" || locationState === "detecting" ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={detectUserLocation}
+                  disabled={locationState === "detecting"}
+                  className="h-10 gap-2"
+                >
+                  {locationState === "detecting" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <LocateFixed className="h-3.5 w-3.5" />
+                  )}
+                  {locationState === "detecting" ? "Detecting…" : "Use my location"}
+                </Button>
+              ) : locationState === "granted" ? (
+                <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-secondary/10 border border-secondary/30 text-secondary">
+                  <MapPin className="h-3.5 w-3.5" />
+                  <span className="text-xs font-semibold">Sorted by distance</span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-muted border border-border text-muted-foreground">
+                  <MapPin className="h-3.5 w-3.5" />
+                  <span className="text-xs">Location unavailable</span>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Main Content - Full Width Indeed Style */}
       <main className="w-full">
-        {/* Search Bar - Sticky */}
-        <div className="sticky top-[130px] md:top-[145px] z-40 bg-background border-b border-border shadow-sm">
-          <div className="container mx-auto px-6 md:px-8 py-5">
+        {/* ── Sticky Search Bar ── */}
+        <div className="sticky top-[64px] md:top-[72px] z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 border-b border-border shadow-sm">
+          <div className="container mx-auto px-6 md:px-8 py-4">
             <div className="max-w-3xl mx-auto">
-              <div className="relative">
-                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" strokeWidth={2} />
-                <Input
-                  type="text"
-                  placeholder="Search specialty, facility, or city..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-11 pr-11 h-12 text-base rounded-md border-input bg-background focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label="Search for flexible healthcare shifts"
-                />
+              <div className="relative flex items-center gap-2">
+                <div className="relative flex-1">
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                  <Input
+                    type="text"
+                    placeholder="Specialty, facility name, or city…"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10 h-11 text-sm bg-background border-input"
+                    aria-label="Search healthcare shifts"
+                  />
+                </div>
                 <Button
-                  variant="ghost"
-                  size="icon"
+                  variant="outline"
+                  size="sm"
                   onClick={() => setShowFilters(true)}
-                  className="absolute right-2 top-1/2 transform -translate-y-1/2 h-8 w-8 rounded-md relative"
+                  className="h-11 px-4 gap-2 flex-shrink-0"
                 >
-                  <Filter className="h-4 w-4" strokeWidth={2} />
+                  <Filter className="h-4 w-4" />
+                  <span className="hidden sm:inline">Filters</span>
                   {getActiveFilterCount() > 0 && (
-                    <Badge className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center text-xs">
+                    <Badge className="h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full">
                       {getActiveFilterCount()}
                     </Badge>
                   )}
@@ -319,79 +380,64 @@ export default function Jobs() {
           </div>
         </div>
 
-        {/* Job Listings - Indeed Style Two Column Layout */}
+        {/* ── Content ── */}
         {loading ? (
-          <div className="container mx-auto px-4 md:px-6 py-20">
-            <div className="text-center">
-              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-              <p className="text-sm text-muted-foreground mt-4">Loading opportunities...</p>
+          <div className="flex flex-col items-center justify-center py-32 gap-4">
+            <div className="relative">
+              <div className="h-12 w-12 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
             </div>
+            <p className="text-sm text-muted-foreground animate-pulse">Finding shifts near you…</p>
           </div>
         ) : filteredJobs.length === 0 ? (
-          <div className="container mx-auto px-4 md:px-6 py-20">
-            <div className="max-w-2xl mx-auto text-center py-20">
-              <Briefcase className="mx-auto h-16 w-16 text-muted-foreground mb-4" strokeWidth={1.5} />
-              <h3 className="text-xl font-semibold text-foreground mb-2">
-                {searchTerm || getActiveFilterCount() > 0 
-                  ? "No jobs match your filters" 
-                  : "No job postings available"}
-              </h3>
-              <p className="text-sm text-muted-foreground mb-6 max-w-md mx-auto">
-                {searchTerm || getActiveFilterCount() > 0
-                  ? "Try adjusting your search terms or filters to find your perfect shift"
-                  : "New high-paying, flexible shifts are posted daily. Check back soon for opportunities that fit your schedule."}
-              </p>
-              {(searchTerm || getActiveFilterCount() > 0) && (
-                <div className="flex gap-2 justify-center">
-                  {searchTerm && (
-                    <Button 
-                      variant="outline" 
-                      onClick={() => setSearchTerm("")}
-                    >
-                      Clear Search
-                    </Button>
-                  )}
-                  {getActiveFilterCount() > 0 && (
-                    <Button 
-                      variant="outline" 
-                      onClick={() => {
-                        handleResetFilters();
-                        setShowFilters(false);
-                      }}
-                    >
-                      Clear Filters
-                    </Button>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
+          <EmptyState
+            hasFilters={!!(searchTerm || getActiveFilterCount() > 0)}
+            onClearSearch={() => setSearchTerm("")}
+            onClearFilters={handleResetFilters}
+            searchTerm={searchTerm}
+            activeFilterCount={getActiveFilterCount()}
+            onNavigate={() => navigate("/auth")}
+          />
         ) : (
-          <div className="flex flex-col lg:flex-row h-[calc(100vh-130px)] sm:h-[calc(100vh-140px)] md:h-[calc(100vh-160px)] lg:h-[calc(100vh-180px)]">
-            {/* Left Column - Job List (Indeed Style) */}
-            <div className="w-full lg:w-[400px] xl:w-[450px] 2xl:w-[500px] flex-shrink-0 border-r border-border bg-card overflow-hidden flex flex-col">
-              {/* Results Count */}
-              <div className="sticky top-0 z-10 bg-card border-b border-border px-4 py-3 flex-shrink-0">
+          <div className="flex flex-col lg:flex-row" style={{ height: "calc(100vh - 185px)" }}>
+            {/* Left — Job List */}
+            <div className="w-full lg:w-[420px] xl:w-[460px] flex-shrink-0 border-r border-border bg-card overflow-hidden flex flex-col">
+              {/* List header */}
+              <div className="px-4 py-3 border-b border-border flex-shrink-0 flex items-center justify-between bg-card">
                 <h2 className="text-sm font-semibold text-foreground">
-                  {filteredJobs.length} {filteredJobs.length === 1 ? "job" : "jobs"} found
+                  {filteredJobs.length} {filteredJobs.length === 1 ? "shift" : "shifts"} found
                 </h2>
+                {locationState === "granted" && (
+                  <span className="flex items-center gap-1 text-xs text-secondary font-medium">
+                    <MapPin className="h-3 w-3" />
+                    Nearest first
+                  </span>
+                )}
               </div>
-              
-              {/* Job List Items - Scrollable */}
+
+              {/* Scrollable list */}
               <div className="flex-1 overflow-y-auto">
-                {filteredJobs.map((job) => (
-                  <JobListItem
-                    key={job.id}
-                    job={job}
-                    isSelected={selectedJob?.id === job.id}
-                    onClick={() => setSelectedJob(job)}
-                    userLocation={userLocation}
-                  />
+                {filteredJobs.map((job, idx) => (
+                  <div key={job.id}>
+                    {/* Section divider: first nearby vs. farther */}
+                    {locationState === "granted" && idx === 0 && (
+                      <div className="px-4 py-2 bg-secondary/5 border-b border-secondary/20">
+                        <span className="text-[11px] font-semibold text-secondary uppercase tracking-wider flex items-center gap-1">
+                          <MapPin className="h-3 w-3" /> Closest to you
+                        </span>
+                      </div>
+                    )}
+                    <JobListItem
+                      job={job}
+                      isSelected={selectedJob?.id === job.id}
+                      onClick={() => setSelectedJob(job)}
+                      userLocation={userLocation}
+                    />
+                  </div>
                 ))}
               </div>
             </div>
 
-            {/* Right Column - Job Details (Desktop - Indeed Style) */}
+            {/* Right — Job Details (desktop) */}
             <div className="flex-1 bg-background overflow-y-auto hidden lg:block">
               {selectedJob ? (
                 <JobDetailsView
@@ -402,18 +448,18 @@ export default function Jobs() {
                   userLocation={userLocation}
                 />
               ) : (
-                <div className="flex items-center justify-center h-full min-h-[400px] text-muted-foreground">
+                <div className="flex items-center justify-center h-full text-muted-foreground">
                   <div className="text-center">
-                    <Briefcase className="mx-auto h-16 w-16 text-muted-foreground/50 mb-4" />
-                    <p className="text-base text-foreground">Select a job to view details</p>
+                    <Briefcase className="mx-auto h-16 w-16 text-muted-foreground/30 mb-4" />
+                    <p className="text-base text-foreground">Select a shift to view details</p>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Mobile/Tablet: Show details below list when job is selected */}
+            {/* Mobile details */}
             {selectedJob && (
-              <div className="lg:hidden border-t border-border bg-background overflow-y-auto max-h-[60vh] sm:max-h-[70vh]">
+              <div className="lg:hidden border-t border-border bg-background overflow-y-auto max-h-[60vh]">
                 <JobDetailsView
                   job={selectedJob}
                   professionalId={professionalId}
@@ -427,14 +473,12 @@ export default function Jobs() {
         )}
       </main>
 
-      {/* Advanced Filters Modal */}
+      {/* ── Filters Modal ── */}
       <Dialog open={showFilters} onOpenChange={setShowFilters}>
         <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
           <DialogHeader>
-            <DialogTitle>Filter Jobs</DialogTitle>
-            <DialogDescription>
-              Refine your search to find the perfect healthcare shifts
-            </DialogDescription>
+            <DialogTitle>Filter Shifts</DialogTitle>
+            <DialogDescription>Refine your search to find the perfect healthcare shift</DialogDescription>
           </DialogHeader>
           <ScrollArea className="flex-1 pr-4">
             <JobFiltersComponent
@@ -446,32 +490,80 @@ export default function Jobs() {
             />
           </ScrollArea>
           <div className="flex justify-end gap-2 pt-4 border-t">
-            <Button variant="outline" onClick={() => setShowFilters(false)}>
-              Close
-            </Button>
             {getActiveFilterCount() > 0 && (
-              <Button variant="outline" onClick={handleResetFilters}>
-                Reset Filters
-              </Button>
+              <Button variant="outline" onClick={handleResetFilters}>Reset</Button>
             )}
+            <Button onClick={() => setShowFilters(false)}>Apply</Button>
           </div>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
 
-      {/* CTA Footer - Hidden on desktop when jobs are shown */}
-      {filteredJobs.length === 0 && (
-        <section className="bg-gradient-to-br from-accent to-muted border-t mt-16 md:mt-20">
-          <div className="container mx-auto px-4 md:px-6 py-12 md:py-16 text-center">
-            <h2 className="text-2xl md:text-3xl font-bold mb-4">Your Schedule. Your Terms.</h2>
-            <p className="text-sm md:text-base text-foreground/80 mb-6 md:mb-8 max-w-xl mx-auto">
-              Create your free account to access the largest network of flexible medical jobs. Take back control of your schedule and career.
-            </p>
-            <Button size="lg" onClick={() => navigate("/auth")} className="shadow-lg w-full sm:w-auto">
-              Find Your Next Shift. Instantly.
-            </Button>
+// ── Empty State Component ──
+function EmptyState({
+  hasFilters,
+  onClearSearch,
+  onClearFilters,
+  searchTerm,
+  activeFilterCount,
+  onNavigate,
+}: {
+  hasFilters: boolean;
+  onClearSearch: () => void;
+  onClearFilters: () => void;
+  searchTerm: string;
+  activeFilterCount: number;
+  onNavigate: () => void;
+}) {
+  return (
+    <div className="container mx-auto px-4 md:px-6">
+      <div className="max-w-lg mx-auto text-center py-24">
+        <div className="relative inline-flex mb-6">
+          <div className="h-20 w-20 rounded-2xl bg-muted flex items-center justify-center">
+            <Briefcase className="h-10 w-10 text-muted-foreground/50" strokeWidth={1.5} />
           </div>
-        </section>
-      )}
+        </div>
+
+        {hasFilters ? (
+          <>
+            <h3 className="text-xl font-bold text-foreground mb-2">No shifts match your search</h3>
+            <p className="text-sm text-muted-foreground mb-6">
+              Try broadening your search or adjusting your filters.
+            </p>
+            <div className="flex gap-2 justify-center flex-wrap">
+              {searchTerm && (
+                <Button variant="outline" onClick={onClearSearch}>Clear search</Button>
+              )}
+              {activeFilterCount > 0 && (
+                <Button variant="outline" onClick={onClearFilters}>Clear filters</Button>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            <h3 className="text-xl font-bold text-foreground mb-2">Shifts are filling up fast</h3>
+            <p className="text-sm text-muted-foreground mb-8 max-w-sm mx-auto">
+              New high-paying, flexible shifts are posted daily. Sign up free to get notified the moment one opens near you.
+            </p>
+
+            {/* Trust signals */}
+            <div className="flex justify-center gap-6 mb-8 text-xs text-muted-foreground">
+              {["Free to join", "No commission", "Instant apply"].map((t) => (
+                <div key={t} className="flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-secondary inline-block" />
+                  {t}
+                </div>
+              ))}
+            </div>
+
+            <Button size="lg" onClick={onNavigate} className="w-full sm:w-auto shadow-md">
+              Get notified — it's free
+            </Button>
+          </>
+        )}
+      </div>
     </div>
   );
 }

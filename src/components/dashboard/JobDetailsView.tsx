@@ -7,6 +7,7 @@ import {
   MapPin,
   Loader2,
   ShieldCheck,
+  Navigation,
 } from "lucide-react";
 import { format } from "date-fns";
 import { calculateDistance, formatDistance, extractLocality } from "@/lib/distance";
@@ -323,6 +324,23 @@ export default function JobDetailsView({
                 </div>
               </div>
             )}
+
+          {/* Navigate CTA */}
+          {job.hospital_profiles?.latitude && job.hospital_profiles?.longitude && (
+            <div className="pb-4">
+              <Button
+                variant="outline"
+                className="w-full gap-2"
+                onClick={() => {
+                  const url = `https://maps.google.com/?q=${job.hospital_profiles.latitude},${job.hospital_profiles.longitude}`;
+                  window.open(url, "_blank");
+                }}
+              >
+                <Navigation className="h-4 w-4" />
+                Navigate to {job.hospital_profiles.hospital_name || "hospital"}
+              </Button>
+            </div>
+          )}
 
           {/* What happens next (trust + clarity) */}
           {job.status === "open" && (
