@@ -17,7 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
+
 
 interface JobPost {
   id: string;
@@ -519,12 +519,12 @@ export default function Jobs() {
 
       {/* ── Filters Modal ── */}
       <Dialog open={showFilters} onOpenChange={setShowFilters}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
-          <DialogHeader>
+        <DialogContent className="sm:max-w-lg max-h-[85vh] flex flex-col gap-0 p-0">
+          <DialogHeader className="px-6 pt-6 pb-4 border-b border-border flex-shrink-0">
             <DialogTitle>Filter Shifts</DialogTitle>
-            <DialogDescription>Refine your search to find the perfect healthcare shift</DialogDescription>
+            <DialogDescription>Refine results to find the right shift</DialogDescription>
           </DialogHeader>
-          <ScrollArea className="flex-1 pr-4">
+          <div className="flex-1 overflow-y-auto px-6 py-4 min-h-0">
             <JobFiltersComponent
               filters={filters}
               onFiltersChange={handleFiltersChange}
@@ -532,12 +532,12 @@ export default function Jobs() {
               userLocation={userLocation}
               activeFilterCount={getActiveFilterCount()}
             />
-          </ScrollArea>
-          <div className="flex justify-end gap-2 pt-4 border-t">
+          </div>
+          <div className="flex justify-end gap-2 px-6 py-4 border-t border-border flex-shrink-0">
             {getActiveFilterCount() > 0 && (
               <Button variant="outline" onClick={handleResetFilters}>Reset</Button>
             )}
-            <Button onClick={() => setShowFilters(false)}>Apply</Button>
+            <Button onClick={() => setShowFilters(false)}>Show results</Button>
           </div>
         </DialogContent>
       </Dialog>
