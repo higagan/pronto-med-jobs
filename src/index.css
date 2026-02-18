@@ -184,3 +184,9 @@
     box-shadow: var(--shadow-glass);
   }
 }
+
+/* Google Maps autocomplete dropdown — must sit above Radix UI dialog overlay */
+.pac-container {
+  z-index: 9999 !important;
+  pointer-events: auto !important;
+}
