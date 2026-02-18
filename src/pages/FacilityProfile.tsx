@@ -28,6 +28,7 @@ interface HospitalProfile {
   description: string | null;
   latitude: number | null;
   longitude: number | null;
+  slug: string | null;
 }
 
 interface JobPost {
@@ -52,7 +53,7 @@ function formatTime(t: string) {
 }
 
 export default function FacilityProfile() {
-  const { id } = useParams<{ id: string }>();
+  const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [profile, setProfile] = useState<HospitalProfile | null>(null);
@@ -61,11 +62,10 @@ export default function FacilityProfile() {
   const [professionalId, setProfessionalId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!id) return;
+    if (!slug) return;
     fetchProfile();
-    fetchOpenJobs();
     checkAuth();
-  }, [id]);
+  }, [slug]);
 
   const checkAuth = async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -80,24 +80,26 @@ export default function FacilityProfile() {
   };
 
   const fetchProfile = async () => {
+    // Try slug first, fall back to id for backward compat
     const { data, error } = await supabase
       .from("hospital_profiles")
       .select("*")
-      .eq("id", id)
+      .or(`slug.eq.${slug},id.eq.${slug}`)
       .single();
-    if (error) {
+    if (error || !data) {
       console.error(error);
       navigate("/jobs");
       return;
     }
     setProfile(data);
+    fetchOpenJobs(data.id);
   };
 
-  const fetchOpenJobs = async () => {
+  const fetchOpenJobs = async (hospitalId: string) => {
     const { data } = await supabase
       .from("job_posts")
       .select("*")
-      .eq("hospital_id", id)
+      .eq("hospital_id", hospitalId)
       .eq("status", "open")
       .order("shift_date", { ascending: true });
     setJobs(data || []);
