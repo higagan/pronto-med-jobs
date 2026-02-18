@@ -1,14 +1,14 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Briefcase, Search, Filter, LocateFixed, MapPin, Loader2, Zap } from "lucide-react";
+import { Briefcase, Search, Filter, LocateFixed, MapPin, Loader2, Zap, X } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import { useNavigate } from "react-router-dom";
 import JobListItem from "@/components/dashboard/JobListItem";
 import JobDetailsView from "@/components/dashboard/JobDetailsView";
 import JobFiltersComponent, { JobFilters } from "@/components/dashboard/JobFilters";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { calculateDistance } from "@/lib/distance";
 import {
   Dialog,
@@ -18,7 +18,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { cn } from "@/lib/utils";
 
 interface JobPost {
   id: string;
@@ -345,37 +344,116 @@ export default function Jobs() {
       </div>
 
       <main className="w-full">
-        {/* ── Sticky Search Bar ── */}
+        {/* ── Search + Quick Chips (sticky) ── */}
         <div className="sticky top-[64px] md:top-[72px] z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 border-b border-border shadow-sm">
-          <div className="container mx-auto px-6 md:px-8 py-4">
-            <div className="max-w-3xl mx-auto">
-              <div className="relative flex items-center gap-2">
-                <div className="relative flex-1">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-                  <Input
-                    type="text"
-                    placeholder="Specialty, facility name, or city…"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 h-11 text-sm bg-background border-input"
-                    aria-label="Search healthcare shifts"
-                  />
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowFilters(true)}
-                  className="h-11 px-4 gap-2 flex-shrink-0"
-                >
-                  <Filter className="h-4 w-4" />
-                  <span className="hidden sm:inline">Filters</span>
-                  {getActiveFilterCount() > 0 && (
-                    <Badge className="h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full">
-                      {getActiveFilterCount()}
-                    </Badge>
-                  )}
-                </Button>
+          <div className="px-4 md:px-6 py-3">
+            {/* Search row */}
+            <div className="flex items-center gap-2 max-w-5xl mx-auto lg:mx-0">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                <Input
+                  type="text"
+                  placeholder="Specialty, facility name, or city…"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-9 pr-9 h-10 text-sm bg-background border-input rounded-lg"
+                  aria-label="Search healthcare shifts"
+                />
+                {searchTerm && (
+                  <button
+                    onClick={() => setSearchTerm("")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
+              <Button
+                variant={getActiveFilterCount() > 0 ? "default" : "outline"}
+                size="sm"
+                onClick={() => setShowFilters(true)}
+                className="h-10 px-3 gap-1.5 flex-shrink-0"
+              >
+                <Filter className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline text-sm">Filters</span>
+                {getActiveFilterCount() > 0 && (
+                  <span className="h-5 w-5 flex items-center justify-center text-xs rounded-full bg-primary-foreground/20 font-bold">
+                    {getActiveFilterCount()}
+                  </span>
+                )}
+              </Button>
+            </div>
+
+            {/* Quick filter chips */}
+            <div className="flex items-center gap-2 mt-2.5 overflow-x-auto pb-0.5 max-w-5xl mx-auto lg:mx-0">
+              {(["Today", "This Week"] as const).map((label) => {
+                const val = label === "Today" ? "today" : "week";
+                const active = filters.dateRange === val;
+                return (
+                  <button
+                    key={label}
+                    onClick={() => handleFiltersChange({ ...filters, dateRange: active ? "all" : val as "today" | "week" })}
+                    className={cn(
+                      "flex-shrink-0 text-xs font-medium px-3 py-1.5 rounded-full border transition-all whitespace-nowrap",
+                      active
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-background text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
+                    )}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+              {(["Morning", "Night"] as const).map((label) => {
+                const val = label.toLowerCase() as "morning" | "night";
+                const active = filters.shiftTime === val;
+                return (
+                  <button
+                    key={label}
+                    onClick={() => handleFiltersChange({ ...filters, shiftTime: active ? "all" : val })}
+                    className={cn(
+                      "flex-shrink-0 text-xs font-medium px-3 py-1.5 rounded-full border transition-all whitespace-nowrap",
+                      active
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-background text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
+                    )}
+                  >
+                    {label === "Morning" ? "🌅 " : "🌙 "}{label}
+                  </button>
+                );
+              })}
+              {["Emergency", "ICU", "Surgery", "Pediatrics"].map((dept) => {
+                const deptKey = dept === "ICU" ? "Intensive Care Unit (ICU)" : dept;
+                const active = filters.departments.includes(deptKey);
+                return (
+                  <button
+                    key={dept}
+                    onClick={() => {
+                      const updated = active
+                        ? filters.departments.filter(d => d !== deptKey)
+                        : [...filters.departments, deptKey];
+                      handleFiltersChange({ ...filters, departments: updated });
+                    }}
+                    className={cn(
+                      "flex-shrink-0 text-xs font-medium px-3 py-1.5 rounded-full border transition-all whitespace-nowrap",
+                      active
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-background text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
+                    )}
+                  >
+                    {dept}
+                  </button>
+                );
+              })}
+              {getActiveFilterCount() > 0 && (
+                <button
+                  onClick={handleResetFilters}
+                  className="flex-shrink-0 flex items-center gap-1 text-xs font-medium px-3 py-1.5 rounded-full border border-destructive/40 text-destructive hover:bg-destructive/5 transition-all whitespace-nowrap"
+                >
+                  <X className="h-3 w-3" />
+                  Clear all
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -398,7 +476,7 @@ export default function Jobs() {
             onNavigate={() => navigate("/auth")}
           />
         ) : (
-          <div className="flex flex-col lg:flex-row" style={{ height: "calc(100vh - 185px)" }}>
+          <div className="flex flex-col lg:flex-row" style={{ height: "calc(100vh - 210px)" }}>
             {/* Left — Job List */}
             <div className="w-full lg:w-[420px] xl:w-[460px] flex-shrink-0 border-r border-border bg-card overflow-hidden flex flex-col">
               {/* List header */}
