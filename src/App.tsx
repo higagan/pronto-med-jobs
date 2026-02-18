@@ -13,6 +13,7 @@ import ProfessionalProfile from "./pages/ProfessionalProfile";
 import Admin from "./pages/Admin";
 import NearbyJobs from "./pages/NearbyJobs";
 import FacilityProfile from "./pages/FacilityProfile";
+import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -35,6 +36,7 @@ const App = () => (
           <Route path="/admin" element={<Admin />} />
           <Route path="/nearby" element={<NearbyJobs />} />
           <Route path="/facility/:slug" element={<FacilityProfile />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

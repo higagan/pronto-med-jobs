@@ -33,9 +33,11 @@ export default function Auth() {
   const [otpSent, setOtpSent] = useState(false);
   const [showPhoneForm, setShowPhoneForm] = useState(false);
 
-  // View mode: 'signup' or 'login' (only for email)
-  const [mode, setMode] = useState<"signup" | "login">("signup");
+  // View mode: 'signup' | 'login' | 'forgot' (only for email)
+  const [mode, setMode] = useState<"signup" | "login" | "forgot">("signup");
   const [showEmailForm, setShowEmailForm] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotSent, setForgotSent] = useState(false);
 
   useEffect(() => {
     // Handle OAuth callback (hash-based redirect from Supabase)
@@ -345,10 +347,32 @@ export default function Auth() {
     }
   };
 
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(forgotEmail, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) throw error;
+      setForgotSent(true);
+    } catch (error: any) {
+      toast({
+        title: "Failed to send reset email",
+        description: error.message || "Please check the email address and try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleBack = () => {
     setShowPhoneForm(false);
     setShowEmailForm(false);
     setOtpSent(false);
+    setForgotSent(false);
+    setMode("signup");
     setPhoneNumber("");
     setOtp("");
     setLoginEmail("");
@@ -356,6 +380,7 @@ export default function Auth() {
     setSignupEmail("");
     setSignupPassword("");
     setConfirmPassword("");
+    setForgotEmail("");
   };
 
   const showMainButtons = !showPhoneForm && !showEmailForm && !otpSent;
@@ -539,12 +564,12 @@ export default function Auth() {
           <>
             <Separator className="my-6" />
             <div className="space-y-6">
-              {/* Toggle between Login and Signup */}
+          {/* Toggle between Login and Signup */}
               <div className="flex gap-2 mb-4">
                 <Button
                   type="button"
                   variant={mode === "login" ? "default" : "outline"}
-                  onClick={() => setMode("login")}
+                  onClick={() => { setMode("login"); setForgotSent(false); }}
                   className={`flex-1 ${mode === "login" ? "bg-primary text-primary-foreground" : ""}`}
                 >
                   Login
@@ -552,7 +577,7 @@ export default function Auth() {
                 <Button
                   type="button"
                   variant={mode === "signup" ? "default" : "outline"}
-                  onClick={() => setMode("signup")}
+                  onClick={() => { setMode("signup"); setForgotSent(false); }}
                   className={`flex-1 ${mode === "signup" ? "bg-primary text-primary-foreground" : ""}`}
                 >
                   Sign Up
@@ -676,6 +701,15 @@ export default function Auth() {
                       </button>
                     </div>
                   </div>
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setMode("forgot")}
+                      className="text-sm text-primary hover:underline"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
                   <div className="flex gap-2">
                     <Button type="submit" className="flex-1 h-12 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold" disabled={loading}>
                       {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -691,6 +725,54 @@ export default function Auth() {
                     </Button>
                   </div>
                 </form>
+              )}
+
+              {/* Forgot Password Form */}
+              {mode === "forgot" && (
+                <div>
+                  {forgotSent ? (
+                    <div className="text-center py-4 space-y-3">
+                      <div className="w-12 h-12 rounded-full bg-success/10 flex items-center justify-center mx-auto">
+                        <Key className="h-6 w-6 text-success" />
+                      </div>
+                      <p className="font-semibold text-foreground">Check your inbox</p>
+                      <p className="text-sm text-muted-foreground">
+                        We sent a reset link to <span className="font-medium">{forgotEmail}</span>. Click it to set a new password.
+                      </p>
+                      <Button variant="ghost" className="w-full mt-2" onClick={() => { setMode("login"); setForgotSent(false); }}>
+                        Back to Login
+                      </Button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleForgotPassword} className="space-y-5">
+                      <div className="space-y-1">
+                        <p className="font-semibold text-foreground">Forgot your password?</p>
+                        <p className="text-sm text-muted-foreground">Enter your email and we'll send you a reset link.</p>
+                      </div>
+                      <div className="space-y-2.5">
+                        <Label htmlFor="forgot-email" className="text-base font-semibold">Email</Label>
+                        <Input
+                          id="forgot-email"
+                          type="email"
+                          placeholder="Example@gmail.com"
+                          value={forgotEmail}
+                          onChange={(e) => setForgotEmail(e.target.value)}
+                          required
+                          className="h-12"
+                        />
+                      </div>
+                      <div className="flex gap-2">
+                        <Button type="submit" className="flex-1 h-12 font-semibold" disabled={loading}>
+                          {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                          Send Reset Link
+                        </Button>
+                        <Button type="button" variant="ghost" onClick={() => setMode("login")} className="h-12">
+                          Back
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+                </div>
               )}
             </div>
           </>
