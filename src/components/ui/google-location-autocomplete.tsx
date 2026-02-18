@@ -17,6 +17,8 @@ interface GoogleLocationAutocompleteProps {
     address: string;
     latitude: number | null;
     longitude: number | null;
+    city?: string;
+    state?: string;
   }) => void;
   label?: string;
   required?: boolean;
@@ -48,7 +50,7 @@ export default function GoogleLocationAutocomplete({
         inputRef.current,
         {
           componentRestrictions: { country: "in" },
-          fields: ["formatted_address", "geometry", "name"],
+          fields: ["formatted_address", "geometry", "name", "address_components"],
           types: ["establishment", "geocode"],
         }
       );
@@ -62,11 +64,27 @@ export default function GoogleLocationAutocomplete({
           const lng = place.geometry.location.lng();
           const selectedAddress = place.formatted_address || place.name || "";
 
+          // Extract city and state from address_components
+          let city = "";
+          let state = "";
+          if (place.address_components) {
+            for (const component of place.address_components) {
+              const types = component.types;
+              if (types.includes("locality")) {
+                city = component.long_name;
+              } else if (types.includes("administrative_area_level_1")) {
+                state = component.long_name;
+              }
+            }
+          }
+
           setAddress(selectedAddress);
           onChange({
             address: selectedAddress,
             latitude: lat,
             longitude: lng,
+            city,
+            state,
           });
         }
       });

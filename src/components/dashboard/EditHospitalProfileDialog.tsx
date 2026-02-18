@@ -156,7 +156,11 @@ export default function EditHospitalProfileDialog({
 
           <GoogleLocationAutocomplete
             value={location}
-            onChange={setLocation}
+            onChange={(next) => {
+              setLocation(next);
+              if (next.city) setFormData((prev) => ({ ...prev, city: next.city! }));
+              if (next.state) setFormData((prev) => ({ ...prev, state: next.state! }));
+            }}
             label="Hospital Address *"
             required
             placeholder="Search for hospital address..."
