@@ -299,12 +299,12 @@ export default function JobFiltersComponent({
             <MapPin className="h-4 w-4" />
             Maximum Distance
           </Label>
-          <Select value={localFilters.maxDistance} onValueChange={(value) => updateFilter("maxDistance", value)}>
+          <Select value={localFilters.maxDistance || "any"} onValueChange={(value) => updateFilter("maxDistance", value === "any" ? "" : value)}>
             <SelectTrigger>
               <SelectValue placeholder="Any distance" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">Any Distance</SelectItem>
+              <SelectItem value="any">Any Distance</SelectItem>
               <SelectItem value="5">Within 5 km</SelectItem>
               <SelectItem value="10">Within 10 km</SelectItem>
               <SelectItem value="25">Within 25 km</SelectItem>
