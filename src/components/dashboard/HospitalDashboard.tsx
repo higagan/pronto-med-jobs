@@ -141,7 +141,7 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate("/jobs")}
+              onClick={() => hospitalProfile?.id && navigate(`/facility/${hospitalProfile.id}`)}
               className="hidden sm:flex items-center gap-1.5 text-xs"
               title="See how your profile looks to professionals"
             >
@@ -151,7 +151,7 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => navigate("/jobs")}
+              onClick={() => hospitalProfile?.id && navigate(`/facility/${hospitalProfile.id}`)}
               className="sm:hidden"
               title="Public view"
             >
