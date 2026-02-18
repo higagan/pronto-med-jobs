@@ -2,16 +2,17 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Edit, Save, User, Briefcase, Award, FileText, Loader2 } from "lucide-react";
+import { ArrowLeft, Edit, Save, Loader2, CheckCircle2, User, Briefcase } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
 
 const SPECIALIZATIONS = [
   "Registered Nurse (RN)",
@@ -28,7 +29,7 @@ const SPECIALIZATIONS = [
   "Cardiac Nurse",
   "Neonatal Nurse",
   "Critical Care Nurse",
-  "Other"
+  "Other",
 ];
 
 export default function ProfessionalProfile() {
@@ -60,7 +61,7 @@ export default function ProfessionalProfile() {
       profData?.qualifications,
       profData?.bio,
     ];
-    const filledFields = fields.filter(field => field && field.toString().trim() !== "").length;
+    const filledFields = fields.filter((f) => f && f.toString().trim() !== "").length;
     return Math.round((filledFields / fields.length) * 100);
   };
 
@@ -72,44 +73,27 @@ export default function ProfessionalProfile() {
     setLoading(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      
       let professionalUserId = id;
-      
-      // If no ID provided, load current user's profile
+
       if (!id && user) {
         professionalUserId = user.id;
         setIsOwnProfile(true);
-        setIsEditing(false);
       } else if (id && user && id === user.id) {
         setIsOwnProfile(true);
       }
 
       if (!professionalUserId) {
-        toast({
-          title: "Error",
-          description: "Profile not found",
-          variant: "destructive",
-        });
         navigate("/dashboard");
         return;
       }
 
-      // Fetch professional profile
-      const { data: profData, error: profError } = await supabase
-        .from("professional_profiles")
-        .select("*")
-        .eq("user_id", professionalUserId)
-        .single();
+      const [{ data: profData, error: profError }, { data: userData, error: userError }] =
+        await Promise.all([
+          supabase.from("professional_profiles").select("*").eq("user_id", professionalUserId).single(),
+          supabase.from("profiles").select("*").eq("id", professionalUserId).single(),
+        ]);
 
       if (profError) throw profError;
-
-      // Fetch user profile
-      const { data: userData, error: userError } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", professionalUserId)
-        .single();
-
       if (userError) throw userError;
 
       setProfile(profData);
@@ -125,11 +109,7 @@ export default function ProfessionalProfile() {
       });
     } catch (error: any) {
       console.error("Error fetching profile:", error);
-      toast({
-        title: "Error",
-        description: "Failed to load profile",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: "Failed to load profile", variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -141,43 +121,27 @@ export default function ProfessionalProfile() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
-      // Update professional profile
-      const { error: profError } = await supabase
-        .from("professional_profiles")
-        .update({
+      const [{ error: profError }, { error: userError }] = await Promise.all([
+        supabase.from("professional_profiles").update({
           specialization: formData.specialization,
           experience_years: formData.experience_years ? parseInt(formData.experience_years) : null,
           qualifications: formData.qualifications,
           bio: formData.bio,
-        })
-        .eq("user_id", user.id);
-
-      if (profError) throw profError;
-
-      // Update user profile
-      const { error: userError } = await supabase
-        .from("profiles")
-        .update({
+        }).eq("user_id", user.id),
+        supabase.from("profiles").update({
           full_name: formData.full_name,
           phone: formData.phone,
-        })
-        .eq("id", user.id);
+        }).eq("id", user.id),
+      ]);
 
+      if (profError) throw profError;
       if (userError) throw userError;
 
-      toast({
-        title: "Success",
-        description: "Profile updated successfully",
-      });
-
+      toast({ title: "Profile saved", description: "Your profile has been updated." });
       setIsEditing(false);
       fetchProfile();
     } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to update profile",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: error.message || "Failed to update profile", variant: "destructive" });
     } finally {
       setSaving(false);
     }
@@ -191,50 +155,51 @@ export default function ProfessionalProfile() {
     );
   }
 
+  const completionColor =
+    profileCompletion >= 100 ? "text-success" : profileCompletion >= 70 ? "text-primary" : "text-warning";
+
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
+
       {/* Header */}
       <header className="border-b bg-card shadow-sm">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+        <div className="container mx-auto px-4 py-4 max-w-3xl">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                onClick={() => navigate(-1)}
+                className="text-muted-foreground hover:text-foreground transition-colors flex-shrink-0"
+              >
                 <ArrowLeft className="h-5 w-5" />
-              </Button>
-              <div className="flex-1">
-                <h1 className="text-2xl font-bold text-foreground">Professional Profile</h1>
-                <p className="text-sm text-muted-foreground">{userProfile?.email}</p>
-                <div className="flex items-center gap-3 mt-2">
-                  <Progress value={profileCompletion} className="w-48 h-2" />
-                  <span className="text-sm font-medium">
-                    {profileCompletion}% Complete
+              </button>
+              <div className="min-w-0">
+                <h1 className="text-lg font-bold text-foreground truncate">
+                  {userProfile?.full_name || "My Profile"}
+                </h1>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <Progress value={profileCompletion} className="w-28 h-1.5" />
+                  <span className={`text-xs font-medium ${completionColor}`}>
+                    {profileCompletion}%
                   </span>
                 </div>
               </div>
             </div>
             {isOwnProfile && (
-              <div className="flex gap-2">
+              <div className="flex gap-2 flex-shrink-0">
                 {isEditing ? (
                   <>
-                    <Button variant="outline" onClick={() => {
-                      setIsEditing(false);
-                      fetchProfile();
-                    }}>
+                    <Button variant="outline" size="sm" onClick={() => { setIsEditing(false); fetchProfile(); }}>
                       Cancel
                     </Button>
-                    <Button onClick={handleSave} disabled={saving}>
-                      {saving ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <Save className="mr-2 h-4 w-4" />
-                      )}
-                      Save Changes
+                    <Button size="sm" onClick={handleSave} disabled={saving}>
+                      {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                      Save
                     </Button>
                   </>
                 ) : (
-                  <Button onClick={() => setIsEditing(true)}>
-                    <Edit className="mr-2 h-4 w-4" />
+                  <Button size="sm" onClick={() => setIsEditing(true)}>
+                    <Edit className="h-4 w-4" />
                     Edit Profile
                   </Button>
                 )}
@@ -245,180 +210,185 @@ export default function ProfessionalProfile() {
       </header>
 
       {/* Main Content */}
-      <main className="container mx-auto px-4 py-8 max-w-4xl">
-        <div className="space-y-6">
-          {/* Personal Information */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <User className="h-5 w-5 text-primary" />
-                <CardTitle>Personal Information</CardTitle>
+      <main className="container mx-auto px-4 py-8 max-w-3xl">
+        <Card>
+          <CardContent className="p-6 md:p-8 space-y-8">
+
+            {/* Avatar + name row */}
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <User className="h-7 w-7 text-primary" />
               </div>
-              <CardDescription>Basic contact and identification details</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+              <div>
+                <p className="font-semibold text-foreground text-lg">
+                  {userProfile?.full_name || "—"}
+                </p>
+                <p className="text-sm text-muted-foreground">{userProfile?.email}</p>
+                {profile?.specialization && (
+                  <Badge variant="secondary" className="mt-1 text-xs">{profile.specialization}</Badge>
+                )}
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* Personal Info */}
+            <section className="space-y-4">
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-2">
+                <User className="h-4 w-4" /> Personal
+              </h2>
               {isEditing ? (
-                <>
-                  <div className="space-y-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
                     <Label htmlFor="full_name">Full Name *</Label>
                     <Input
                       id="full_name"
                       value={formData.full_name}
                       onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-                      placeholder="Enter your full name"
+                      placeholder="Your full name"
                     />
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <Label htmlFor="phone">Phone Number</Label>
                     <Input
                       id="phone"
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      placeholder="Enter your phone number"
+                      placeholder="+91 98765 43210"
                     />
                   </div>
-                </>
+                </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <Label className="text-muted-foreground">Full Name</Label>
-                    <p className="font-medium">{userProfile?.full_name || "Not provided"}</p>
+                    <p className="text-muted-foreground mb-0.5">Full Name</p>
+                    <p className="font-medium">{userProfile?.full_name || "—"}</p>
                   </div>
                   <div>
-                    <Label className="text-muted-foreground">Email</Label>
+                    <p className="text-muted-foreground mb-0.5">Phone</p>
+                    <p className="font-medium">{userProfile?.phone || "—"}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground mb-0.5">Email</p>
                     <p className="font-medium">{userProfile?.email}</p>
-                  </div>
-                  <div>
-                    <Label className="text-muted-foreground">Phone</Label>
-                    <p className="font-medium">{userProfile?.phone || "Not provided"}</p>
                   </div>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </section>
 
-          {/* Professional Details */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <Briefcase className="h-5 w-5 text-primary" />
-                <CardTitle>Professional Details</CardTitle>
-              </div>
-              <CardDescription>Your expertise and experience</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            <Separator />
+
+            {/* Professional Details */}
+            <section className="space-y-4">
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-2">
+                <Briefcase className="h-4 w-4" /> Professional
+              </h2>
               {isEditing ? (
-                <>
-                  <div className="space-y-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
                     <Label htmlFor="specialization">Specialization *</Label>
                     <Select
                       value={formData.specialization}
-                      onValueChange={(value) => setFormData({ ...formData, specialization: value })}
+                      onValueChange={(v) => setFormData({ ...formData, specialization: v })}
                     >
                       <SelectTrigger id="specialization">
-                        <SelectValue placeholder="Select your specialization" />
+                        <SelectValue placeholder="Select specialization" />
                       </SelectTrigger>
                       <SelectContent>
-                        {SPECIALIZATIONS.map((spec) => (
-                          <SelectItem key={spec} value={spec}>
-                            {spec}
-                          </SelectItem>
+                        {SPECIALIZATIONS.map((s) => (
+                          <SelectItem key={s} value={s}>{s}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <Label htmlFor="experience_years">Years of Experience</Label>
                     <Input
                       id="experience_years"
                       type="number"
+                      min="0"
                       value={formData.experience_years}
                       onChange={(e) => setFormData({ ...formData, experience_years: e.target.value })}
-                      placeholder="e.g., 5"
+                      placeholder="e.g. 5"
                     />
                   </div>
-                </>
+                  <div className="sm:col-span-2 space-y-1.5">
+                    <Label htmlFor="qualifications">Qualifications & Certifications</Label>
+                    <Textarea
+                      id="qualifications"
+                      value={formData.qualifications}
+                      onChange={(e) => setFormData({ ...formData, qualifications: e.target.value })}
+                      placeholder={"BSN - Bachelor of Science in Nursing\nRN License\nACLS Certified"}
+                      rows={4}
+                    />
+                  </div>
+                  <div className="sm:col-span-2 space-y-1.5">
+                    <Label htmlFor="bio">About You</Label>
+                    <Textarea
+                      id="bio"
+                      value={formData.bio}
+                      onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
+                      placeholder="A brief intro about your background, skills, and what you bring to a team..."
+                      rows={4}
+                    />
+                  </div>
+                </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label className="text-muted-foreground">Specialization</Label>
-                    <div className="mt-1">
-                      <Badge variant="secondary" className="text-base">
-                        {profile?.specialization || "Not specified"}
-                      </Badge>
+                <div className="space-y-5 text-sm">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-muted-foreground mb-0.5">Specialization</p>
+                      {profile?.specialization
+                        ? <Badge variant="secondary">{profile.specialization}</Badge>
+                        : <p className="font-medium text-muted-foreground">—</p>}
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground mb-0.5">Experience</p>
+                      <p className="font-medium">
+                        {profile?.experience_years ? `${profile.experience_years} years` : "—"}
+                      </p>
                     </div>
                   </div>
-                  <div>
-                    <Label className="text-muted-foreground">Experience</Label>
-                    <p className="font-medium">
-                      {profile?.experience_years 
-                        ? `${profile.experience_years} years` 
-                        : "Not specified"}
+                  {profile?.qualifications && (
+                    <div>
+                      <p className="text-muted-foreground mb-1">Qualifications</p>
+                      <p className="whitespace-pre-wrap font-medium">{profile.qualifications}</p>
+                    </div>
+                  )}
+                  {profile?.bio && (
+                    <div>
+                      <p className="text-muted-foreground mb-1">About</p>
+                      <p className="whitespace-pre-wrap leading-relaxed">{profile.bio}</p>
+                    </div>
+                  )}
+                  {!profile?.qualifications && !profile?.bio && !isEditing && (
+                    <p className="text-muted-foreground italic text-sm">
+                      Add qualifications and a bio to improve your visibility to hospitals.
                     </p>
+                  )}
+                </div>
+              )}
+            </section>
+
+            {/* Completion status — view mode only */}
+            {!isEditing && profileCompletion < 100 && (
+              <>
+                <Separator />
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <CheckCircle2 className="h-4 w-4 text-warning" />
+                    <span>Profile is <strong className={completionColor}>{profileCompletion}%</strong> complete — hospitals prefer complete profiles</span>
                   </div>
+                  {isOwnProfile && (
+                    <Button size="sm" variant="outline" onClick={() => setIsEditing(true)}>
+                      Complete now
+                    </Button>
+                  )}
                 </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Qualifications */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <Award className="h-5 w-5 text-primary" />
-                <CardTitle>Qualifications</CardTitle>
-              </div>
-              <CardDescription>Certifications, licenses, and education</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {isEditing ? (
-                <div className="space-y-2">
-                  <Label htmlFor="qualifications">List your qualifications</Label>
-                  <Textarea
-                    id="qualifications"
-                    value={formData.qualifications}
-                    onChange={(e) => setFormData({ ...formData, qualifications: e.target.value })}
-                    placeholder="e.g., BSN - Bachelor of Science in Nursing&#10;RN License - California Board of Nursing&#10;ACLS Certification"
-                    rows={5}
-                  />
-                </div>
-              ) : (
-                <div className="whitespace-pre-wrap text-muted-foreground">
-                  {profile?.qualifications || "No qualifications listed"}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Bio */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <FileText className="h-5 w-5 text-primary" />
-                <CardTitle>Professional Bio</CardTitle>
-              </div>
-              <CardDescription>Tell hospitals about yourself</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {isEditing ? (
-                <div className="space-y-2">
-                  <Label htmlFor="bio">Your professional bio</Label>
-                  <Textarea
-                    id="bio"
-                    value={formData.bio}
-                    onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-                    placeholder="Write a brief description of your professional background, skills, and what makes you a great healthcare professional..."
-                    rows={6}
-                  />
-                </div>
-              ) : (
-                <div className="whitespace-pre-wrap text-muted-foreground">
-                  {profile?.bio || "No bio provided"}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
       </main>
     </div>
   );
