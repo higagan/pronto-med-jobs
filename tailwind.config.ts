@@ -60,6 +60,10 @@ export default {
           DEFAULT: "hsl(var(--success))",
           foreground: "hsl(var(--success-foreground))",
         },
+        warning: {
+          DEFAULT: "hsl(var(--warning))",
+          foreground: "hsl(var(--warning-foreground))",
+        },
         glass: {
           DEFAULT: "hsl(var(--glass-bg))",
           border: "hsl(var(--glass-border))",

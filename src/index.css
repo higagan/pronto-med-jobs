@@ -38,6 +38,9 @@
     --success: 152 44% 49%;
     --success-foreground: 0 0% 100%;
 
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
     --border: 220 13% 90%;
     --input: 220 13% 90%;
     --ring: 224 76% 33%;
@@ -101,6 +104,9 @@
 
     --success: 152 44% 55%;
     --success-foreground: 0 0% 100%;
+
+    --warning: 38 92% 55%;
+    --warning-foreground: 0 0% 100%;
 
     --border: 222 30% 20%;
     --input: 222 30% 20%;

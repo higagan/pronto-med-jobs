@@ -2,9 +2,9 @@ import { useState, useEffect } from "react";
 import { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { LogOut, Plus, Briefcase, Users, Settings } from "lucide-react";
+import { LogOut, Plus, Briefcase, CheckCircle2, Clock, Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import PostJobDialog from "./PostJobDialog";
 import JobCard from "./JobCard";
@@ -119,106 +119,95 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
     );
   };
 
+  const openJobs = jobs.filter((j) => j.status === "open").length;
+  const filledJobs = jobs.filter((j) => j.status === "filled").length;
+
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
+
       {/* Header */}
       <header className="border-b bg-card shadow-sm">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">
+        <div className="container mx-auto px-4 py-4 flex justify-between items-center gap-4">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-foreground truncate">
               {hospitalProfile?.hospital_name || "Hospital Dashboard"}
             </h1>
-            <p className="text-sm text-muted-foreground">{user.email} • Staff Smarter. Not Harder.</p>
+            {hospitalProfile?.address && (
+              <p className="text-sm text-muted-foreground truncate">{hospitalProfile.address}</p>
+            )}
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setShowEditProfileDialog(true)}>
-              <Settings className="mr-2 h-4 w-4" />
-              Edit Profile
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <Button variant="ghost" size="icon" onClick={() => setShowEditProfileDialog(true)} title="Edit Profile">
+              <Settings className="h-4 w-4" />
             </Button>
-            <Button variant="outline" onClick={handleLogout}>
-              <LogOut className="mr-2 h-4 w-4" />
-              Logout
+            <Button variant="ghost" size="icon" onClick={handleLogout} title="Logout">
+              <LogOut className="h-4 w-4" />
             </Button>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-4 py-8 max-w-4xl">
+
+        {/* Profile Completion Banner */}
+        {!isProfileComplete() && (
+          <div className="mb-6 rounded-xl border border-warning/40 bg-warning/10 p-4 flex items-start gap-3">
+            <Settings className="h-5 w-5 text-warning flex-shrink-0 mt-0.5" />
+            <div className="flex-1 min-w-0">
+              <p className="font-medium text-foreground text-sm">Complete your profile to start posting shifts</p>
+              <p className="text-sm text-muted-foreground mt-0.5">Add your hospital name and verified address so professionals can find you.</p>
+            </div>
+            <Button size="sm" onClick={() => setShowEditProfileDialog(true)} className="flex-shrink-0">
+              Complete now
+            </Button>
+          </div>
+        )}
+
         {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-3 gap-4 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Jobs Posted</CardTitle>
+              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Total</CardTitle>
               <Briefcase className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{jobs.length}</div>
+              <div className="text-3xl font-bold">{jobs.length}</div>
+              <p className="text-xs text-muted-foreground mt-1">shifts posted</p>
             </CardContent>
           </Card>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Open Positions</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Open</CardTitle>
+              <Clock className="h-4 w-4 text-warning" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
-                {jobs.filter((j) => j.status === "open").length}
-              </div>
+              <div className="text-3xl font-bold text-warning">{openJobs}</div>
+              <p className="text-xs text-muted-foreground mt-1">seeking staff</p>
             </CardContent>
           </Card>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Filled Positions</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Filled</CardTitle>
+              <CheckCircle2 className="h-4 w-4 text-success" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
-                {jobs.filter((j) => j.status === "filled").length}
-              </div>
+              <div className="text-3xl font-bold text-success">{filledJobs}</div>
+              <p className="text-xs text-muted-foreground mt-1">shifts covered</p>
             </CardContent>
           </Card>
         </div>
 
-        {/* Profile Completion Warning */}
-        {!isProfileComplete() && (
-          <Card className="mb-6 border-warning bg-warning/10">
-            <CardContent className="pt-6">
-              <div className="flex items-start gap-4">
-                <Settings className="h-5 w-5 text-warning flex-shrink-0 mt-0.5" />
-                <div className="flex-1">
-                  <h3 className="font-semibold text-foreground mb-1">
-                    Complete Your Hospital Profile
-                  </h3>
-                  <p className="text-sm text-muted-foreground mb-3">
-                    Please complete your profile with hospital name and GPS-based address before posting jobs. 
-                    This information is required for the "Near Me" search functionality.
-                  </p>
-                  <Button
-                    size="sm"
-                    variant="default"
-                    onClick={() => setShowEditProfileDialog(true)}
-                  >
-                    <Settings className="mr-2 h-4 w-4" />
-                    Complete Profile Now
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
         {/* Actions */}
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-semibold">Your Job Postings</h2>
-            <Button
+        <div className="flex justify-between items-center mb-5">
+          <h2 className="text-lg font-semibold">Active Shifts</h2>
+          <Button
             onClick={() => {
               if (!isProfileComplete()) {
                 toast({
                   title: "Complete Your Profile",
-                  description:
-                    "Please complete your hospital profile before posting jobs.",
+                  description: "Please add your hospital address before posting shifts.",
                   variant: "destructive",
                 });
                 setShowEditProfileDialog(true);
@@ -228,23 +217,26 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
             }}
           >
             <Plus className="mr-2 h-4 w-4" />
-            Fill Your Shifts in Under 60 Minutes
+            Post a Shift
           </Button>
         </div>
 
         {/* Job Listings */}
         {loading ? (
           <div className="text-center py-12">
-            <p className="text-muted-foreground">Loading jobs...</p>
+            <p className="text-muted-foreground">Loading shifts...</p>
           </div>
         ) : jobs.length === 0 ? (
-          <Card>
-            <CardContent className="pt-6 text-center py-12">
-              <Briefcase className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-              <p className="text-muted-foreground mb-4">No job postings yet</p>
+          <Card className="border-dashed">
+            <CardContent className="pt-6 text-center py-16">
+              <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+                <Briefcase className="h-7 w-7 text-muted-foreground" />
+              </div>
+              <p className="font-medium text-foreground mb-1">No shifts posted yet</p>
+              <p className="text-sm text-muted-foreground mb-6">Post your first shift and get matched with verified professionals.</p>
               <Button onClick={() => setShowPostDialog(true)}>
                 <Plus className="mr-2 h-4 w-4" />
-                Fill Your First Shift in Under 60 Minutes
+                Post your first shift
               </Button>
             </CardContent>
           </Card>
