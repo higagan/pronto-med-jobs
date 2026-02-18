@@ -1,7 +1,6 @@
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { calculateDistance, formatDistance, extractLocality } from "@/lib/distance";
-import { Badge } from "@/components/ui/badge";
 import { Clock, MapPin, Zap } from "lucide-react";
 
 interface JobListItemProps {
@@ -62,9 +61,6 @@ export default function JobListItem({ job, isSelected, onClick, userLocation }: 
             <span className="text-sm text-muted-foreground truncate">
               {job.hospital_profiles?.hospital_name || "Hospital"}
             </span>
-            <Badge variant="verified" className="hidden xl:inline-flex">
-              Secure
-            </Badge>
           </div>
         </div>
 

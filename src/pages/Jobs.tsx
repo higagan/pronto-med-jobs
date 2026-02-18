@@ -273,90 +273,50 @@ export default function Jobs() {
 
       {/* ── Hero Header ── */}
       <div className="relative overflow-hidden border-b border-border bg-background">
-        {/* Subtle gradient backdrop */}
         <div
-          className="absolute inset-0 opacity-[0.04] pointer-events-none"
+          className="absolute inset-0 opacity-[0.03] pointer-events-none"
           style={{ background: "var(--gradient-hero)" }}
         />
-        <div className="relative container mx-auto px-6 md:px-8 py-8 md:py-10">
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-            <div>
-              {/* Live indicator */}
-              <div className="flex items-center gap-2 mb-3">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-secondary"></span>
-                </span>
-                <span className="text-xs font-semibold text-secondary uppercase tracking-widest">
-                  Live shifts
-                </span>
-              </div>
-
-              <h1 className="text-2xl md:text-3xl font-bold text-foreground leading-tight">
-                Healthcare Shifts Near You
-              </h1>
-              <p className="text-sm md:text-base text-muted-foreground mt-1.5 max-w-xl">
-                Flexible. High-paying. On your terms. Join thousands of doctors & nurses earning more with MediBricks.
-              </p>
+        <div className="relative max-w-3xl mx-auto px-6 py-8 text-center">
+          {/* Live indicator + shift count */}
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <div className="flex items-center gap-1.5">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-secondary"></span>
+              </span>
+              <span className="text-xs font-semibold text-secondary uppercase tracking-widest">Live</span>
             </div>
-
-            {/* Stats + location pill */}
-            <div className="flex items-center gap-3 flex-wrap">
-              {!loading && jobs.length > 0 && (
-                <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-muted/60 border border-border">
-                  <Zap className="h-4 w-4 text-accent-foreground" />
-                  <span className="text-sm font-semibold text-foreground">
-                    {jobs.length} open {jobs.length === 1 ? "shift" : "shifts"}
-                  </span>
-                </div>
-              )}
-
-              {/* Location pill */}
-              {locationState === "idle" || locationState === "detecting" ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={detectUserLocation}
-                  disabled={locationState === "detecting"}
-                  className="h-10 gap-2"
-                >
-                  {locationState === "detecting" ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <LocateFixed className="h-3.5 w-3.5" />
-                  )}
-                  {locationState === "detecting" ? "Detecting…" : "Use my location"}
-                </Button>
-              ) : locationState === "granted" ? (
-                <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-secondary/10 border border-secondary/30 text-secondary">
-                  <MapPin className="h-3.5 w-3.5" />
-                  <span className="text-xs font-semibold">Sorted by distance</span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-muted border border-border text-muted-foreground">
-                  <MapPin className="h-3.5 w-3.5" />
-                  <span className="text-xs">Location unavailable</span>
-                </div>
-              )}
-            </div>
+            {!loading && jobs.length > 0 && (
+              <span className="text-xs text-muted-foreground">
+                {jobs.length} open {jobs.length === 1 ? "shift" : "shifts"}
+              </span>
+            )}
           </div>
+
+          <h1 className="text-2xl md:text-3xl font-bold text-foreground leading-tight">
+            Find Healthcare Shifts
+          </h1>
+          <p className="text-sm text-muted-foreground mt-2 max-w-md mx-auto">
+            Flexible, high-paying shifts for doctors & nurses. Apply in seconds.
+          </p>
         </div>
       </div>
 
       <main className="w-full">
         {/* ── Search + Quick Chips (sticky) ── */}
-        <div className="sticky top-[64px] md:top-[72px] z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 border-b border-border shadow-sm">
-          <div className="px-4 md:px-6 py-3">
-            {/* Search row */}
-            <div className="flex items-center gap-2 max-w-5xl mx-auto lg:mx-0">
+        <div className="sticky top-[64px] md:top-[72px] z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 border-b border-border">
+          <div className="max-w-3xl mx-auto px-4 md:px-6 py-3">
+            {/* Search row — centered, prominent */}
+            <div className="flex items-center gap-2">
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                 <Input
                   type="text"
-                  placeholder="Specialty, facility name, or city…"
+                  placeholder="Specialty, hospital, or city…"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-9 pr-9 h-10 text-sm bg-background border-input rounded-lg"
+                  className="pl-10 pr-9 h-11 text-sm bg-muted/40 border-border rounded-xl focus-visible:bg-background"
                   aria-label="Search healthcare shifts"
                 />
                 {searchTerm && (
@@ -372,12 +332,12 @@ export default function Jobs() {
                 variant={getActiveFilterCount() > 0 ? "default" : "outline"}
                 size="sm"
                 onClick={() => setShowFilters(true)}
-                className="h-10 px-3 gap-1.5 flex-shrink-0"
+                className="h-11 px-4 gap-1.5 flex-shrink-0"
               >
                 <Filter className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline text-sm">Filters</span>
+                <span className="hidden sm:inline">Filters</span>
                 {getActiveFilterCount() > 0 && (
-                  <span className="h-5 w-5 flex items-center justify-center text-xs rounded-full bg-primary-foreground/20 font-bold">
+                  <span className="h-4 w-4 flex items-center justify-center text-[10px] rounded-full bg-primary-foreground/25 font-bold">
                     {getActiveFilterCount()}
                   </span>
                 )}
@@ -385,7 +345,7 @@ export default function Jobs() {
             </div>
 
             {/* Quick filter chips */}
-            <div className="flex items-center gap-2 mt-2.5 overflow-x-auto pb-0.5 max-w-5xl mx-auto lg:mx-0">
+            <div className="flex items-center gap-1.5 mt-2.5 overflow-x-auto pb-0.5 no-scrollbar">
               {(["Today", "This Week"] as const).map((label) => {
                 const val = label === "Today" ? "today" : "week";
                 const active = filters.dateRange === val;
@@ -445,10 +405,32 @@ export default function Jobs() {
                   </button>
                 );
               })}
+              {/* Location pill — subtle, end of chip row */}
+              {locationState === "idle" && (
+                <button
+                  onClick={detectUserLocation}
+                  className="flex-shrink-0 flex items-center gap-1 text-xs font-medium px-3 py-1.5 rounded-full border border-border text-muted-foreground hover:border-primary/40 hover:text-foreground transition-all whitespace-nowrap"
+                >
+                  <LocateFixed className="h-3 w-3" />
+                  Near me
+                </button>
+              )}
+              {locationState === "detecting" && (
+                <span className="flex-shrink-0 flex items-center gap-1 text-xs px-3 py-1.5 rounded-full border border-border text-muted-foreground whitespace-nowrap">
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  Detecting…
+                </span>
+              )}
+              {locationState === "granted" && (
+                <span className="flex-shrink-0 flex items-center gap-1 text-xs px-3 py-1.5 rounded-full border border-secondary/30 bg-secondary/10 text-secondary whitespace-nowrap">
+                  <MapPin className="h-3 w-3" />
+                  Near me
+                </span>
+              )}
               {getActiveFilterCount() > 0 && (
                 <button
                   onClick={handleResetFilters}
-                  className="flex-shrink-0 flex items-center gap-1 text-xs font-medium px-3 py-1.5 rounded-full border border-destructive/40 text-destructive hover:bg-destructive/5 transition-all whitespace-nowrap"
+                  className="flex-shrink-0 flex items-center gap-1 text-xs font-medium px-3 py-1.5 rounded-full border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-all whitespace-nowrap"
                 >
                   <X className="h-3 w-3" />
                   Clear all
@@ -480,37 +462,22 @@ export default function Jobs() {
             {/* Left — Job List */}
             <div className="w-full lg:w-[420px] xl:w-[460px] flex-shrink-0 border-r border-border bg-card overflow-hidden flex flex-col">
               {/* List header */}
-              <div className="px-4 py-3 border-b border-border flex-shrink-0 flex items-center justify-between bg-card">
-                <h2 className="text-sm font-semibold text-foreground">
-                  {filteredJobs.length} {filteredJobs.length === 1 ? "shift" : "shifts"} found
-                </h2>
-                {locationState === "granted" && (
-                  <span className="flex items-center gap-1 text-xs text-secondary font-medium">
-                    <MapPin className="h-3 w-3" />
-                    Nearest first
-                  </span>
-                )}
+              <div className="px-4 py-3 border-b border-border flex-shrink-0 bg-card">
+                <span className="text-sm text-muted-foreground">
+                  {filteredJobs.length} {filteredJobs.length === 1 ? "shift" : "shifts"}
+                </span>
               </div>
 
               {/* Scrollable list */}
               <div className="flex-1 overflow-y-auto">
-                {filteredJobs.map((job, idx) => (
-                  <div key={job.id}>
-                    {/* Section divider: first nearby vs. farther */}
-                    {locationState === "granted" && idx === 0 && (
-                      <div className="px-4 py-2 bg-secondary/5 border-b border-secondary/20">
-                        <span className="text-[11px] font-semibold text-secondary uppercase tracking-wider flex items-center gap-1">
-                          <MapPin className="h-3 w-3" /> Closest to you
-                        </span>
-                      </div>
-                    )}
-                    <JobListItem
-                      job={job}
-                      isSelected={selectedJob?.id === job.id}
-                      onClick={() => setSelectedJob(job)}
-                      userLocation={userLocation}
-                    />
-                  </div>
+                {filteredJobs.map((job) => (
+                  <JobListItem
+                    key={job.id}
+                    job={job}
+                    isSelected={selectedJob?.id === job.id}
+                    onClick={() => setSelectedJob(job)}
+                    userLocation={userLocation}
+                  />
                 ))}
               </div>
             </div>
