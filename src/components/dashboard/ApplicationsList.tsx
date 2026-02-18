@@ -126,6 +126,11 @@ export default function ApplicationsList({
         description: `The application has been ${newStatus}.`,
       });
 
+      // Send email notification (fire-and-forget)
+      supabase.functions.invoke("send-notification", {
+        body: { type: "application_status_changed", applicationId },
+      }).catch(console.error);
+
       fetchApplications();
       onUpdate();
     } catch (error: any) {
