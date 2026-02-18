@@ -6,7 +6,6 @@ import { useToast } from "@/hooks/use-toast";
 import {
   MapPin,
   Loader2,
-  ShieldCheck,
   Navigation,
 } from "lucide-react";
 import { format } from "date-fns";
@@ -203,15 +202,11 @@ export default function JobDetailsView({
                 {job.title}
               </h1>
 
-              {/* Facility + trust */}
+              {/* Facility */}
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <span className="text-lg font-semibold text-foreground">
                   {job.hospital_profiles?.hospital_name || "Hospital"}
                 </span>
-                <Badge variant="verified">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Secure platform
-                </Badge>
               </div>
 
               {/* Location */}

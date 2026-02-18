@@ -69,11 +69,10 @@ export default function Jobs() {
   }, []);
 
   useEffect(() => {
-    if (filteredJobs.length > 0 && !selectedJob) {
-      setSelectedJob(filteredJobs[0]);
-    } else if (filteredJobs.length === 0) {
+    if (filteredJobs.length === 0) {
       setSelectedJob(null);
-    } else if (selectedJob && !filteredJobs.find(j => j.id === selectedJob.id)) {
+    } else {
+      // Always select the first job (top of sorted list)
       setSelectedJob(filteredJobs[0]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
