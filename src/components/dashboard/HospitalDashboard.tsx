@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { LogOut, Plus, Briefcase, CheckCircle2, Clock, Settings } from "lucide-react";
+import { LogOut, Plus, Briefcase, CheckCircle2, Clock, Settings, ExternalLink } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import PostJobDialog from "./PostJobDialog";
 import JobCard from "./JobCard";
@@ -138,6 +138,25 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
             )}
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate("/jobs")}
+              className="hidden sm:flex items-center gap-1.5 text-xs"
+              title="See how your profile looks to professionals"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Public view
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate("/jobs")}
+              className="sm:hidden"
+              title="Public view"
+            >
+              <ExternalLink className="h-4 w-4" />
+            </Button>
             <Button variant="ghost" size="icon" onClick={() => setShowEditProfileDialog(true)} title="Edit Profile">
               <Settings className="h-4 w-4" />
             </Button>

@@ -190,7 +190,7 @@ export default function PostJobDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-lg max-h-[92vh] overflow-hidden flex flex-col"
+        className="max-w-xl max-h-[92vh] overflow-hidden flex flex-col"
         onPointerDownOutside={(e) => {
           const target = e.target as HTMLElement;
           if (target.closest(".pac-container")) e.preventDefault();
@@ -200,7 +200,7 @@ export default function PostJobDialog({
           if (target.closest(".pac-container")) e.preventDefault();
         }}
       >
-        <DialogHeader className="pb-1">
+        <DialogHeader className="pb-2">
           <DialogTitle className="text-xl">Post a shift</DialogTitle>
           <DialogDescription>
             Fill in the details below — professionals will apply based on this info.
@@ -208,30 +208,32 @@ export default function PostJobDialog({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
-          <div className="space-y-4 pb-2">
+          <div className="space-y-5 pb-2">
 
-            {/* Role */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="title">Job title *</Label>
-                <Input
-                  id="title"
-                  value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  placeholder="e.g. ER Nurse (RN)"
-                  required
-                />
-              </div>
+            {/* Job title — full width, prominent */}
+            <div className="space-y-2">
+              <Label htmlFor="title" className="text-sm font-medium">Job title *</Label>
+              <Input
+                id="title"
+                value={formData.title}
+                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                placeholder="e.g. Emergency Room Nurse (RN)"
+                required
+                className="h-11 text-base"
+              />
+            </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="department">Department *</Label>
+            {/* Department + Specialization */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="department" className="text-sm font-medium">Department *</Label>
                 <Select
                   value={formData.department}
                   onValueChange={(value) => setFormData({ ...formData, department: value })}
                   required
                 >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select" />
+                  <SelectTrigger className="h-11">
+                    <SelectValue placeholder="Select department" />
                   </SelectTrigger>
                   <SelectContent>
                     {DEPARTMENTS.map((dept) => (
@@ -242,12 +244,9 @@ export default function PostJobDialog({
                   </SelectContent>
                 </Select>
               </div>
-            </div>
 
-            {/* Specialization + Pay */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="required_specialization">Specialization *</Label>
+              <div className="space-y-2">
+                <Label htmlFor="required_specialization" className="text-sm font-medium">Specialization *</Label>
                 <Select
                   value={formData.required_specialization}
                   onValueChange={(value) =>
@@ -255,8 +254,8 @@ export default function PostJobDialog({
                   }
                   required
                 >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select" />
+                  <SelectTrigger className="h-11">
+                    <SelectValue placeholder="Select role" />
                   </SelectTrigger>
                   <SelectContent>
                     {SPECIALIZATIONS.map((spec) => (
@@ -267,44 +266,24 @@ export default function PostJobDialog({
                   </SelectContent>
                 </Select>
               </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="compensation">Pay rate (₹/hr) *</Label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">
-                    ₹
-                  </span>
-                  <Input
-                    id="compensation"
-                    type="number"
-                    step="0.01"
-                    value={formData.compensation}
-                    onChange={(e) =>
-                      setFormData({ ...formData, compensation: e.target.value })
-                    }
-                    placeholder="5000"
-                    required
-                    className="pl-7"
-                  />
-                </div>
-              </div>
             </div>
 
-            {/* Shift Date + Time */}
-            <div className="grid grid-cols-3 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="shift_date">Date *</Label>
+            {/* Date + Times */}
+            <div className="grid grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="shift_date" className="text-sm font-medium">Shift date *</Label>
                 <Input
                   id="shift_date"
                   type="date"
                   value={formData.shift_date}
                   onChange={(e) => setFormData({ ...formData, shift_date: e.target.value })}
                   required
+                  className="h-11"
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="shift_start_time">Start *</Label>
+              <div className="space-y-2">
+                <Label htmlFor="shift_start_time" className="text-sm font-medium">Start time *</Label>
                 <Input
                   id="shift_start_time"
                   type="time"
@@ -313,11 +292,12 @@ export default function PostJobDialog({
                     setFormData({ ...formData, shift_start_time: e.target.value })
                   }
                   required
+                  className="h-11"
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="shift_end_time">End *</Label>
+              <div className="space-y-2">
+                <Label htmlFor="shift_end_time" className="text-sm font-medium">End time *</Label>
                 <Input
                   id="shift_end_time"
                   type="time"
@@ -326,16 +306,40 @@ export default function PostJobDialog({
                     setFormData({ ...formData, shift_end_time: e.target.value })
                   }
                   required
+                  className="h-11"
                 />
               </div>
             </div>
 
+            {/* Pay rate — full width for emphasis */}
+            <div className="space-y-2">
+              <Label htmlFor="compensation" className="text-sm font-medium">Pay rate *</Label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted-foreground">
+                  ₹/hr
+                </span>
+                <Input
+                  id="compensation"
+                  type="number"
+                  step="0.01"
+                  value={formData.compensation}
+                  onChange={(e) =>
+                    setFormData({ ...formData, compensation: e.target.value })
+                  }
+                  placeholder="5000"
+                  required
+                  className="h-11 pl-12 text-base font-semibold"
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">Shifts with clear pay rates get significantly more applications.</p>
+            </div>
+
             {/* Location — auto from profile */}
             {location.address && (
-              <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2.5">
+              <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 px-4 py-3">
                 <MapPin className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs text-muted-foreground">Location (from your profile)</p>
+                  <p className="text-xs text-muted-foreground mb-0.5">Location (auto from your profile)</p>
                   <p className="text-sm font-medium text-foreground truncate">{location.address}</p>
                 </div>
                 <Badge variant="info" className="flex-shrink-0 hidden sm:inline-flex">
@@ -344,25 +348,26 @@ export default function PostJobDialog({
               </div>
             )}
 
-            {/* Description — compact, optional */}
-            <div className="space-y-1.5">
-              <Label htmlFor="description">
-                Notes{" "}
+            {/* Notes — optional, compact */}
+            <div className="space-y-2">
+              <Label htmlFor="description" className="text-sm font-medium">
+                Shift notes{" "}
                 <span className="text-muted-foreground font-normal">(optional)</span>
               </Label>
               <Textarea
                 id="description"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder="Certifications needed, dress code, unit details…"
+                placeholder="Certifications needed, dress code, unit details, reporting instructions…"
                 rows={3}
+                className="resize-none"
               />
             </div>
           </div>
         </form>
 
         {/* Footer */}
-        <div className="pt-3 border-t border-border flex justify-end gap-3">
+        <div className="pt-4 border-t border-border flex justify-end gap-3">
           <Button
             type="button"
             variant="outline"
@@ -370,11 +375,7 @@ export default function PostJobDialog({
           >
             Cancel
           </Button>
-          <Button
-            type="submit"
-            disabled={loading}
-            onClick={handleSubmit}
-          >
+          <Button type="submit" disabled={loading} onClick={handleSubmit}>
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Post shift
           </Button>
