@@ -127,6 +127,16 @@ export default function PostJobDialog({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    // Validate shift date is not in the past
+    if (formData.shift_date && new Date(formData.shift_date) < new Date(new Date().toDateString())) {
+      toast({
+        title: "Invalid shift date",
+        description: "Shift date cannot be in the past. Please select a future date.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (!location.latitude || !location.longitude) {
       toast({
         title: "Location required",
@@ -277,6 +287,7 @@ export default function PostJobDialog({
                   type="date"
                   value={formData.shift_date}
                   onChange={(e) => setFormData({ ...formData, shift_date: e.target.value })}
+                  min={new Date().toISOString().split("T")[0]}
                   required
                   className="h-11"
                 />
