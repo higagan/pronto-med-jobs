@@ -12,7 +12,7 @@ interface NotificationPayload {
   applicationId: string;
 }
 
-const APP_URL = "https://id-preview--0470c19c-90a8-4f47-b96f-12e2c0ce5fd7.lovable.app";
+const APP_URL = Deno.env.get("APP_URL") || "https://id-preview--0470c19c-90a8-4f47-b96f-12e2c0ce5fd7.lovable.app";
 
 // ── Brand colors (exact match from index.css) ─────────────────────────────────
 const brand = {

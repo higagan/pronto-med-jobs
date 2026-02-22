@@ -144,11 +144,15 @@ export default function JobDetailsView({
       setHasApplied(true);
       onUpdate();
     } catch (error: any) {
+      const isDuplicate = error.message?.includes("duplicate") || error.code === "23505";
       toast({
-        title: "Error",
-        description: error.message || "Failed to submit application",
+        title: isDuplicate ? "Already applied" : "Error",
+        description: isDuplicate
+          ? "You've already applied to this shift."
+          : error.message || "Failed to submit application",
         variant: "destructive",
       });
+      if (isDuplicate) setHasApplied(true);
     } finally {
       setLoading(false);
     }
