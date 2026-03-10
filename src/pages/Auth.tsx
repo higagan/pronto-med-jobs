@@ -208,6 +208,26 @@ export default function Auth() {
     e.preventDefault();
     setLoading(true);
 
+    if (signupPassword.length < 8) {
+      toast({
+        title: "Weak password",
+        description: "Password must be at least 8 characters long.",
+        variant: "destructive",
+      });
+      setLoading(false);
+      return;
+    }
+
+    if (!/[A-Z]/.test(signupPassword) || !/[0-9]/.test(signupPassword) || !/[^A-Za-z0-9]/.test(signupPassword)) {
+      toast({
+        title: "Weak password",
+        description: "Password must include an uppercase letter, a number, and a special character.",
+        variant: "destructive",
+      });
+      setLoading(false);
+      return;
+    }
+
     if (signupPassword !== confirmPassword) {
       toast({
         title: "Password mismatch",

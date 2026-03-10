@@ -36,7 +36,7 @@ export default function GoogleLocationAutocomplete({
   const inputRef = useRef<HTMLInputElement>(null);
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
 
-  const GOOGLE_MAPS_API_KEY = "AIzaSyA1k4_wO9eK1UA0c8nzy9hZtS8GJXZnGO4";
+  const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
 
   const { isLoaded, loadError } = useLoadScript({
     googleMapsApiKey: GOOGLE_MAPS_API_KEY,
