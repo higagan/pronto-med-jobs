@@ -100,7 +100,7 @@ export default function ApplicationsList({
 
       setApplications(applicationsWithProfiles);
     } catch (error) {
-      console.error("Error fetching applications:", error);
+      // Application fetch error occurred
       toast({
         title: "Error",
         description: "Failed to load applications",
