@@ -121,7 +121,7 @@ export function DoctorDiscoveryList() {
           table: 'hospital_profiles'
         },
         (payload) => {
-          console.log('New hospital added:', payload);
+          // New hospital realtime event received
           toast.info("New hospital just joined the network!");
           // Refresh postings if we have a location
           if (userLocation) {
