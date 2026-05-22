@@ -14,6 +14,10 @@ import Admin from "./pages/Admin";
 import NearbyJobs from "./pages/NearbyJobs";
 import FacilityProfile from "./pages/FacilityProfile";
 import ResetPassword from "./pages/ResetPassword";
+import Blog from "./pages/Blog";
+import BlogPost from "./pages/BlogPost";
+import BlogList from "./pages/admin/BlogList";
+import BlogEditor from "./pages/admin/BlogEditor";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
