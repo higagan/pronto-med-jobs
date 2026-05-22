@@ -59,6 +59,39 @@ export type Database = {
           },
         ]
       }
+      blog_posts: {
+        Row: {
+          author: string
+          content: string
+          created_at: string
+          id: string
+          slug: string
+          status: Database["public"]["Enums"]["blog_post_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          author?: string
+          content?: string
+          created_at?: string
+          id?: string
+          slug: string
+          status?: Database["public"]["Enums"]["blog_post_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author?: string
+          content?: string
+          created_at?: string
+          id?: string
+          slug?: string
+          status?: Database["public"]["Enums"]["blog_post_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       hospital_profiles: {
         Row: {
           address: string | null
@@ -324,6 +357,7 @@ export type Database = {
     Enums: {
       app_role: "hospital" | "professional" | "admin"
       application_status: "pending" | "accepted" | "rejected"
+      blog_post_status: "draft" | "published"
       job_status: "open" | "filled" | "closed"
     }
     CompositeTypes: {
@@ -454,6 +488,7 @@ export const Constants = {
     Enums: {
       app_role: ["hospital", "professional", "admin"],
       application_status: ["pending", "accepted", "rejected"],
+      blog_post_status: ["draft", "published"],
       job_status: ["open", "filled", "closed"],
     },
   },
