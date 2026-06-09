@@ -48,7 +48,7 @@ export default function Index() {
           <div className="max-w-4xl mx-auto text-center space-y-8">
             <Badge className="w-fit mx-auto shadow-md bg-gradient-to-r from-secondary to-secondary/80 text-white border-0" variant="secondary">
               <Sparkles className="h-3 w-3 mr-1.5" strokeWidth={2} />
-              The Future of Workforce Management
+              Healthcare Staffing, Simplified
             </Badge>
             
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold font-heading leading-[1.1] tracking-tight">
@@ -167,7 +167,7 @@ export default function Index() {
               <Badge variant="secondary" className="mx-auto w-fit">
                 For Hospitals & Clinics
               </Badge>
-              <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold font-heading text-primary">The Future of Workforce Management</h2>
+              <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold font-heading text-primary">For Hospitals & Clinics</h2>
               <p className="text-lg text-muted-foreground max-w-xl mx-auto">
                 Immediate, pre-vetted, on-demand medical staff to fill critical short-term needs, ensuring zero downtime and optimized payroll.
               </p>
