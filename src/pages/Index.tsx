@@ -1,291 +1,424 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { 
-  Building2, 
-  UserCircle, 
-  Briefcase, 
-  Clock, 
-  Shield, 
+import {
+  Building2,
+  UserCircle,
+  Briefcase,
+  Shield,
   ArrowRight,
   CheckCircle2,
-  TrendingUp,
-  Users,
-  Sparkles,
-  Zap
+  Stethoscope,
+  HeartPulse,
+  Leaf,
+  Microscope,
+  Activity,
+  FileCheck,
+  BadgeCheck,
+  Star,
+  Lock,
+  Layers,
+  Zap,
+  Search,
+  Send,
+  ClipboardCheck,
+  UserCheck,
+  Award,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
+import Navigation from "@/components/Navigation";
 import MediBricksLogo from "@/components/MediBricksLogo";
+import SEO from "@/components/SEO";
+
+const TRUST_BADGES = [
+  { icon: BadgeCheck, label: "Verified Credentials" },
+  { icon: FileCheck, label: "License Verification" },
+  { icon: Star, label: "Hospital & Professional Ratings" },
+  { icon: Lock, label: "Secure Platform" },
+  { icon: Layers, label: "Multi-Specialty Coverage" },
+  { icon: Zap, label: "Fast Shift Matching" },
+];
+
+const HOSPITAL_STEPS = [
+  { icon: Send, title: "Post Shift", desc: "Date, role, department, rate." },
+  { icon: Briefcase, title: "Receive Applications", desc: "Verified professionals apply." },
+  { icon: Search, title: "Review Profiles", desc: "Credentials, ratings, experience." },
+  { icon: UserCheck, title: "Select Professional", desc: "Confirm the right fit." },
+  { icon: ClipboardCheck, title: "Complete Assignment", desc: "Shift fulfilled, rated." },
+];
+
+const PROFESSIONAL_STEPS = [
+  { icon: Search, title: "Browse Opportunities", desc: "Filter shifts nearby." },
+  { icon: Send, title: "Apply", desc: "One-tap with your verified profile." },
+  { icon: UserCheck, title: "Get Selected", desc: "Hospital confirms you." },
+  { icon: ClipboardCheck, title: "Complete Shift", desc: "Show up. Get paid." },
+  { icon: Award, title: "Build Reputation", desc: "Collect verified ratings." },
+];
+
+const CATEGORIES = [
+  { icon: Stethoscope, label: "Doctors" },
+  { icon: HeartPulse, label: "Nurses" },
+  { icon: Leaf, label: "AYUSH Practitioners" },
+  { icon: Microscope, label: "Technicians" },
+  { icon: Activity, label: "Allied Health Professionals" },
+];
 
 export default function Index() {
   const navigate = useNavigate();
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Navigation */}
-      <nav className="sticky top-0 z-50 border-b bg-card/95 backdrop-blur-xl shadow-md border-primary/10">
-        <div className="container mx-auto px-6 py-5 flex items-center justify-between">
-          <div 
-            className="flex items-center gap-3 cursor-pointer" 
-            onClick={() => navigate("/")}
-          >
-            <MediBricksLogo variant="default" size="md" />
-          </div>
-          <div className="flex gap-3">
-            <Button variant="ghost" onClick={() => navigate("/jobs")} size="lg">
-              Browse Jobs
-            </Button>
-            <Button onClick={() => navigate("/auth")} size="lg" className="bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary shadow-md hover:shadow-lg">
-              Get Started
-            </Button>
-          </div>
-        </div>
-      </nav>
+      <SEO
+        title="MediBricks — Healthcare Staffing Marketplace for Hospitals & Medical Professionals"
+        description="MediBricks connects hospitals, clinics and diagnostic centres with verified doctors, nurses, AYUSH practitioners and technicians for temporary shifts and locum opportunities."
+        path="/"
+      />
+      <Navigation />
 
-      {/* Hero Section */}
+      {/* HERO */}
       <section className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-secondary/5 to-primary/10">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,hsl(217_91%_60%/.1),transparent_50%)] pointer-events-none"></div>
-        <div className="container mx-auto px-6 py-24 md:py-32 lg:py-40 relative z-10">
-          <div className="max-w-4xl mx-auto text-center space-y-8">
-            <Badge className="w-fit mx-auto shadow-md bg-gradient-to-r from-secondary to-secondary/80 text-white border-0" variant="secondary">
-              <Sparkles className="h-3 w-3 mr-1.5" strokeWidth={2} />
-              Healthcare Staffing, Simplified
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,hsl(217_91%_60%/.1),transparent_50%)] pointer-events-none" />
+        <div className="container mx-auto px-6 py-20 md:py-24 lg:py-28 relative z-10">
+          <div className="max-w-4xl mx-auto text-center space-y-7">
+            <Badge className="w-fit mx-auto shadow-md bg-gradient-to-r from-secondary to-secondary/80 text-white border-0">
+              Healthcare Staffing Marketplace
             </Badge>
-            
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold font-heading leading-[1.1] tracking-tight">
-              <span className="bg-gradient-to-r from-primary via-primary to-secondary bg-clip-text text-transparent">Instantly Connect with Vetted Medical </span>
-              <span className="bg-gradient-to-r from-secondary to-primary bg-clip-text text-transparent">Professionals for Any Shift</span>
+
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-semibold font-heading leading-[1.15] tracking-tight">
+              <span className="bg-gradient-to-r from-primary via-primary to-secondary bg-clip-text text-transparent">
+                Fill Healthcare Shifts Faster
+              </span>{" "}
+              <span className="bg-gradient-to-r from-secondary to-primary bg-clip-text text-transparent">
+                with Verified Medical Professionals
+              </span>
             </h1>
-            
-            <p className="text-lg md:text-xl text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-              Staff Smarter. Not Harder. Our platform provides immediate, pre-vetted, on-demand medical staff to fill critical short-term needs, ensuring zero downtime and optimized payroll.
+
+            <p className="text-base md:text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
+              MediBricks is the two-sided marketplace where hospitals post shifts, verified
+              healthcare professionals apply, and credential checks plus two-way ratings build
+              the trust both sides need.
             </p>
-            
-            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-              <Button 
-                size="lg" 
-                onClick={() => navigate("/auth")} 
+
+            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-2">
+              <Button
+                size="lg"
+                onClick={() => navigate("/auth")}
                 className="group shadow-lg hover:shadow-xl bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary"
               >
-                <Building2 className="mr-2 h-5 w-5" strokeWidth={2} />
-                Fill Your Shifts in Under 60 Minutes
-                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" strokeWidth={2} />
+                <Building2 className="mr-2 h-5 w-5" />
+                Post a Shift
+                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
               </Button>
-              <Button 
-                size="lg" 
-                variant="outline" 
+              <Button
+                size="lg"
+                variant="outline"
                 onClick={() => navigate("/jobs")}
                 className="group border-2 border-primary/20 hover:border-primary/40 hover:bg-primary/5"
               >
-                <UserCircle className="mr-2 h-5 w-5" strokeWidth={2} />
-                Find High-Paying, Flexible Shifts
-                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" strokeWidth={2} />
+                <UserCircle className="mr-2 h-5 w-5" />
+                Find Opportunities
+                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* TRUST BADGES */}
+        <div className="container mx-auto px-6 pb-16 relative z-10">
+          <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+            {TRUST_BADGES.map((b) => (
+              <div
+                key={b.label}
+                className="flex items-center gap-2 px-3 py-3 rounded-xl bg-card/80 border border-primary/10 shadow-sm"
+              >
+                <b.icon className="h-4 w-4 text-primary flex-shrink-0" />
+                <span className="text-xs md:text-sm font-medium text-foreground/80 leading-tight">
+                  {b.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* HOW IT WORKS */}
+      <section id="how-it-works" className="py-24">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-14 space-y-3">
+            <Badge variant="secondary" className="mx-auto w-fit">Simple Process</Badge>
+            <h2 className="text-3xl md:text-4xl font-semibold font-heading text-primary">
+              How MediBricks Works
+            </h2>
+            <p className="text-base text-muted-foreground max-w-2xl mx-auto">
+              Two clear workflows — one marketplace.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-6xl mx-auto">
+            {/* Hospitals workflow */}
+            <div className="rounded-2xl border border-primary/15 bg-card p-8 shadow-sm">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Building2 className="h-5 w-5 text-primary" />
+                </div>
+                <h3 className="text-xl font-bold font-heading text-primary">For Hospitals</h3>
+              </div>
+              <ol className="space-y-4">
+                {HOSPITAL_STEPS.map((s, i) => (
+                  <li key={s.title} className="flex gap-4">
+                    <div className="flex flex-col items-center">
+                      <div className="h-9 w-9 rounded-full bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center flex-shrink-0">
+                        {i + 1}
+                      </div>
+                      {i < HOSPITAL_STEPS.length - 1 && (
+                        <div className="w-px flex-1 bg-primary/15 my-1" />
+                      )}
+                    </div>
+                    <div className="pb-2">
+                      <div className="font-semibold text-foreground">{s.title}</div>
+                      <div className="text-sm text-muted-foreground">{s.desc}</div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <Button className="mt-6 w-full" onClick={() => navigate("/auth")}>
+                Post a Shift <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </div>
 
-            {/* Trust Indicators */}
-            <div className="flex flex-wrap gap-6 md:gap-8 justify-center pt-8">
-              <div className="flex items-center gap-2.5 text-sm md:text-base text-foreground">
-                <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" strokeWidth={2} />
-                <span>Credential Verification</span>
+            {/* Professionals workflow */}
+            <div className="rounded-2xl border border-secondary/20 bg-card p-8 shadow-sm">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="h-11 w-11 rounded-xl bg-secondary/10 flex items-center justify-center">
+                  <UserCircle className="h-5 w-5 text-secondary" />
+                </div>
+                <h3 className="text-xl font-bold font-heading text-secondary">For Professionals</h3>
               </div>
-              <div className="flex items-center gap-2.5 text-sm md:text-base text-foreground">
-                <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" strokeWidth={2} />
-                <span>24/7 Support</span>
+              <ol className="space-y-4">
+                {PROFESSIONAL_STEPS.map((s, i) => (
+                  <li key={s.title} className="flex gap-4">
+                    <div className="flex flex-col items-center">
+                      <div className="h-9 w-9 rounded-full bg-secondary text-white font-bold text-sm flex items-center justify-center flex-shrink-0">
+                        {i + 1}
+                      </div>
+                      {i < PROFESSIONAL_STEPS.length - 1 && (
+                        <div className="w-px flex-1 bg-secondary/20 my-1" />
+                      )}
+                    </div>
+                    <div className="pb-2">
+                      <div className="font-semibold text-foreground">{s.title}</div>
+                      <div className="text-sm text-muted-foreground">{s.desc}</div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <Button
+                variant="outline"
+                className="mt-6 w-full border-2 border-secondary/30 hover:bg-secondary/5"
+                onClick={() => navigate("/jobs")}
+              >
+                Find Opportunities <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+
+          <div className="text-center mt-8">
+            <Link to="/how-it-works" className="text-sm font-semibold text-primary hover:underline">
+              See the full workflow →
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* PROFESSIONAL CATEGORIES */}
+      <section className="py-20 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-12 space-y-3">
+            <Badge variant="secondary" className="mx-auto w-fit">Coverage</Badge>
+            <h2 className="text-3xl md:text-4xl font-semibold font-heading text-primary">
+              Multi-Specialty Healthcare Talent
+            </h2>
+            <p className="text-base text-muted-foreground max-w-xl mx-auto">
+              Every role hospitals need to keep care running.
+            </p>
+          </div>
+          <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-5 gap-4">
+            {CATEGORIES.map((c) => (
+              <div
+                key={c.label}
+                className="flex flex-col items-center text-center gap-3 p-6 rounded-2xl bg-card border border-primary/10 shadow-sm hover:shadow-md hover:border-primary/20 transition"
+              >
+                <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <c.icon className="h-6 w-6 text-primary" />
+                </div>
+                <div className="text-sm font-semibold text-foreground">{c.label}</div>
               </div>
-              <div className="flex items-center gap-2.5 text-sm md:text-base text-foreground">
-                <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" strokeWidth={2} />
-                <span>Seamless Onboarding</span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* FOR HOSPITALS */}
+      <section className="py-24">
+        <div className="container mx-auto px-6">
+          <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div className="space-y-5">
+              <Badge variant="secondary" className="w-fit">For Hospitals & Clinics</Badge>
+              <h2 className="text-3xl md:text-4xl font-semibold font-heading text-primary">
+                Staff your facility — without the hiring drag.
+              </h2>
+              <p className="text-base text-muted-foreground leading-relaxed">
+                Post a shift in minutes and reach pre-verified professionals across India.
+              </p>
+              <ul className="space-y-3">
+                {[
+                  "Fill staffing gaps quickly",
+                  "Access verified professionals",
+                  "Review candidate profiles before confirming",
+                  "Reduce hiring overhead",
+                  "Flexible, on-demand staffing",
+                ].map((b) => (
+                  <li key={b} className="flex items-start gap-3">
+                    <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
+                    <span className="text-sm md:text-base text-foreground">{b}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-wrap gap-3 pt-2">
+                <Button onClick={() => navigate("/auth")} className="group">
+                  Post a Shift
+                  <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                </Button>
+                <Button variant="outline" asChild>
+                  <Link to="/for-hospitals">Learn more</Link>
+                </Button>
+              </div>
+            </div>
+            <div className="rounded-3xl bg-gradient-to-br from-primary/10 to-secondary/10 border border-primary/15 p-10 shadow-sm">
+              <Building2 className="h-12 w-12 text-primary mb-4" />
+              <div className="text-2xl font-semibold font-heading text-primary mb-2">
+                Pre-vetted talent. On your terms.
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Every professional on MediBricks goes through credential and license checks before
+                their profile becomes visible to hospitals.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* FOR PROFESSIONALS */}
+      <section className="py-24 bg-gradient-to-br from-secondary/5 via-background to-primary/5">
+        <div className="container mx-auto px-6">
+          <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div className="order-2 lg:order-1 rounded-3xl bg-gradient-to-br from-secondary/10 to-primary/10 border border-secondary/15 p-10 shadow-sm">
+              <UserCircle className="h-12 w-12 text-secondary mb-4" />
+              <div className="text-2xl font-semibold font-heading text-secondary mb-2">
+                Your schedule. Your reputation.
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Pick shifts that fit your week, get rated by hospitals you work with, and grow a
+                profile that earns you better opportunities.
+              </p>
+            </div>
+            <div className="order-1 lg:order-2 space-y-5">
+              <Badge variant="secondary" className="w-fit">For Healthcare Professionals</Badge>
+              <h2 className="text-3xl md:text-4xl font-semibold font-heading text-primary">
+                Work where and when you want.
+              </h2>
+              <p className="text-base text-muted-foreground leading-relaxed">
+                Discover flexible locum and per-diem shifts at verified healthcare facilities.
+              </p>
+              <ul className="space-y-3">
+                {[
+                  "Flexible work opportunities",
+                  "Discover shifts nearby",
+                  "Build a verified professional reputation",
+                  "Manage your availability",
+                  "Receive ratings and reviews",
+                ].map((b) => (
+                  <li key={b} className="flex items-start gap-3">
+                    <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
+                    <span className="text-sm md:text-base text-foreground">{b}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-wrap gap-3 pt-2">
+                <Button onClick={() => navigate("/jobs")} className="group">
+                  Browse Jobs
+                  <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                </Button>
+                <Button variant="outline" asChild>
+                  <Link to="/for-professionals">Create Profile</Link>
+                </Button>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* How It Works */}
-      <section className="py-32">
+      {/* VERIFICATION & TRUST */}
+      <section className="py-24">
         <div className="container mx-auto px-6">
           <div className="max-w-5xl mx-auto">
-            <div className="text-center mb-20 space-y-4">
-              <Badge variant="secondary" className="mx-auto w-fit">
-                Simple Process
-              </Badge>
-              <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold font-heading text-primary">How It Works</h2>
-              <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-                Three simple steps to connect hospitals with pre-vetted healthcare professionals.
+            <div className="text-center mb-12 space-y-3">
+              <Badge variant="secondary" className="mx-auto w-fit">Verification & Trust</Badge>
+              <h2 className="text-3xl md:text-4xl font-semibold font-heading text-primary">
+                Built on verification, not promises.
+              </h2>
+              <p className="text-base text-muted-foreground max-w-2xl mx-auto">
+                Healthcare organizations need confidence in candidate quality. MediBricks builds
+                that confidence into every profile on the platform.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-8">
-              <div className="text-center space-y-4">
-                <div className="mx-auto h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
-                  <Briefcase className="h-8 w-8 text-primary" strokeWidth={1.5} />
-                </div>
-                <div className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-bold text-sm mb-2">
-                  1
-                </div>
-                <h3 className="text-xl font-bold font-heading text-primary">Post Open Shifts</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Healthcare facilities post open shifts with date, role, and department details in minutes.
-                </p>
-              </div>
-
-              <div className="text-center space-y-4">
-                <div className="mx-auto h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
-                  <Users className="h-8 w-8 text-primary" strokeWidth={1.5} />
-                </div>
-                <div className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-bold text-sm mb-2">
-                  2
-                </div>
-                <h3 className="text-xl font-bold font-heading text-primary">Professionals Apply</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Pre-vetted healthcare professionals browse available shifts and apply instantly.
-                </p>
-              </div>
-
-              <div className="text-center space-y-4">
-                <div className="mx-auto h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
-                  <CheckCircle2 className="h-8 w-8 text-primary" strokeWidth={1.5} />
-                </div>
-                <div className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-bold text-sm mb-2">
-                  3
-                </div>
-                <h3 className="text-xl font-bold font-heading text-primary">Review, Confirm & Pay</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Facilities review applications, confirm the shift, and <strong>handle payment directly.</strong>
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* For Hospitals Section */}
-      <section className="py-32 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
-        <div className="container mx-auto px-6">
-          <div className="max-w-4xl mx-auto">
-            <div className="text-center mb-16 space-y-4">
-              <Badge variant="secondary" className="mx-auto w-fit">
-                For Hospitals & Clinics
-              </Badge>
-              <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold font-heading text-primary">For Hospitals & Clinics</h2>
-              <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-                Immediate, pre-vetted, on-demand medical staff to fill critical short-term needs, ensuring zero downtime and optimized payroll.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {[
-                { icon: Briefcase, title: "Fill Your Shifts in Under 60 Minutes", desc: "Post job listings for short-term or locum positions and get immediate responses from qualified professionals." },
-                { icon: Users, title: "Access Pre-Vetted Professionals", desc: "Review detailed profiles of verified healthcare professionals with credential verification." },
-                { icon: Clock, title: "On-Demand Medical Workforce", desc: "Match with the right candidates instantly to ensure zero downtime." },
-                { icon: Shield, title: "Secure & Compliant", desc: "Build trusted relationships with professionals backed by secure, verified processes." },
-              ].map((item, index) => (
-                <div key={index} className="flex items-start gap-4 p-6 rounded-xl bg-card border border-border/50">
-                  <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <item.icon className="h-6 w-6 text-primary" strokeWidth={1.5} />
+                { icon: BadgeCheck, title: "Credential Verification", desc: "Degrees, qualifications and IDs are checked before profiles go live." },
+                { icon: FileCheck, title: "License Validation", desc: "NMC, state council and specialty licenses are validated for currency." },
+                { icon: Search, title: "Profile Review", desc: "Every professional profile is reviewed for completeness and accuracy." },
+                { icon: Star, title: "Ratings & Reviews", desc: "Two-way ratings after every shift — hospitals rate professionals and vice versa." },
+                { icon: Shield, title: "Platform Moderation", desc: "Reports are reviewed and bad actors removed from the marketplace." },
+                { icon: Lock, title: "Secure & Compliant", desc: "Encrypted data, role-based access, and India-first compliance." },
+              ].map((c) => (
+                <div key={c.title} className="rounded-2xl bg-card border border-primary/10 p-6 shadow-sm">
+                  <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center mb-4">
+                    <c.icon className="h-5 w-5 text-primary" />
                   </div>
-                  <div>
-                    <h3 className="text-lg font-bold font-heading text-primary mb-2">{item.title}</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
-                  </div>
+                  <div className="font-semibold text-primary mb-1">{c.title}</div>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{c.desc}</p>
                 </div>
               ))}
             </div>
 
-            <div className="text-center">
-              <Button 
-                size="lg" 
-                onClick={() => navigate("/auth")}
-                className="shadow-md group"
-              >
-                <Building2 className="mr-2 h-5 w-5" strokeWidth={2} />
-                Staff Smarter. Not Harder.
-                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" strokeWidth={2} />
-              </Button>
+            <div className="text-center mt-8">
+              <Link to="/verification-process" className="text-sm font-semibold text-primary hover:underline">
+                See how verification works →
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* For Professionals Section */}
-      <section className="py-32">
+      {/* FINAL CTA */}
+      <section className="py-24 bg-gradient-to-br from-primary/10 via-secondary/5 to-primary/10">
         <div className="container mx-auto px-6">
-          <div className="max-w-4xl mx-auto">
-            <div className="text-center mb-16 space-y-4">
-              <Badge variant="secondary" className="mx-auto w-fit">
-                For Healthcare Professionals
-              </Badge>
-              <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold font-heading text-primary">The Control You Deserve</h2>
-              <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-                Find flexible, high-paying shifts that fit your life. Take back control of your schedule and career, without the commitment of a full-time contract.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
-              {[
-                { icon: Briefcase, title: "Access the Largest Network of Flexible Medical Jobs", desc: "Browse high-paying locum and temporary positions that match your availability and expertise." },
-                { icon: Zap, title: "Your Schedule. Your Terms.", desc: "Competitive rates for flexible work with secure, timely payments. Work when you want." },
-                { icon: TrendingUp, title: "Build Your Professional Reputation", desc: "Showcase your credentials, experience, and collect verified reviews from healthcare facilities." },
-                { icon: Shield, title: "Work with Trusted Facilities", desc: "All facilities are verified and positions are backed by secure, compliant contracts." },
-              ].map((item, index) => (
-                <div key={index} className="flex items-start gap-4 p-6 rounded-xl bg-card border border-border/50">
-                  <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <item.icon className="h-6 w-6 text-primary" strokeWidth={1.5} />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold font-heading text-primary mb-2">{item.title}</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="text-center">
-              <Button 
-                size="lg" 
-                onClick={() => navigate("/auth")}
-                className="shadow-md group"
-              >
-                <UserCircle className="mr-2 h-5 w-5" strokeWidth={2} />
-                Find Your Next Shift. Instantly.
-                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" strokeWidth={2} />
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="py-32 bg-gradient-to-br from-primary/10 via-secondary/5 to-primary/10">
-        <div className="container mx-auto px-6">
-          <div className="max-w-3xl mx-auto text-center space-y-8">
-            <Badge variant="secondary" className="mx-auto w-fit">
-              Join Today
-            </Badge>
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold font-heading text-primary">
-              Join the Future of Healthcare Workforce Management
+          <div className="max-w-3xl mx-auto text-center space-y-6">
+            <h2 className="text-3xl md:text-4xl font-semibold font-heading text-primary">
+              Join the MediBricks marketplace
             </h2>
-            <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-              Whether you're a healthcare facility looking for immediate, pre-vetted staff or a professional seeking flexible, high-paying shifts, get started today.
+            <p className="text-base text-muted-foreground">
+              Whether you're staffing a facility or looking for your next shift — get started today.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-              <Button 
-                size="lg" 
-                onClick={() => navigate("/auth")}
-                className="group"
-              >
+            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-2">
+              <Button size="lg" onClick={() => navigate("/auth")} className="group">
                 <Building2 className="mr-2 h-5 w-5" />
-                Start as a Hospital
+                Post a Shift
                 <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
               </Button>
-              <Button 
-                size="lg" 
-                variant="outline"
-                onClick={() => navigate("/auth")}
-                className="group"
-              >
+              <Button size="lg" variant="outline" onClick={() => navigate("/jobs")} className="group">
                 <UserCircle className="mr-2 h-5 w-5" />
-                Start as a Professional
+                Find Opportunities
                 <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
               </Button>
             </div>
@@ -293,42 +426,41 @@ export default function Index() {
         </div>
       </section>
 
-      {/* Footer */}
+      {/* FOOTER */}
       <footer className="border-t bg-muted/30">
         <div className="container mx-auto px-4 py-12">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
             <div className="space-y-4">
               <MediBricksLogo variant="default" size="md" ecgColor="text" />
               <p className="text-sm text-muted-foreground">
-                Trust, Efficiency, and Care. Connecting healthcare facilities with pre-vetted medical professionals for immediate staffing needs.
+                The healthcare staffing marketplace connecting hospitals with verified medical
+                professionals across India.
               </p>
             </div>
-            
             <div>
               <h4 className="font-semibold font-heading text-primary mb-4">For Professionals</h4>
               <ul className="space-y-2 text-sm text-foreground">
-                <li><a href="/jobs" className="hover:text-primary transition-colors">Browse Jobs</a></li>
-                <li><a href="/auth" className="hover:text-primary transition-colors">Create Profile</a></li>
+                <li><Link to="/for-professionals" className="hover:text-primary">Why MediBricks</Link></li>
+                <li><Link to="/jobs" className="hover:text-primary">Browse Jobs</Link></li>
+                <li><Link to="/auth" className="hover:text-primary">Create Profile</Link></li>
               </ul>
             </div>
-            
             <div>
               <h4 className="font-semibold font-heading text-primary mb-4">For Facilities</h4>
               <ul className="space-y-2 text-sm text-foreground">
-                <li><a href="/auth" className="hover:text-primary transition-colors">Fill Your Shifts in Under 60 Minutes</a></li>
-                <li><a href="/auth" className="hover:text-primary transition-colors">Access Pre-Vetted Professionals</a></li>
+                <li><Link to="/for-hospitals" className="hover:text-primary">Why MediBricks</Link></li>
+                <li><Link to="/auth" className="hover:text-primary">Post a Shift</Link></li>
+                <li><Link to="/verification-process" className="hover:text-primary">Verification</Link></li>
               </ul>
             </div>
-            
             <div>
               <h4 className="font-semibold font-heading text-primary mb-4">Company</h4>
               <ul className="space-y-2 text-sm text-foreground">
-                <li><a href="#" className="hover:text-primary transition-colors">About Us</a></li>
-                <li><a href="#" className="hover:text-primary transition-colors">Contact</a></li>
+                <li><Link to="/how-it-works" className="hover:text-primary">How It Works</Link></li>
+                <li><Link to="/blog" className="hover:text-primary">Blog</Link></li>
               </ul>
             </div>
           </div>
-          
           <div className="border-t pt-8 text-center text-sm text-muted-foreground">
             <p>&copy; 2025 MediBricks. All rights reserved. Connecting Healthcare Talent.</p>
           </div>

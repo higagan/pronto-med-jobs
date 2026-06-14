@@ -19,6 +19,10 @@ import BlogPost from "./pages/BlogPost";
 import BlogList from "./pages/admin/BlogList";
 import BlogEditor from "./pages/admin/BlogEditor";
 import NotFound from "./pages/NotFound";
+import ForHospitals from "./pages/ForHospitals";
+import ForProfessionals from "./pages/ForProfessionals";
+import HowItWorks from "./pages/HowItWorks";
+import VerificationProcess from "./pages/VerificationProcess";
 
 const queryClient = new QueryClient();
 
@@ -45,6 +49,10 @@ const App = () => (
           <Route path="/blog/:slug" element={<BlogPost />} />
           <Route path="/admin/blog" element={<BlogList />} />
           <Route path="/admin/blog/edit/:id" element={<BlogEditor />} />
+          <Route path="/for-hospitals" element={<ForHospitals />} />
+          <Route path="/for-professionals" element={<ForProfessionals />} />
+          <Route path="/how-it-works" element={<HowItWorks />} />
+          <Route path="/verification-process" element={<VerificationProcess />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
