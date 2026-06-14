@@ -1,9 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { track } from "@vercel/analytics";
 import { Button } from "@/components/ui/button";
-import { Briefcase, Search, Filter, LocateFixed, MapPin, Loader2, Zap, X } from "lucide-react";
+import { Briefcase, Search, Filter, LocateFixed, MapPin, Loader2, Zap, X, ArrowLeft } from "lucide-react";
 import Navigation from "@/components/Navigation";
-import { useNavigate } from "react-router-dom";
+import SEO from "@/components/SEO";
+import { useNavigate, useParams } from "react-router-dom";
+import { isLandingSlug } from "@/lib/job-constants";
 import JobListItem from "@/components/dashboard/JobListItem";
 import JobDetailsView from "@/components/dashboard/JobDetailsView";
 import JobFiltersComponent, { JobFilters } from "@/components/dashboard/JobFilters";
@@ -17,32 +20,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { PublicJobPost, PUBLIC_JOB_SELECT } from "@/lib/job-types";
+import { buildJobDetailSEO, buildJobsListSEO } from "@/lib/job-seo";
+import { setSentryUser, captureSupabaseError } from "@/lib/sentry";
 
-
-interface JobPost {
-  id: string;
-  title: string;
-  department: string;
-  description: string;
-  shift_date: string;
-  shift_start_time: string;
-  shift_end_time: string;
-  required_specialization: string;
-  compensation: number;
-  status: string;
-  hospital_profiles: {
-    hospital_name: string;
-    city: string;
-    address: string;
-    latitude: number | null;
-    longitude: number | null;
-  };
-}
+type JobPost = PublicJobPost;
 
 type LocationState = "idle" | "detecting" | "granted" | "denied";
 
 export default function Jobs() {
   const navigate = useNavigate();
+  const { slug } = useParams<{ slug?: string }>();
   const [jobs, setJobs] = useState<JobPost[]>([]);
   const [filteredJobs, setFilteredJobs] = useState<JobPost[]>([]);
   const [loading, setLoading] = useState(true);
@@ -68,15 +56,30 @@ export default function Jobs() {
     detectUserLocation();
   }, []);
 
+  // Auto-select first job only when no slug is in the URL
   useEffect(() => {
+    if (slug) return;
     if (filteredJobs.length === 0) {
       setSelectedJob(null);
     } else {
-      // Always select the first job (top of sorted list)
       setSelectedJob(filteredJobs[0]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filteredJobs]);
+
+  // When a slug is in the URL, select the matching job once jobs are loaded.
+  // Landing slugs (doctors, nurses, bangalore…) redirect to JobsLanding.
+  useEffect(() => {
+    if (!slug) return;
+    if (isLandingSlug(slug)) {
+      navigate(`/jobs/landing/${slug}`, { replace: true });
+      return;
+    }
+    if (jobs.length === 0) return;
+    const match = jobs.find((j) => j.slug === slug);
+    if (match) setSelectedJob(match);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug, jobs]);
 
   const checkAuthAndFetchProfile = async () => {
     try {
@@ -87,7 +90,10 @@ export default function Jobs() {
           .select("id")
           .eq("user_id", session.user.id)
           .maybeSingle();
-        if (profData) setProfessionalId(profData.id);
+        if (profData) {
+          setProfessionalId(profData.id);
+          setSentryUser({ id: session.user.id, role: "professional", profileId: profData.id });
+        }
       }
     } catch (error) {
       console.error("Error fetching professional profile:", error);
@@ -111,6 +117,15 @@ export default function Jobs() {
       { timeout: 8000 }
     );
   }, []);
+
+  // Debounced search analytics — fires 1 s after the user stops typing
+  useEffect(() => {
+    if (!searchTerm) return;
+    const timer = setTimeout(() => {
+      track("search_performed", { term: searchTerm, resultCount: filteredJobs.length });
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [searchTerm, filteredJobs.length]);
 
   // Sort + filter jobs whenever deps change
   useEffect(() => {
@@ -225,7 +240,10 @@ export default function Jobs() {
     return count;
   };
 
-  const handleFiltersChange = (newFilters: JobFilters) => setFilters(newFilters);
+  const handleFiltersChange = (newFilters: JobFilters) => {
+    setFilters(newFilters);
+    track("filter_applied", { resultCount: filteredJobs.length });
+  };
 
   const handleResetFilters = () => {
     setFilters({
@@ -243,31 +261,42 @@ export default function Jobs() {
     try {
       const { data, error } = await supabase
         .from("job_posts")
-        .select(`
-          *,
-          hospital_profiles (
-            hospital_name,
-            city,
-            address,
-            latitude,
-            longitude
-          )
-        `)
+        .select(PUBLIC_JOB_SELECT)
         .eq("status", "open")
         .order("created_at", { ascending: false });
 
       if (error) throw error;
       setJobs(data || []);
       setFilteredJobs(data || []);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error fetching jobs:", error);
+      captureSupabaseError(
+        { message: error?.message || "Unknown error", code: error?.code },
+        { fn: "fetchJobs" }
+      );
     } finally {
       setLoading(false);
     }
   };
 
+  // Derive SEO from selected job when on /jobs/:slug, otherwise generic listing SEO
+  const pageSEO = selectedJob && slug
+    ? buildJobDetailSEO(selectedJob as PublicJobPost)
+    : buildJobsListSEO(jobs.length);
+
+  // On mobile: when a slug is present and a job is matched, hide the list and
+  // show a full-screen detail view instead of the 60vh stacked panel.
+  const showMobileDetail = !!slug && !!selectedJob;
+
   return (
     <div className="min-h-screen bg-background">
+      <SEO
+        title={pageSEO.title}
+        description={pageSEO.description}
+        path={pageSEO.path}
+        ogImage={pageSEO.ogImage}
+        jsonLd={pageSEO.jsonLd}
+      />
       <Navigation />
 
       {/* ── Hero Header ── */}
@@ -458,8 +487,13 @@ export default function Jobs() {
           />
         ) : (
           <div className="flex flex-col lg:flex-row" style={{ height: "calc(100vh - 210px)" }}>
-            {/* Left — Job List */}
-            <div className="w-full lg:w-[420px] xl:w-[460px] flex-shrink-0 border-r border-border bg-card overflow-hidden flex flex-col">
+            {/* Left — Job List
+                On mobile: hidden when a job detail is shown full-screen (showMobileDetail).
+                On desktop (lg+): always visible. */}
+            <div className={cn(
+              "w-full lg:w-[420px] xl:w-[460px] flex-shrink-0 border-r border-border bg-card overflow-hidden flex flex-col",
+              showMobileDetail && "max-lg:hidden"
+            )}>
               {/* List header */}
               <div className="px-4 py-3 border-b border-border flex-shrink-0 bg-card">
                 <span className="text-sm text-muted-foreground">
@@ -474,14 +508,17 @@ export default function Jobs() {
                     key={job.id}
                     job={job}
                     isSelected={selectedJob?.id === job.id}
-                    onClick={() => setSelectedJob(job)}
+                    onClick={() => {
+                      setSelectedJob(job);
+                      if (job.slug) navigate(`/jobs/${job.slug}`);
+                    }}
                     userLocation={userLocation}
                   />
                 ))}
               </div>
             </div>
 
-            {/* Right — Job Details (desktop) */}
+            {/* Right — Job Details (desktop only) */}
             <div className="flex-1 bg-background overflow-y-auto hidden lg:block">
               {selectedJob ? (
                 <JobDetailsView
@@ -501,16 +538,32 @@ export default function Jobs() {
               )}
             </div>
 
-            {/* Mobile details */}
-            {selectedJob && (
-              <div className="lg:hidden border-t border-border bg-background overflow-y-auto max-h-[60vh]">
-                <JobDetailsView
-                  job={selectedJob}
-                  professionalId={professionalId}
-                  onUpdate={fetchJobs}
-                  showLoginPrompt={!professionalId}
-                  userLocation={userLocation}
-                />
+            {/* Mobile — full-screen detail view (replaces the old 60vh stacked panel) */}
+            {showMobileDetail && (
+              <div className="lg:hidden flex-1 flex flex-col bg-background overflow-hidden">
+                {/* Sticky back button */}
+                <div className="flex-shrink-0 sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border px-4 py-2">
+                  <button
+                    onClick={() => {
+                      track("back_to_list_clicked", { jobSlug: selectedJob?.slug || selectedJob?.id || "" });
+                      navigate("/jobs");
+                    }}
+                    className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors py-1"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    All shifts
+                  </button>
+                </div>
+                {/* Scrollable detail content */}
+                <div className="flex-1 overflow-y-auto">
+                  <JobDetailsView
+                    job={selectedJob}
+                    professionalId={professionalId}
+                    onUpdate={fetchJobs}
+                    showLoginPrompt={!professionalId}
+                    userLocation={userLocation}
+                  />
+                </div>
               </div>
             )}
           </div>

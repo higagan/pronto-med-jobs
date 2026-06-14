@@ -166,6 +166,7 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  try {
   const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
   const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
   const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -307,4 +308,11 @@ Deno.serve(async (req) => {
   return new Response(JSON.stringify({ success: true, results }), {
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
+  } catch (err) {
+    console.error("[send-notification] unhandled error:", err);
+    return new Response(JSON.stringify({ error: "Internal server error" }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
 });

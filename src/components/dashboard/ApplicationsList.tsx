@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { track } from "@vercel/analytics";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -120,6 +121,11 @@ export default function ApplicationsList({
         .eq("id", applicationId);
 
       if (error) throw error;
+
+      track(newStatus === "accepted" ? "professional_accepted" : "professional_rejected", {
+        jobTitle,
+        applicationId,
+      });
 
       toast({
         title: newStatus === "accepted" ? "Application Accepted" : "Application Rejected",

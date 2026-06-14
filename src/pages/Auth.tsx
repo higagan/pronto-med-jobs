@@ -1,6 +1,21 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { track } from "@vercel/analytics";
 import { supabase } from "@/integrations/supabase/client";
+import { setSentryUser, clearSentryUser, captureSupabaseError } from "@/lib/sentry";
+
+/**
+ * Validates a redirect path from sessionStorage before navigating.
+ * Only allows same-origin internal paths to prevent open redirect attacks.
+ */
+function safeRedirect(path: string | null): string {
+  if (!path) return "/dashboard";
+  // Must start with exactly one "/" — rejects "//" (protocol-relative) and external URLs
+  if (!path.startsWith("/") || path.startsWith("//")) return "/dashboard";
+  // Allowlist: only permitted internal path prefixes
+  if (/^\/(jobs|dashboard|profile)/.test(path)) return path;
+  return "/dashboard";
+}
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +30,8 @@ export default function Auth() {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [existingUserId, setExistingUserId] = useState<string | null>(null);
+  // Tracks which auth method initiated this session for analytics
+  const authMethodRef = useRef<string>("unknown");
 
   // Login state
   const [loginEmail, setLoginEmail] = useState("");
@@ -72,6 +89,12 @@ export default function Auth() {
         }
 
         if (session?.user) {
+          // Restore the auth method that was stored before the OAuth page redirect
+          const storedMethod = sessionStorage.getItem("mb_auth_method");
+          if (storedMethod) {
+            authMethodRef.current = storedMethod;
+            sessionStorage.removeItem("mb_auth_method");
+          }
           // Clean up the URL hash
           window.history.replaceState({}, document.title, window.location.pathname);
           // Redirect based on profile completion
@@ -97,6 +120,9 @@ export default function Auth() {
   }, [navigate]);
 
   const checkProfileAndRedirect = async (userId: string) => {
+    // Retrieve any pending redirect saved before auth was triggered
+    const pendingRedirect = sessionStorage.getItem("mb_auth_redirect");
+
     try {
       const { data: profile } = await supabase
         .from("profiles")
@@ -110,12 +136,30 @@ export default function Auth() {
         .eq("user_id", userId)
         .maybeSingle();
 
+      track("auth_completed", {
+        method: authMethodRef.current,
+        profileExists: !!(profile?.full_name && role),
+        hasRedirect: !!pendingRedirect,
+      });
+
+      setSentryUser({
+        id: userId,
+        role: (role?.role as "professional" | "hospital" | "admin") ?? null,
+      });
+
       if (!profile || !profile.full_name || !role) {
+        // Keep pendingRedirect in sessionStorage — MinimalProfileDetails will consume it
         navigate("/complete-profile", { replace: true });
       } else {
-        navigate("/dashboard", { replace: true });
+        // Profile is complete: clear storage and go to the original job (or dashboard)
+        sessionStorage.removeItem("mb_auth_redirect");
+        navigate(safeRedirect(pendingRedirect), { replace: true });
       }
-    } catch (error) {
+    } catch (error: any) {
+      captureSupabaseError(
+        { message: error?.message || "Unknown error", code: error?.code },
+        { fn: "checkProfileAndRedirect", userId }
+      );
       navigate("/complete-profile", { replace: true });
     }
   };
@@ -134,6 +178,7 @@ export default function Auth() {
     setLoading(true);
     try {
       await supabase.auth.signOut();
+      clearSentryUser();
       setExistingUserId(null);
       toast({
         title: "Signed out",
@@ -177,6 +222,8 @@ export default function Auth() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    authMethodRef.current = "email_login";
+    track("auth_started", { method: "email_login" });
 
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -207,6 +254,8 @@ export default function Auth() {
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    authMethodRef.current = "email_signup";
+    track("auth_started", { method: "email_signup" });
 
     if (signupPassword.length < 8) {
       toast({
@@ -250,6 +299,11 @@ export default function Auth() {
       if (authError) throw authError;
 
       if (authData.user) {
+        track("auth_completed", {
+          method: "email_signup",
+          profileExists: false,
+          hasRedirect: !!sessionStorage.getItem("mb_auth_redirect"),
+        });
         toast({
           title: "Account created!",
           description: "Please check your email to verify your account. You're one step closer to connecting with healthcare opportunities.",
@@ -269,6 +323,10 @@ export default function Auth() {
 
   const handleGoogleLogin = async () => {
     setLoading(true);
+    authMethodRef.current = "google";
+    track("auth_started", { method: "google" });
+    // Persist method across the full-page OAuth redirect (authMethodRef resets on remount)
+    sessionStorage.setItem("mb_auth_method", "google");
     try {
       // Use the current origin (medibrick.com) for redirect
       const redirectUrl = `${window.location.origin}/auth`;
@@ -300,6 +358,8 @@ export default function Auth() {
   const handleSendOTP = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    authMethodRef.current = "otp";
+    track("auth_started", { method: "otp" });
 
     try {
       const normalized = normalizePhoneNumber(phoneNumber);
@@ -337,6 +397,8 @@ export default function Auth() {
 
   const handleVerifyOTP = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Guard against double-submit from auto-submit onChange + button click
+    if (loading) return;
     setLoading(true);
 
     try {
@@ -546,7 +608,18 @@ export default function Auth() {
             <form onSubmit={handleVerifyOTP} className="space-y-5">
               <Label htmlFor="otp" className="text-base font-semibold">Enter verification code</Label>
               <div className="flex justify-center">
-                <InputOTP maxLength={6} value={otp} onChange={(value) => setOtp(value)}>
+                <InputOTP
+                maxLength={6}
+                value={otp}
+                onChange={(value) => {
+                  setOtp(value);
+                  // Auto-submit when all 6 digits are entered
+                  if (value.length === 6) {
+                    const fakeEvent = { preventDefault: () => {} } as React.FormEvent;
+                    handleVerifyOTP(fakeEvent);
+                  }
+                }}
+              >
                   <InputOTPGroup>
                     <InputOTPSlot index={0} />
                     <InputOTPSlot index={1} />

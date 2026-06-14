@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Building2, MapPin, Loader2, CheckCircle2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { track } from "@vercel/analytics";
 
 interface HospitalSignupFormProps {
   onSuccess?: () => void;
@@ -51,6 +52,11 @@ export function HospitalSignupForm({ onSuccess }: HospitalSignupFormProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    track("hospital_signup_started", {
+      hasName: !!hospitalName.trim(),
+      hasAddress: !!address.trim(),
+    });
+
     if (!hospitalName.trim() || !address.trim()) {
       toast.error("Please fill in all fields");
       return;
@@ -80,6 +86,10 @@ export function HospitalSignupForm({ onSuccess }: HospitalSignupFormProps) {
       });
 
       if (error) throw error;
+
+      track("hospital_signup_completed", {
+        hasCoordinates: !!coordinates,
+      });
 
       toast.success("Hospital registered successfully!");
       setHospitalName("");

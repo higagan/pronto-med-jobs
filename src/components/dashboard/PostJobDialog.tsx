@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { track } from "@vercel/analytics";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -173,6 +174,16 @@ export default function PostJobDialog({
       });
 
       if (error) throw error;
+
+      track("job_created", {
+        department: formData.department,
+        specialization: formData.required_specialization,
+        compensation: formData.compensation,
+        shiftDate: formData.shift_date,
+      });
+      track("job_published", {
+        department: formData.department,
+      });
 
       setFormData({
         title: "",
