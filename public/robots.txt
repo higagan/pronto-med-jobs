@@ -12,3 +12,6 @@ Allow: /
 
 User-agent: *
 Allow: /
+
+Sitemap: https://medibrick.com/sitemap.xml
+Host: medibrick.com
