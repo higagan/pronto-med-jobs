@@ -12,7 +12,7 @@ export async function fetchOpenJobs(): Promise<PublicJobPost[]> {
     .order("created_at", { ascending: false });
 
   if (error) throw error;
-  return (data || []) as PublicJobPost[];
+  return (data || []) as unknown as PublicJobPost[];
 }
 
 export async function fetchJobBySlug(slug: string): Promise<PublicJobPost | null> {
@@ -25,7 +25,7 @@ export async function fetchJobBySlug(slug: string): Promise<PublicJobPost | null
     .maybeSingle();
 
   if (error) throw error;
-  return (data as PublicJobPost | null) ?? null;
+  return (data as unknown as PublicJobPost | null) ?? null;
 }
 
 export async function fetchJobsForLanding(slug: LandingSlug): Promise<PublicJobPost[]> {

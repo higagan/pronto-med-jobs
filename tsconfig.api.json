@@ -6,7 +6,9 @@
     "esModuleInterop": true,
     "strict": false,
     "skipLibCheck": true,
+    "jsx": "react-jsx",
     "outDir": ".vercel/output/functions"
   },
-  "include": ["api/**/*", "src/lib/**/*"]
+  "include": ["api/**/*", "src/lib/**/*"],
+  "exclude": ["src/lib/sentry.ts"]
 }
