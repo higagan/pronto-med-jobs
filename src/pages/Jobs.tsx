@@ -54,6 +54,12 @@ export default function Jobs() {
   // directly from a WhatsApp/external link). Determines the back button label.
   const navigatedFromList = useRef(false);
 
+  // Preserve the list's scroll position when drilling into a job detail.
+  // Because the list column becomes display:none (max-lg:hidden) while in detail
+  // mode, we save the scrollTop on the way in and restore it on the way out.
+  const listScrollRef = useRef<HTMLDivElement>(null);
+  const savedScrollPos = useRef(0);
+
   useEffect(() => {
     fetchJobs();
     checkAuthAndFetchProfile();
@@ -133,6 +139,22 @@ export default function Jobs() {
     }, 1000);
     return () => clearTimeout(timer);
   }, [searchTerm, filteredJobs.length]);
+
+  // Save list scroll when entering job detail; restore when returning.
+  // requestAnimationFrame defers until after the list column is visible again.
+  useEffect(() => {
+    if (showMobileDetail) {
+      if (listScrollRef.current) {
+        savedScrollPos.current = listScrollRef.current.scrollTop;
+      }
+    } else {
+      requestAnimationFrame(() => {
+        if (listScrollRef.current) {
+          listScrollRef.current.scrollTop = savedScrollPos.current;
+        }
+      });
+    }
+  }, [showMobileDetail]);
 
   // Sort + filter jobs whenever deps change
   useEffect(() => {
@@ -295,6 +317,11 @@ export default function Jobs() {
   // show a full-screen detail view instead of the 60vh stacked panel.
   const showMobileDetail = !!slug && !!selectedJob;
 
+  // Hide the discovery chrome (hero, search bar, filter chips, job count) on
+  // mobile as soon as a slug is in the URL — even before the job finishes
+  // loading — so WhatsApp arrivals never see the browsing UI.
+  const isDetailRoute = !!slug;
+
   return (
     <div className="min-h-screen bg-background">
       <SEO
@@ -307,7 +334,10 @@ export default function Jobs() {
       <Navigation />
 
       {/* ── Hero Header ── */}
-      <div className="relative overflow-hidden border-b border-border bg-background">
+      <div className={cn(
+        "relative overflow-hidden border-b border-border bg-background",
+        isDetailRoute && "max-lg:hidden"
+      )}>
         <div
           className="absolute inset-0 opacity-[0.03] pointer-events-none"
           style={{ background: "var(--gradient-hero)" }}
@@ -340,7 +370,10 @@ export default function Jobs() {
 
       <main className="w-full">
         {/* ── Search + Quick Chips (sticky) ── */}
-        <div className="sticky top-[64px] md:top-[72px] z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 border-b border-border">
+        <div className={cn(
+          "sticky top-[64px] md:top-[72px] z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 border-b border-border",
+          isDetailRoute && "max-lg:hidden"
+        )}>
           <div className="max-w-3xl mx-auto px-4 md:px-6 py-3">
             {/* Search row — centered, prominent */}
             <div className="flex items-center gap-2">
@@ -493,7 +526,15 @@ export default function Jobs() {
             onNavigate={() => navigate("/auth")}
           />
         ) : (
-          <div className="flex flex-col lg:flex-row" style={{ height: "calc(100vh - 210px)" }}>
+          <div className={cn(
+            "flex flex-col lg:flex-row",
+            // Mobile detail mode: hero + search are hidden so only the nav
+            // (64px) sits above — use full remaining viewport height.
+            // Browse mode / desktop: hero + search + nav ≈ 210px of chrome.
+            isDetailRoute
+              ? "max-lg:h-[calc(100vh-64px)] lg:h-[calc(100vh-210px)]"
+              : "h-[calc(100vh-210px)]"
+          )}>
             {/* Left — Job List
                 On mobile: hidden when a job detail is shown full-screen (showMobileDetail).
                 On desktop (lg+): always visible. */}
@@ -509,7 +550,7 @@ export default function Jobs() {
               </div>
 
               {/* Scrollable list */}
-              <div className="flex-1 overflow-y-auto">
+              <div className="flex-1 overflow-y-auto" ref={listScrollRef}>
                 {filteredJobs.map((job) => (
                   <JobListItem
                     key={job.id}
