@@ -25,6 +25,7 @@ import {
   PUBLIC_HOSPITAL_SELECT,
   PublicHospitalProfile,
   formatHospitalType,
+  isUuid,
 } from "@/lib/hospital-types";
 import {
   ArrowLeft,
@@ -102,49 +103,63 @@ async function computeStats(
   reviews: HospitalReview[],
   openJobCount: number
 ): Promise<HospitalPublicStats> {
-  const [closedRes, appsRes] = await Promise.all([
-    supabase
-      .from("job_posts")
-      .select("id", { count: "exact", head: true })
-      .eq("hospital_id", hospitalId)
-      .eq("status", "closed"),
-    supabase
-      .from("applications")
-      .select("professional_id, status, job_posts!inner(hospital_id)")
-      .eq("job_posts.hospital_id", hospitalId),
-  ]);
-
-  const apps = (appsRes.data || []) as Array<{ professional_id: string; status: string }>;
-  const uniqueProfessionals = new Set(apps.map((a) => a.professional_id));
-  const acceptedApps = apps.filter((a) => a.status === "accepted");
-  const acceptedProfessionals = new Set(acceptedApps.map((a) => a.professional_id));
-
-  const professionalAppCounts = new Map<string, number>();
-  for (const app of acceptedApps) {
-    professionalAppCounts.set(
-      app.professional_id,
-      (professionalAppCounts.get(app.professional_id) || 0) + 1
-    );
-  }
-  const repeatCount = [...professionalAppCounts.values()].filter((c) => c > 1).length;
-
-  const reviewCount = reviews.length;
-  const averageRating =
-    reviewCount > 0 ? reviews.reduce((s, r) => s + r.rating, 0) / reviewCount : null;
-
-  return {
+  const defaults: HospitalPublicStats = {
     openJobs: openJobCount,
-    completedShifts: closedRes.count ?? 0,
-    reviewCount,
-    averageRating,
-    activeProfessionals: acceptedProfessionals.size,
-    professionalsWorkedWith: uniqueProfessionals.size,
-    repeatProfessionalRate:
-      acceptedProfessionals.size > 0
-        ? Math.round((repeatCount / acceptedProfessionals.size) * 100)
+    completedShifts: 0,
+    reviewCount: reviews.length,
+    averageRating:
+      reviews.length > 0
+        ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length
         : null,
+    activeProfessionals: 0,
+    professionalsWorkedWith: 0,
+    repeatProfessionalRate: null,
     averageFillTimeHours: null,
   };
+
+  try {
+    const [closedRes, appsRes] = await Promise.all([
+      supabase
+        .from("job_posts")
+        .select("id", { count: "exact", head: true })
+        .eq("hospital_id", hospitalId)
+        .eq("status", "closed"),
+      supabase
+        .from("applications")
+        .select("professional_id, status, job_posts!inner(hospital_id)")
+        .eq("job_posts.hospital_id", hospitalId),
+    ]);
+
+    const apps = (appsRes.error ? [] : appsRes.data || []) as Array<{
+      professional_id: string;
+      status: string;
+    }>;
+    const uniqueProfessionals = new Set(apps.map((a) => a.professional_id));
+    const acceptedApps = apps.filter((a) => a.status === "accepted");
+    const acceptedProfessionals = new Set(acceptedApps.map((a) => a.professional_id));
+
+    const professionalAppCounts = new Map<string, number>();
+    for (const app of acceptedApps) {
+      professionalAppCounts.set(
+        app.professional_id,
+        (professionalAppCounts.get(app.professional_id) || 0) + 1
+      );
+    }
+    const repeatCount = [...professionalAppCounts.values()].filter((c) => c > 1).length;
+
+    return {
+      ...defaults,
+      completedShifts: closedRes.count ?? 0,
+      activeProfessionals: acceptedProfessionals.size,
+      professionalsWorkedWith: uniqueProfessionals.size,
+      repeatProfessionalRate:
+        acceptedProfessionals.size > 0
+          ? Math.round((repeatCount / acceptedProfessionals.size) * 100)
+          : null,
+    };
+  } catch {
+    return defaults;
+  }
 }
 
 export default function HospitalProfile() {
@@ -155,6 +170,7 @@ export default function HospitalProfile() {
   const [reviews, setReviews] = useState<HospitalReview[]>([]);
   const [stats, setStats] = useState<HospitalPublicStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -163,15 +179,24 @@ export default function HospitalProfile() {
 
   async function loadHospital(hospitalSlug: string) {
     setLoading(true);
+    setNotFound(false);
     try {
-      const { data: profile, error } = await supabase
-        .from("hospital_profiles")
-        .select(PUBLIC_HOSPITAL_SELECT)
-        .or(`slug.eq.${hospitalSlug},id.eq.${hospitalSlug}`)
-        .maybeSingle();
+      let query = supabase.from("hospital_profiles").select(PUBLIC_HOSPITAL_SELECT);
+      if (isUuid(hospitalSlug)) {
+        query = query.or(`slug.eq.${hospitalSlug},id.eq.${hospitalSlug}`);
+      } else {
+        query = query.eq("slug", hospitalSlug);
+      }
 
-      if (error || !profile) {
-        navigate("/jobs");
+      const { data: profile, error } = await query.maybeSingle();
+
+      if (error) {
+        console.error("Hospital profile query error:", error);
+        setNotFound(true);
+        return;
+      }
+      if (!profile) {
+        setNotFound(true);
         return;
       }
 
@@ -194,7 +219,7 @@ export default function HospitalProfile() {
       ]);
 
       const openJobs = (jobsRes.data || []) as unknown as HospitalPublicJob[];
-      const hospitalReviews = (reviewsRes.data || []) as unknown as HospitalReview[];
+      const hospitalReviews = (reviewsRes.error ? [] : reviewsRes.data || []) as unknown as HospitalReview[];
       setJobs(openJobs);
       setReviews(hospitalReviews);
       setStats(await computeStats(hp.id, hospitalReviews, openJobs.length));
@@ -206,7 +231,7 @@ export default function HospitalProfile() {
       });
     } catch (err) {
       console.error("Error loading hospital:", err);
-      navigate("/jobs");
+      setNotFound(true);
     } finally {
       setLoading(false);
     }
@@ -228,7 +253,21 @@ export default function HospitalProfile() {
     );
   }
 
-  if (!hospital || !stats) return null;
+  if (notFound || !hospital || !stats) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="max-w-md mx-auto px-4 py-24 text-center">
+          <Building2 className="h-12 w-12 text-muted-foreground/40 mx-auto mb-4" />
+          <h1 className="text-lg font-semibold text-foreground mb-2">Hospital not found</h1>
+          <p className="text-sm text-muted-foreground mb-6">
+            This profile may have been removed or the link is incorrect.
+          </p>
+          <Button onClick={() => navigate("/jobs")}>Browse shifts</Button>
+        </div>
+      </div>
+    );
+  }
 
   const pageSlug = hospital.slug || hospital.id;
   const seo = buildHospitalSEO(hospital, stats, reviews);

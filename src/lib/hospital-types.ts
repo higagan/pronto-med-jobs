@@ -121,3 +121,8 @@ export function hospitalPublicUrl(slug: string): string {
 export function formatHospitalType(type: HospitalType): string {
   return HOSPITAL_TYPE_LABELS[type] ?? "Hospital";
 }
+
+/** True when value looks like a UUID (for id fallback lookups). */
+export function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
