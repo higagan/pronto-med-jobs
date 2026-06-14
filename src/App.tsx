@@ -23,6 +23,7 @@ import ForHospitals from "./pages/ForHospitals";
 import ForProfessionals from "./pages/ForProfessionals";
 import HowItWorks from "./pages/HowItWorks";
 import VerificationProcess from "./pages/VerificationProcess";
+import JobsLanding from "./pages/JobsLanding";
 
 const queryClient = new QueryClient();
 
@@ -39,6 +40,8 @@ const App = () => (
           <Route path="/select-role" element={<SelectRole />} />
           <Route path="/complete-profile" element={<MinimalProfileDetails />} />
           <Route path="/jobs" element={<Jobs />} />
+          <Route path="/jobs/landing/:segment" element={<JobsLanding />} />
+          <Route path="/jobs/:slug" element={<Jobs />} />
           <Route path="/profile" element={<ProfessionalProfile />} />
           <Route path="/profile/:id" element={<ProfessionalProfile />} />
           <Route path="/admin" element={<Admin />} />

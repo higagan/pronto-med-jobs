@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { track } from "@vercel/analytics";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -8,6 +9,7 @@ import {
   Loader2,
   Navigation,
 } from "lucide-react";
+import ShareJobButton from "@/components/ShareJobButton";
 import { format } from "date-fns";
 import { calculateDistance, formatDistance, extractLocality } from "@/lib/distance";
 import { cn } from "@/lib/utils";
@@ -42,7 +44,22 @@ export default function JobDetailsView({
 }: JobDetailsViewProps) {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const referralSource = searchParams.get("via");
   const [loading, setLoading] = useState(false);
+
+  // Analytics: fire job_viewed once per job change
+  useEffect(() => {
+    if (!job?.id) return;
+    track("job_viewed", {
+      jobSlug: job.slug || job.id,
+      jobTitle: job.title,
+      hospital: job.hospital_profiles?.hospital_name || "",
+      city: job.hospital_profiles?.city || "",
+      via: referralSource || "direct",
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [job?.id]);
   const [showApplyDialog, setShowApplyDialog] = useState(false);
   const [coverLetter, setCoverLetter] = useState("");
   const [hasApplied, setHasApplied] = useState(false);
@@ -95,11 +112,24 @@ export default function JobDetailsView({
   }, [professionalId, job.id]);
 
   const handleApplyClick = () => {
+    track("apply_clicked", {
+      jobSlug: job.slug || job.id,
+      jobTitle: job.title,
+      loggedIn: !showLoginPrompt,
+      profileComplete: profileCompletion >= 70,
+      via: referralSource || "direct",
+    });
+
     if (showLoginPrompt) {
       toast({
         title: "Sign in required",
-        description: "Please sign in to apply for this position",
+        description: "Please sign in to apply for this position.",
       });
+      // Preserve full job URL (including ?via= param) so auth flow returns here
+      sessionStorage.setItem(
+        "mb_auth_redirect",
+        window.location.pathname + window.location.search
+      );
       navigate("/auth");
     } else if (profileCompletion < 70) {
       toast({
@@ -118,6 +148,10 @@ export default function JobDetailsView({
         duration: 5000,
       });
     } else {
+      track("application_dialog_opened", {
+        jobSlug: job.slug || job.id,
+        profileCompletion,
+      });
       setShowApplyDialog(true);
     }
   };
@@ -131,9 +165,16 @@ export default function JobDetailsView({
         job_id: job.id,
         professional_id: professionalId,
         cover_letter: coverLetter,
+        ...(referralSource ? { referral_source: referralSource } : {}),
       });
 
       if (error) throw error;
+
+      // Fire only after a confirmed successful insert
+      track("application_submitted", {
+        jobSlug: job.slug || job.id,
+        via: referralSource || "direct",
+      });
 
       toast({
         title: "Application submitted!",
@@ -228,9 +269,10 @@ export default function JobDetailsView({
               </div>
             </div>
 
-            {/* Apply Button - Top Right */}
-            {job.status === "open" && (
-              <div className="flex-shrink-0 hidden lg:block">
+            {/* Actions - Top Right */}
+            <div className="flex-shrink-0 hidden lg:flex items-center gap-2">
+              <ShareJobButton job={job} />
+              {job.status === "open" && (
                 <Button
                   onClick={handleApplyClick}
                   disabled={loading || hasApplied}
@@ -247,8 +289,8 @@ export default function JobDetailsView({
                     "Apply now"
                   )}
                 </Button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
           {/* Compensation - Clean Display */}
@@ -386,22 +428,25 @@ export default function JobDetailsView({
                     {format(new Date(job.shift_date), "EEE, MMM d")} • {job.shift_start_time.slice(0, 5)} – {job.shift_end_time.slice(0, 5)}
                   </div>
                 </div>
-                <Button
-                  onClick={handleApplyClick}
-                  disabled={loading || hasApplied}
-                  className={cn("h-12 px-6 font-semibold", showLoginPrompt ? "" : "")}
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Applying...
-                    </>
-                  ) : hasApplied ? (
-                    "Applied"
-                  ) : (
-                    "Apply"
-                  )}
-                </Button>
+                <div className="flex items-center gap-2">
+                  <ShareJobButton job={job} />
+                  <Button
+                    onClick={handleApplyClick}
+                    disabled={loading || hasApplied}
+                    className={cn("h-12 px-6 font-semibold", showLoginPrompt ? "" : "")}
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Applying...
+                      </>
+                    ) : hasApplied ? (
+                      "Applied"
+                    ) : (
+                      "Apply"
+                    )}
+                  </Button>
+                </div>
               </div>
             )}
           </div>
@@ -451,7 +496,10 @@ export default function JobDetailsView({
             <div className="flex justify-end gap-3">
               <Button
                 variant="outline"
-                onClick={() => setShowApplyDialog(false)}
+                onClick={() => {
+                  track("application_dialog_cancelled", { jobSlug: job.slug || job.id });
+                  setShowApplyDialog(false);
+                }}
               >
                 Cancel
               </Button>

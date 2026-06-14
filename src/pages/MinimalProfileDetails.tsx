@@ -1,6 +1,14 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { track } from "@vercel/analytics";
 import { supabase } from "@/integrations/supabase/client";
+
+function safeRedirect(path: string | null): string {
+  if (!path) return "/dashboard";
+  if (!path.startsWith("/") || path.startsWith("//")) return "/dashboard";
+  if (/^\/(jobs|dashboard|profile)/.test(path)) return path;
+  return "/dashboard";
+}
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -99,12 +107,21 @@ export default function MinimalProfileDetails() {
         if (professionalError) throw professionalError;
       }
 
+      track("profile_completed", {
+        role: selectedRole,
+        hasLicense: !!licenseId,
+        hasExperience: !!experienceYears,
+      });
+
       toast({
         title: "Profile completed!",
         description: "Your profile has been set up successfully.",
       });
 
-      navigate("/dashboard");
+      // Return to the original job page if the user came via a job link
+      const pendingRedirect = sessionStorage.getItem("mb_auth_redirect");
+      sessionStorage.removeItem("mb_auth_redirect");
+      navigate(safeRedirect(pendingRedirect));
     } catch (error: any) {
       toast({
         title: "Error",
