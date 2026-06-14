@@ -429,7 +429,7 @@ export default function JobDetailsView({
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <ShareJobButton job={job} />
+                  <ShareJobButton job={job} buttonSize="default" />
                   <Button
                     onClick={handleApplyClick}
                     disabled={loading || hasApplied}

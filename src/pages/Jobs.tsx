@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { track } from "@vercel/analytics";
 import { Button } from "@/components/ui/button";
@@ -50,18 +50,25 @@ export default function Jobs() {
     maxDistance: "",
   });
 
+  // Tracks whether the user navigated to a job from within the list (vs arrived
+  // directly from a WhatsApp/external link). Determines the back button label.
+  const navigatedFromList = useRef(false);
+
   useEffect(() => {
     fetchJobs();
     checkAuthAndFetchProfile();
     detectUserLocation();
   }, []);
 
-  // Auto-select first job only when no slug is in the URL
+  // Auto-select first job only when no slug is in the URL.
+  // On mobile (<lg) the list is full-screen so we never auto-select — doing so
+  // would flash the wrong card yellow when the user taps Back.
   useEffect(() => {
     if (slug) return;
     if (filteredJobs.length === 0) {
       setSelectedJob(null);
-    } else {
+    } else if (window.innerWidth >= 1024) {
+      // Desktop only: fill the right split panel
       setSelectedJob(filteredJobs[0]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -509,6 +516,7 @@ export default function Jobs() {
                     job={job}
                     isSelected={selectedJob?.id === job.id}
                     onClick={() => {
+                      navigatedFromList.current = true;
                       setSelectedJob(job);
                       if (job.slug) navigate(`/jobs/${job.slug}`);
                     }}
@@ -551,7 +559,7 @@ export default function Jobs() {
                     className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors py-1"
                   >
                     <ArrowLeft className="h-4 w-4" />
-                    All shifts
+                    {navigatedFromList.current ? "All shifts" : "Find shifts"}
                   </button>
                 </div>
                 {/* Scrollable detail content */}
