@@ -39,7 +39,7 @@ export default function JobListItem({ job, isSelected, onClick, userLocation }: 
     <div
       onClick={onClick}
       className={cn(
-        "px-5 py-5 border-b border-border cursor-pointer transition-all duration-200",
+        "px-4 py-3.5 border-b border-border cursor-pointer transition-all duration-200",
         isSelected
           // Desktop: yellow accent fill signals the loaded right panel
           // Mobile: subtle tint only — no yellow, list is full-screen and there is no panel
