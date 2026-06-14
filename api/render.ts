@@ -6,12 +6,12 @@ import {
   fetchJobsForLanding,
   fetchOpenJobs,
   parseJobsPath,
-} from "./_lib/jobs-data";
-import { buildJobDetailSEO, buildJobsListSEO } from "../src/lib/job-seo";
+} from "./_lib/jobs-data.js";
+import { buildJobDetailSEO, buildJobsListSEO } from "../src/lib/job-seo.js";
 import {
   getLandingMeta,
   isLandingSlug,
-} from "../src/lib/job-constants";
+} from "../src/lib/job-constants.js";
 
 // Cached at warm function instance level
 let cachedIndexHtml: string | null = null;
