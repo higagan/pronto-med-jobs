@@ -120,7 +120,7 @@ export default function JobDetailsView({
     checkProfileAndApplication();
   }, [professionalId, job.id]);
 
-  const handleApplyClick = () => {
+  const handleApplyClick = async () => {
     track("apply_clicked", {
       jobSlug: job.slug || job.id,
       jobTitle: job.title,
@@ -130,11 +130,22 @@ export default function JobDetailsView({
     });
 
     if (showLoginPrompt) {
+      saveJobApplyRedirect(job);
+
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) {
+        onUpdate();
+        toast({
+          title: "Almost there",
+          description: "Loading your profile so you can apply…",
+        });
+        return;
+      }
+
       toast({
         title: "Sign in required",
         description: "Please sign in to apply for this position.",
       });
-      saveJobApplyRedirect(job);
       navigate("/auth");
     } else if (profileCompletion < 70) {
       toast({
