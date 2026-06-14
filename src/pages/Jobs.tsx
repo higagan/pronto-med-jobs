@@ -362,38 +362,21 @@ export default function Jobs() {
       />
       <Navigation />
 
-      {/* ── Hero Header ── */}
+      {/* ── Compact status bar (replaces full hero — saves ~80px on mobile) ── */}
       <div className={cn(
-        "relative overflow-hidden border-b border-border bg-background",
+        "border-b border-border bg-background",
         isDetailRoute && "max-lg:hidden"
       )}>
-        <div
-          className="absolute inset-0 opacity-[0.03] pointer-events-none"
-          style={{ background: "var(--gradient-hero)" }}
-        />
-        <div className="relative max-w-3xl mx-auto px-6 py-8 text-center">
-          {/* Live indicator + shift count */}
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="flex items-center gap-1.5">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-secondary"></span>
-              </span>
-              <span className="text-xs font-semibold text-secondary uppercase tracking-widest">Live</span>
-            </div>
-            {!loading && jobs.length > 0 && (
-              <span className="text-xs text-muted-foreground">
-                {jobs.length} open {jobs.length === 1 ? "shift" : "shifts"}
-              </span>
-            )}
+        <div className="max-w-3xl mx-auto px-4 md:px-6 py-2.5 flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-secondary" />
+            </span>
+            <span className="text-xs font-semibold text-secondary uppercase tracking-widest">Live</span>
           </div>
-
-          <h1 className="text-2xl md:text-3xl font-bold text-foreground leading-tight">
-            Find Healthcare Shifts
-          </h1>
-          <p className="text-sm text-muted-foreground mt-2 max-w-md mx-auto">
-            Flexible, high-paying shifts for doctors & nurses. Apply in seconds.
-          </p>
+          <span className="text-muted-foreground/40 text-xs">·</span>
+          <span className="text-xs font-medium text-foreground">Find Healthcare Shifts</span>
         </div>
       </div>
 
@@ -441,8 +424,14 @@ export default function Jobs() {
               </Button>
             </div>
 
-            {/* Quick filter chips */}
+            {/* Quick filter chips — shift count pinned at left as non-scrolling metadata */}
             <div className="flex items-center gap-1.5 mt-2.5 overflow-x-auto pb-0.5 no-scrollbar">
+              {/* Shift count: replaces the separate list-header row */}
+              {!loading && (
+                <span className="flex-shrink-0 text-xs font-medium text-muted-foreground pr-2.5 mr-0.5 border-r border-border whitespace-nowrap">
+                  {filteredJobs.length} {filteredJobs.length === 1 ? "shift" : "shifts"}
+                </span>
+              )}
               {(["Today", "This Week"] as const).map((label) => {
                 const val = label === "Today" ? "today" : "week";
                 const active = filters.dateRange === val;
@@ -557,12 +546,11 @@ export default function Jobs() {
         ) : (
           <div className={cn(
             "flex flex-col lg:flex-row",
-            // Mobile detail mode: hero + search are hidden so only the nav
-            // (64px) sits above — use full remaining viewport height.
-            // Browse mode / desktop: hero + search + nav ≈ 210px of chrome.
+            // Mobile detail mode: only nav (64px) sits above — full remaining height.
+            // Browse mode: nav (64px) + compact status (~36px) + sticky search (~108px) ≈ 208px.
             isDetailRoute
-              ? "max-lg:h-[calc(100vh-64px)] lg:h-[calc(100vh-210px)]"
-              : "h-[calc(100vh-210px)]"
+              ? "max-lg:h-[calc(100vh-64px)] lg:h-[calc(100vh-208px)]"
+              : "h-[calc(100vh-208px)]"
           )}>
             {/* Left — Job List
                 On mobile: hidden when a job detail is shown full-screen (showMobileDetail).
@@ -571,14 +559,7 @@ export default function Jobs() {
               "w-full lg:w-[420px] xl:w-[460px] flex-shrink-0 border-r border-border bg-card overflow-hidden flex flex-col",
               showMobileDetail && "max-lg:hidden"
             )}>
-              {/* List header */}
-              <div className="px-4 py-3 border-b border-border flex-shrink-0 bg-card">
-                <span className="text-sm text-muted-foreground">
-                  {filteredJobs.length} {filteredJobs.length === 1 ? "shift" : "shifts"}
-                </span>
-              </div>
-
-              {/* Scrollable list */}
+            {/* Scrollable list */}
               <div className="flex-1 overflow-y-auto" ref={listScrollRef}>
                 {filteredJobs.map((job) => (
                   <JobListItem
