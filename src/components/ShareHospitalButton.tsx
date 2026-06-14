@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { track } from "@vercel/analytics";
+import { track } from "@/lib/product-analytics";
 import {
   Share2,
   Copy,

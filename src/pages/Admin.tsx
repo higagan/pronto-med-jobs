@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
-import { Loader2, LogOut } from "lucide-react";
+import { BarChart3, Loader2, LogOut } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
@@ -79,10 +80,18 @@ export default function Admin() {
       <header className="border-b border-border bg-card shadow-sm">
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
           <h1 className="text-2xl font-bold text-foreground">Admin Panel</h1>
+          <div className="flex items-center gap-2">
+          <Button asChild variant="default" size="sm">
+            <Link to="/admin/metrics">
+              <BarChart3 className="h-4 w-4 mr-2" />
+              Founder Metrics
+            </Link>
+          </Button>
           <Button onClick={handleSignOut} variant="outline" size="sm">
             <LogOut className="h-4 w-4 mr-2" />
             Sign Out
           </Button>
+          </div>
         </div>
       </header>
 

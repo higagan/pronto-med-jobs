@@ -217,7 +217,22 @@ Deno.serve(async (req) => {
       headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: "MediBricks <onboarding@resend.dev>", to: [to], subject, html }),
     });
-    return res.json();
+    return { ok: res.ok, data: await res.json() };
+  };
+
+  const logNotification = async (
+    notifType: string,
+    status: "success" | "failed",
+    recipient: string | null,
+    errorMessage?: string
+  ) => {
+    await supabase.from("notification_delivery_log").insert({
+      notification_type: notifType,
+      application_id: applicationId,
+      recipient,
+      status,
+      error_message: errorMessage ?? null,
+    });
   };
 
   const formatDate = (d: string) =>
@@ -260,7 +275,17 @@ Deno.serve(async (req) => {
 
     if (professionalProfile?.email) {
       const result = await sendEmail(professionalProfile.email, subject, emailShell(body));
-      results.push({ to: "professional", email: professionalProfile.email, result });
+      if (result.ok) {
+        await logNotification("application_status_changed", "success", professionalProfile.email);
+      } else {
+        await logNotification(
+          "application_status_changed",
+          "failed",
+          professionalProfile.email,
+          JSON.stringify(result.data)
+        );
+      }
+      results.push({ to: "professional", email: professionalProfile.email, result: result.data });
     }
   }
 
@@ -301,7 +326,17 @@ Deno.serve(async (req) => {
 
     if (hospitalProfile?.email) {
       const result = await sendEmail(hospitalProfile.email, subject, emailShell(body));
-      results.push({ to: "hospital", email: hospitalProfile.email, result });
+      if (result.ok) {
+        await logNotification("new_application", "success", hospitalProfile.email);
+      } else {
+        await logNotification(
+          "new_application",
+          "failed",
+          hospitalProfile.email,
+          JSON.stringify(result.data)
+        );
+      }
+      results.push({ to: "hospital", email: hospitalProfile.email, result: result.data });
     }
   }
 
@@ -310,6 +345,17 @@ Deno.serve(async (req) => {
   });
   } catch (err) {
     console.error("[send-notification] unhandled error:", err);
+    try {
+      const supabase = createClient(
+        Deno.env.get("SUPABASE_URL")!,
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+      );
+      await supabase.from("notification_delivery_log").insert({
+        notification_type: "unhandled",
+        status: "failed",
+        error_message: String(err),
+      });
+    } catch { /* ignore */ }
     return new Response(JSON.stringify({ error: "Internal server error" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
