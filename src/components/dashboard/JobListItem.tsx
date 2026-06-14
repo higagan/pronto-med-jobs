@@ -39,7 +39,7 @@ export default function JobListItem({ job, isSelected, onClick, userLocation }: 
     <div
       onClick={onClick}
       className={cn(
-        "px-4 py-3.5 border-b border-border cursor-pointer transition-all duration-200",
+        "px-4 py-3.5 lg:px-5 lg:py-4 border-b border-border cursor-pointer transition-all duration-200",
         isSelected
           // Desktop: yellow accent fill signals the loaded right panel
           // Mobile: subtle tint only — no yellow, list is full-screen and there is no panel
@@ -56,14 +56,14 @@ export default function JobListItem({ job, isSelected, onClick, userLocation }: 
             <div className="min-w-0 flex-1">
               {/* Job Title */}
               <h3 className={cn(
-                "text-[15px] font-semibold line-clamp-2 leading-snug",
+                "text-[15px] lg:text-[17px] font-semibold line-clamp-2 leading-snug",
                 isSelected ? "text-primary" : "text-foreground"
               )}>
                 {job.title}
               </h3>
               {/* Facility */}
               <div className="mt-1 flex items-center gap-2 min-w-0">
-                <span className="text-sm text-foreground/80 font-medium truncate">
+                <span className="text-sm lg:text-base text-foreground/80 font-medium truncate">
                   {job.hospital_profiles?.hospital_name || "Hospital"}
                 </span>
               </div>
@@ -71,18 +71,18 @@ export default function JobListItem({ job, isSelected, onClick, userLocation }: 
 
             {/* Pay (top-right) */}
             <div className="flex-shrink-0 text-right">
-              <div className="text-sm font-semibold text-foreground whitespace-nowrap">
+              <div className="text-sm lg:text-base font-semibold text-foreground whitespace-nowrap">
                 ₹{job.compensation}/hr
               </div>
-              <div className="text-xs text-muted-foreground whitespace-nowrap">
+              <div className="text-xs lg:text-sm text-muted-foreground whitespace-nowrap">
                 {format(new Date(job.shift_date), "EEE, MMM d")}
               </div>
             </div>
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm lg:text-[15px]">
             <div className="flex items-center gap-1.5 min-w-0">
-              <MapPin className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+              <MapPin className="h-3.5 w-3.5 lg:h-4 lg:w-4 text-muted-foreground flex-shrink-0" />
               <span className={cn("truncate", distance !== null ? "text-primary font-medium" : "text-muted-foreground")}>
                 {getLocationDisplay()}
               </span>
@@ -96,7 +96,7 @@ export default function JobListItem({ job, isSelected, onClick, userLocation }: 
             </div>
             <span className="text-muted-foreground/60">•</span>
             <div className="flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+              <Clock className="h-3.5 w-3.5 lg:h-4 lg:w-4 text-muted-foreground" />
               <span className="text-muted-foreground">
                 {job.shift_start_time.slice(0, 5)} – {job.shift_end_time.slice(0, 5)}
               </span>

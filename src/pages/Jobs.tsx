@@ -367,16 +367,16 @@ export default function Jobs() {
         "border-b border-border bg-background",
         isDetailRoute && "max-lg:hidden"
       )}>
-        <div className="max-w-3xl mx-auto px-4 md:px-6 py-2.5 flex items-center gap-2">
+        <div className="max-w-3xl mx-auto px-4 md:px-6 py-2.5 lg:max-w-none lg:px-8 lg:py-3.5 flex items-center gap-2 lg:gap-3">
           <div className="flex items-center gap-1.5">
-            <span className="relative flex h-2 w-2">
+            <span className="relative flex h-2 w-2 lg:h-2.5 lg:w-2.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-secondary" />
+              <span className="relative inline-flex rounded-full h-2 w-2 lg:h-2.5 lg:w-2.5 bg-secondary" />
             </span>
-            <span className="text-xs font-semibold text-secondary uppercase tracking-widest">Live</span>
+            <span className="text-xs lg:text-sm font-semibold text-secondary uppercase tracking-widest">Live</span>
           </div>
-          <span className="text-muted-foreground/40 text-xs">·</span>
-          <span className="text-xs font-medium text-foreground">Find Healthcare Shifts</span>
+          <span className="text-muted-foreground/40 text-xs lg:text-sm">·</span>
+          <span className="text-xs lg:text-base font-medium lg:font-semibold text-foreground">Find Healthcare Shifts</span>
         </div>
       </div>
 
@@ -386,17 +386,17 @@ export default function Jobs() {
           "sticky top-[64px] md:top-[72px] z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 border-b border-border",
           isDetailRoute && "max-lg:hidden"
         )}>
-          <div className="max-w-3xl mx-auto px-4 md:px-6 py-3">
+          <div className="max-w-3xl mx-auto px-4 md:px-6 py-3 lg:max-w-none lg:px-8 lg:py-4">
             {/* Search row — centered, prominent */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 lg:gap-3">
               <div className="relative flex-1">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                <Search className="absolute left-3.5 lg:left-4 top-1/2 -translate-y-1/2 h-4 w-4 lg:h-5 lg:w-5 text-muted-foreground pointer-events-none" />
                 <Input
                   type="text"
                   placeholder="Specialty, hospital, or city…"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 pr-9 h-11 text-sm bg-muted/40 border-border rounded-xl focus-visible:bg-background"
+                  className="pl-10 pr-9 h-11 lg:pl-11 lg:pr-10 lg:h-12 text-sm lg:text-base bg-muted/40 border-border rounded-xl focus-visible:bg-background"
                   aria-label="Search healthcare shifts"
                 />
                 {searchTerm && (
@@ -412,9 +412,9 @@ export default function Jobs() {
                 variant={getActiveFilterCount() > 0 ? "default" : "outline"}
                 size="sm"
                 onClick={() => setShowFilters(true)}
-                className="h-11 px-4 gap-1.5 flex-shrink-0"
+                className="h-11 px-4 gap-1.5 flex-shrink-0 lg:h-12 lg:px-5 lg:text-base"
               >
-                <Filter className="h-3.5 w-3.5" />
+                <Filter className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
                 <span className="hidden sm:inline">Filters</span>
                 {getActiveFilterCount() > 0 && (
                   <span className="h-4 w-4 flex items-center justify-center text-[10px] rounded-full bg-primary-foreground/25 font-bold">
@@ -425,10 +425,10 @@ export default function Jobs() {
             </div>
 
             {/* Quick filter chips — shift count pinned at left as non-scrolling metadata */}
-            <div className="flex items-center gap-1.5 mt-2.5 overflow-x-auto pb-0.5 no-scrollbar">
+            <div className="flex items-center gap-1.5 lg:gap-2 mt-2.5 lg:mt-3 overflow-x-auto pb-0.5 no-scrollbar">
               {/* Shift count: replaces the separate list-header row */}
               {!loading && (
-                <span className="flex-shrink-0 text-xs font-medium text-muted-foreground pr-2.5 mr-0.5 border-r border-border whitespace-nowrap">
+                <span className="flex-shrink-0 text-xs lg:text-sm font-medium text-muted-foreground pr-2.5 lg:pr-3 mr-0.5 border-r border-border whitespace-nowrap">
                   {filteredJobs.length} {filteredJobs.length === 1 ? "shift" : "shifts"}
                 </span>
               )}
@@ -440,7 +440,7 @@ export default function Jobs() {
                     key={label}
                     onClick={() => handleFiltersChange({ ...filters, dateRange: active ? "all" : val as "today" | "week" })}
                     className={cn(
-                      "flex-shrink-0 text-xs font-medium px-3 py-1.5 rounded-full border transition-all whitespace-nowrap",
+                      "flex-shrink-0 text-xs lg:text-sm font-medium px-3 py-1.5 lg:px-4 lg:py-2 rounded-full border transition-all whitespace-nowrap",
                       active
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-background text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
@@ -458,7 +458,7 @@ export default function Jobs() {
                     key={label}
                     onClick={() => handleFiltersChange({ ...filters, shiftTime: active ? "all" : val })}
                     className={cn(
-                      "flex-shrink-0 text-xs font-medium px-3 py-1.5 rounded-full border transition-all whitespace-nowrap",
+                      "flex-shrink-0 text-xs lg:text-sm font-medium px-3 py-1.5 lg:px-4 lg:py-2 rounded-full border transition-all whitespace-nowrap",
                       active
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-background text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
@@ -481,7 +481,7 @@ export default function Jobs() {
                       handleFiltersChange({ ...filters, departments: updated });
                     }}
                     className={cn(
-                      "flex-shrink-0 text-xs font-medium px-3 py-1.5 rounded-full border transition-all whitespace-nowrap",
+                      "flex-shrink-0 text-xs lg:text-sm font-medium px-3 py-1.5 lg:px-4 lg:py-2 rounded-full border transition-all whitespace-nowrap",
                       active
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-background text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
@@ -495,30 +495,30 @@ export default function Jobs() {
               {locationState === "idle" && (
                 <button
                   onClick={detectUserLocation}
-                  className="flex-shrink-0 flex items-center gap-1 text-xs font-medium px-3 py-1.5 rounded-full border border-border text-muted-foreground hover:border-primary/40 hover:text-foreground transition-all whitespace-nowrap"
+                  className="flex-shrink-0 flex items-center gap-1 text-xs lg:text-sm font-medium px-3 py-1.5 lg:px-4 lg:py-2 rounded-full border border-border text-muted-foreground hover:border-primary/40 hover:text-foreground transition-all whitespace-nowrap"
                 >
-                  <LocateFixed className="h-3 w-3" />
+                  <LocateFixed className="h-3 w-3 lg:h-3.5 lg:w-3.5" />
                   Near me
                 </button>
               )}
               {locationState === "detecting" && (
-                <span className="flex-shrink-0 flex items-center gap-1 text-xs px-3 py-1.5 rounded-full border border-border text-muted-foreground whitespace-nowrap">
-                  <Loader2 className="h-3 w-3 animate-spin" />
+                <span className="flex-shrink-0 flex items-center gap-1 text-xs lg:text-sm px-3 py-1.5 lg:px-4 lg:py-2 rounded-full border border-border text-muted-foreground whitespace-nowrap">
+                  <Loader2 className="h-3 w-3 lg:h-3.5 lg:w-3.5 animate-spin" />
                   Detecting…
                 </span>
               )}
               {locationState === "granted" && (
-                <span className="flex-shrink-0 flex items-center gap-1 text-xs px-3 py-1.5 rounded-full border border-secondary/30 bg-secondary/10 text-secondary whitespace-nowrap">
-                  <MapPin className="h-3 w-3" />
+                <span className="flex-shrink-0 flex items-center gap-1 text-xs lg:text-sm px-3 py-1.5 lg:px-4 lg:py-2 rounded-full border border-secondary/30 bg-secondary/10 text-secondary whitespace-nowrap">
+                  <MapPin className="h-3 w-3 lg:h-3.5 lg:w-3.5" />
                   Near me
                 </span>
               )}
               {getActiveFilterCount() > 0 && (
                 <button
                   onClick={handleResetFilters}
-                  className="flex-shrink-0 flex items-center gap-1 text-xs font-medium px-3 py-1.5 rounded-full border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-all whitespace-nowrap"
+                  className="flex-shrink-0 flex items-center gap-1 text-xs lg:text-sm font-medium px-3 py-1.5 lg:px-4 lg:py-2 rounded-full border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-all whitespace-nowrap"
                 >
-                  <X className="h-3 w-3" />
+                  <X className="h-3 w-3 lg:h-3.5 lg:w-3.5" />
                   Clear all
                 </button>
               )}
@@ -556,7 +556,7 @@ export default function Jobs() {
                 On mobile: hidden when a job detail is shown full-screen (showMobileDetail).
                 On desktop (lg+): always visible. */}
             <div className={cn(
-              "w-full lg:w-[420px] xl:w-[460px] flex-shrink-0 border-r border-border bg-card overflow-hidden flex flex-col",
+              "w-full lg:w-[460px] xl:w-[500px] flex-shrink-0 border-r border-border bg-card overflow-hidden flex flex-col",
               showMobileDetail && "max-lg:hidden"
             )}>
             {/* Scrollable list */}
@@ -598,8 +598,8 @@ export default function Jobs() {
               ) : (
                 <div className="flex items-center justify-center h-full text-muted-foreground">
                   <div className="text-center">
-                    <Briefcase className="mx-auto h-16 w-16 text-muted-foreground/30 mb-4" />
-                    <p className="text-base text-foreground">Select a shift to view details</p>
+                    <Briefcase className="mx-auto h-16 w-16 lg:h-20 lg:w-20 text-muted-foreground/30 mb-4" />
+                    <p className="text-base lg:text-lg text-foreground">Select a shift to view details</p>
                   </div>
                 </div>
               )}

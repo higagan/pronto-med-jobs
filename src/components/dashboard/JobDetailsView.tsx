@@ -238,12 +238,12 @@ export default function JobDetailsView({
   return (
     <>
       <div className="h-full overflow-y-auto bg-background">
-        <div className="max-w-3xl mx-auto px-6 md:px-10 py-8 md:py-10 space-y-8 pb-28 lg:pb-10">
+        <div className="max-w-3xl mx-auto px-6 md:px-10 py-8 md:py-10 lg:px-12 lg:py-12 space-y-8 lg:space-y-10 pb-28 lg:pb-10">
           {/* Header Section with Apply Button */}
-          <div className="flex items-start justify-between gap-6 pb-6 border-b border-border">
+          <div className="flex items-start justify-between gap-6 lg:gap-8 pb-6 lg:pb-8 border-b border-border">
             <div className="flex-1">
               {/* Job Title */}
-              <h1 className="text-2xl md:text-3xl font-bold text-foreground leading-tight mb-3">
+              <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold text-foreground leading-tight mb-3 lg:mb-4">
                 {job.title}
               </h1>
 
@@ -253,20 +253,20 @@ export default function JobDetailsView({
                   <button
                     type="button"
                     onClick={() => navigate(`/hospitals/${job.hospital_profiles.slug}`)}
-                    className="text-lg font-semibold text-primary hover:text-primary/80 transition-colors text-left underline-offset-2 hover:underline"
+                    className="text-lg lg:text-xl font-semibold text-primary hover:text-primary/80 transition-colors text-left underline-offset-2 hover:underline"
                   >
                     {job.hospital_profiles.hospital_name || "Hospital"}
                   </button>
                 ) : (
-                  <span className="text-lg font-semibold text-foreground">
+                  <span className="text-lg lg:text-xl font-semibold text-foreground">
                     {job.hospital_profiles?.hospital_name || "Hospital"}
                   </span>
                 )}
               </div>
 
               {/* Location */}
-              <div className="flex items-center gap-2 text-sm">
-                <MapPin className="h-4 w-4 text-muted-foreground" />
+              <div className="flex items-center gap-2 text-sm lg:text-base">
+                <MapPin className="h-4 w-4 lg:h-5 lg:w-5 text-muted-foreground" />
                 <span className={distance !== null ? "text-primary font-semibold" : "text-muted-foreground"}>
                   {getLocationDisplay()}
                 </span>
@@ -280,13 +280,13 @@ export default function JobDetailsView({
             </div>
 
             {/* Actions - Top Right */}
-            <div className="flex-shrink-0 hidden lg:flex items-center gap-2">
-              <ShareJobButton job={job} />
+            <div className="flex-shrink-0 hidden lg:flex items-center gap-2 lg:gap-3">
+              <ShareJobButton job={job} buttonSize="default" className="h-11 px-4 text-base" />
               {job.status === "open" && (
                 <Button
                   onClick={handleApplyClick}
                   disabled={loading || hasApplied}
-                  className="font-semibold px-6 py-2.5 h-auto min-w-[120px]"
+                  className="font-semibold px-6 py-2.5 lg:px-8 lg:py-3 h-auto lg:h-12 min-w-[120px] lg:min-w-[140px] text-base"
                 >
                   {loading ? (
                     <>
@@ -304,55 +304,55 @@ export default function JobDetailsView({
           </div>
 
           {/* Compensation - Clean Display */}
-          <div className="pb-6 border-b border-border">
+          <div className="pb-6 lg:pb-8 border-b border-border">
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl md:text-3xl font-bold text-foreground">
+              <span className="text-2xl md:text-3xl lg:text-4xl font-bold text-foreground">
                 ₹{job.compensation}
               </span>
-              <span className="text-lg text-muted-foreground">per hour</span>
+              <span className="text-lg lg:text-xl text-muted-foreground">per hour</span>
             </div>
           </div>
 
           {/* Job Details - Clean List Format */}
-          <div className="space-y-4 pb-6 border-b border-border">
-            <div className="flex items-start gap-4">
-              <div className="w-24 flex-shrink-0">
-                <p className="text-sm text-muted-foreground">Shift Date</p>
+          <div className="space-y-4 lg:space-y-5 pb-6 lg:pb-8 border-b border-border">
+            <div className="flex items-start gap-4 lg:gap-6">
+              <div className="w-24 lg:w-32 flex-shrink-0">
+                <p className="text-sm lg:text-base text-muted-foreground">Shift Date</p>
               </div>
               <div className="flex-1">
-                <p className="text-sm font-medium text-foreground">
+                <p className="text-sm lg:text-base font-medium text-foreground">
                   {format(new Date(job.shift_date), "EEEE, MMMM d, yyyy")}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-start gap-4">
-              <div className="w-24 flex-shrink-0">
-                <p className="text-sm text-muted-foreground">Shift Time</p>
+            <div className="flex items-start gap-4 lg:gap-6">
+              <div className="w-24 lg:w-32 flex-shrink-0">
+                <p className="text-sm lg:text-base text-muted-foreground">Shift Time</p>
               </div>
               <div className="flex-1">
-                <p className="text-sm font-medium text-foreground">
+                <p className="text-sm lg:text-base font-medium text-foreground">
                   {job.shift_start_time.slice(0, 5)} - {job.shift_end_time.slice(0, 5)}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-start gap-4">
-              <div className="w-24 flex-shrink-0">
-                <p className="text-sm text-muted-foreground">Department</p>
+            <div className="flex items-start gap-4 lg:gap-6">
+              <div className="w-24 lg:w-32 flex-shrink-0">
+                <p className="text-sm lg:text-base text-muted-foreground">Department</p>
               </div>
               <div className="flex-1">
-                <p className="text-sm font-medium text-foreground">{job.department}</p>
+                <p className="text-sm lg:text-base font-medium text-foreground">{job.department}</p>
               </div>
             </div>
 
             {showSpecialization && (
-              <div className="flex items-start gap-4">
-                <div className="w-24 flex-shrink-0">
-                  <p className="text-sm text-muted-foreground">Specialization</p>
+              <div className="flex items-start gap-4 lg:gap-6">
+                <div className="w-24 lg:w-32 flex-shrink-0">
+                  <p className="text-sm lg:text-base text-muted-foreground">Specialization</p>
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-foreground">
+                  <p className="text-sm lg:text-base font-medium text-foreground">
                     {job.required_specialization}
                   </p>
                 </div>
@@ -365,11 +365,11 @@ export default function JobDetailsView({
             job.description.length > 15 &&
             !job.description.match(/^[a-z\s]{1,10}$/i) && (
               <div className="space-y-3 pt-4">
-                <h2 className="text-lg font-semibold text-foreground mb-3">
+                <h2 className="text-lg lg:text-xl font-semibold text-foreground mb-3">
                   Job Description
                 </h2>
-                <div className="prose prose-sm max-w-none">
-                  <p className="text-foreground whitespace-pre-wrap leading-relaxed text-sm">
+                <div className="prose prose-sm lg:prose-base max-w-none">
+                  <p className="text-foreground whitespace-pre-wrap leading-relaxed text-sm lg:text-base">
                     {job.description}
                   </p>
                 </div>
@@ -395,9 +395,9 @@ export default function JobDetailsView({
 
           {/* What happens next (trust + clarity) */}
           {job.status === "open" && (
-            <div className="pt-6 border-t border-border space-y-3">
-              <h2 className="text-base font-semibold text-foreground">What happens next</h2>
-              <ul className="text-sm text-muted-foreground space-y-1.5">
+            <div className="pt-6 lg:pt-8 border-t border-border space-y-3 lg:space-y-4">
+              <h2 className="text-base lg:text-lg font-semibold text-foreground">What happens next</h2>
+              <ul className="text-sm lg:text-base text-muted-foreground space-y-1.5 lg:space-y-2">
                 <li>1) You submit your application (optional note).</li>
                 <li>2) The facility reviews and contacts you if selected.</li>
                 <li>3) You confirm availability and final details.</li>
