@@ -54,11 +54,13 @@ export default function Jobs() {
   // directly from a WhatsApp/external link). Determines the back button label.
   const navigatedFromList = useRef(false);
 
-  // Preserve the list's scroll position when drilling into a job detail.
-  // Because the list column becomes display:none (max-lg:hidden) while in detail
-  // mode, we save the scrollTop on the way in and restore it on the way out.
+  // Preserve the list's scroll position and filter/search state across the
+  // /jobs → /jobs/:slug → /jobs navigation (two separate route instances).
+  // State is written to sessionStorage in the job click handler and read on
+  // mount of the /jobs route.
   const listScrollRef = useRef<HTMLDivElement>(null);
   const savedScrollPos = useRef(0);
+  const pendingScrollRestore = useRef(false);
 
   useEffect(() => {
     fetchJobs();
@@ -140,21 +142,48 @@ export default function Jobs() {
     return () => clearTimeout(timer);
   }, [searchTerm, filteredJobs.length]);
 
-  // Save list scroll when entering job detail; restore when returning.
-  // requestAnimationFrame defers until after the list column is visible again.
+  // On /jobs (no slug): read saved list state from sessionStorage and restore it.
+  // This handles the /jobs/:slug → Back → /jobs round-trip where the component
+  // is a fresh mount (two separate routes).
   useEffect(() => {
-    if (showMobileDetail) {
+    if (slug) return;
+    const raw = sessionStorage.getItem("mb_jobs_list_state");
+    if (!raw) return;
+    sessionStorage.removeItem("mb_jobs_list_state"); // consume once
+    try {
+      const state: { searchTerm?: string; filters?: JobFilters; scrollPos?: number } = JSON.parse(raw);
+      if (state.searchTerm !== undefined) setSearchTerm(state.searchTerm);
+      if (state.filters) setFilters(state.filters);
+      savedScrollPos.current = state.scrollPos ?? 0;
+      pendingScrollRestore.current = true;
+    } catch { /* ignore corrupt state */ }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // On /jobs/:slug (detail route): restore the fromList flag so the back button
+  // shows "All shifts" when the user came from the list.
+  useEffect(() => {
+    if (!slug) return;
+    const raw = sessionStorage.getItem("mb_jobs_list_state");
+    if (!raw) return;
+    try {
+      const state: { fromList?: boolean } = JSON.parse(raw);
+      if (state.fromList) navigatedFromList.current = true;
+    } catch { /* ignore */ }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Apply saved scroll position after the list finishes rendering.
+  // requestAnimationFrame ensures the DOM has updated before setting scrollTop.
+  useEffect(() => {
+    if (!pendingScrollRestore.current || filteredJobs.length === 0) return;
+    pendingScrollRestore.current = false;
+    requestAnimationFrame(() => {
       if (listScrollRef.current) {
-        savedScrollPos.current = listScrollRef.current.scrollTop;
+        listScrollRef.current.scrollTop = savedScrollPos.current;
       }
-    } else {
-      requestAnimationFrame(() => {
-        if (listScrollRef.current) {
-          listScrollRef.current.scrollTop = savedScrollPos.current;
-        }
-      });
-    }
-  }, [showMobileDetail]);
+    });
+  }, [filteredJobs]);
 
   // Sort + filter jobs whenever deps change
   useEffect(() => {
@@ -558,6 +587,14 @@ export default function Jobs() {
                     isSelected={selectedJob?.id === job.id}
                     onClick={() => {
                       navigatedFromList.current = true;
+                      // Snapshot current list state so /jobs can restore it
+                      // when the user presses Back from the detail view.
+                      sessionStorage.setItem("mb_jobs_list_state", JSON.stringify({
+                        searchTerm,
+                        filters,
+                        scrollPos: listScrollRef.current?.scrollTop ?? 0,
+                        fromList: true,
+                      }));
                       setSelectedJob(job);
                       if (job.slug) navigate(`/jobs/${job.slug}`);
                     }}
