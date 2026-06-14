@@ -50,7 +50,7 @@ function formatTime(t: string) {
 }
 
 function StarRating({ rating, size = "sm" }: { rating: number; size?: "sm" | "md" }) {
-  const iconClass = size === "md" ? "h-4 w-4" : "h-3.5 w-3.5";
+  const iconClass = size === "md" ? "h-4 w-4" : "h-3.5 w-3.5 lg:h-4 lg:w-4";
   return (
     <div className="flex items-center gap-0.5" aria-label={`${rating} out of 5 stars`}>
       {Array.from({ length: 5 }).map((_, i) => (
@@ -68,8 +68,8 @@ function StarRating({ rating, size = "sm" }: { rating: number; size?: "sm" | "md
 
 function SectionLabel({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3 mb-3">
-      <h2 className="text-sm font-semibold text-foreground tracking-tight">{children}</h2>
+    <div className="flex items-center justify-between gap-3 mb-3 lg:mb-4">
+      <h2 className="text-sm lg:text-base font-semibold text-foreground tracking-tight">{children}</h2>
       {action}
     </div>
   );
@@ -85,7 +85,7 @@ function StatsLine({ stats }: { stats: HospitalPublicStats }) {
   if (parts.length === 0) return null;
 
   return (
-    <p className="text-sm text-muted-foreground leading-relaxed">
+    <p className="text-sm lg:text-base text-muted-foreground leading-relaxed">
       {parts.join(" · ")}
     </p>
   );
@@ -107,7 +107,7 @@ function ContactPill({
       href={href}
       target={external ? "_blank" : undefined}
       rel={external ? "noopener noreferrer" : undefined}
-      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:border-primary/30 transition-colors"
+      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 lg:px-4 lg:py-2 text-xs lg:text-sm font-medium text-muted-foreground hover:text-foreground hover:border-primary/30 transition-colors"
     >
       {icon}
       {label}
@@ -123,27 +123,27 @@ function OpenShiftRow({ job, onNavigate }: { job: HospitalPublicJob; onNavigate:
     <button
       type="button"
       onClick={() => onNavigate(jobPath)}
-      className="w-full text-left px-4 py-4 border-b border-border hover:bg-muted/40 active:bg-muted/60 transition-colors"
+      className="w-full text-left px-4 py-4 lg:px-6 lg:py-5 border-b border-border hover:bg-muted/40 active:bg-muted/60 transition-colors"
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3 lg:gap-4">
         <div className="min-w-0 flex-1">
-          <h3 className="text-[15px] font-semibold text-foreground leading-snug line-clamp-2">
+          <h3 className="text-[15px] lg:text-base font-semibold text-foreground leading-snug line-clamp-2">
             {job.title}
           </h3>
-          <p className="text-sm text-muted-foreground mt-1 truncate">
+          <p className="text-sm lg:text-[15px] text-muted-foreground mt-1 truncate">
             {format(shiftDate, "EEE, MMM d")} · {formatTime(job.shift_start_time)} – {formatTime(job.shift_end_time)}
           </p>
-          <p className="text-xs text-muted-foreground/80 mt-1 truncate">
+          <p className="text-xs lg:text-sm text-muted-foreground/80 mt-1 truncate">
             {job.department} · {job.required_specialization}
           </p>
         </div>
         <div className="flex flex-col items-end gap-1 flex-shrink-0">
           {job.compensation && (
-            <span className="text-sm font-bold text-foreground whitespace-nowrap">
+            <span className="text-sm lg:text-base font-bold text-foreground whitespace-nowrap">
               ₹{job.compensation.toLocaleString("en-IN")}/hr
             </span>
           )}
-          <ChevronRight className="h-4 w-4 text-muted-foreground/30" />
+          <ChevronRight className="h-4 w-4 lg:h-5 lg:w-5 text-muted-foreground/30" />
         </div>
       </div>
     </button>
@@ -360,13 +360,13 @@ export default function HospitalProfile() {
 
       {/* ── Profile header ── */}
       <header className="border-b border-border bg-card">
-        <div className="max-w-2xl mx-auto px-4 pt-3 pb-5">
-          <div className="flex items-center justify-between mb-4">
+        <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 lg:px-8 pt-3 lg:pt-5 pb-5 lg:pb-7">
+          <div className="flex items-center justify-between mb-4 lg:mb-5">
             <button
               onClick={() => navigate(-1)}
-              className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors -ml-1 py-1"
+              className="flex items-center gap-1 text-sm lg:text-base text-muted-foreground hover:text-foreground transition-colors -ml-1 py-1"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-4 w-4 lg:h-5 lg:w-5" />
               Back
             </button>
             <div className="hidden sm:block">
@@ -380,28 +380,28 @@ export default function HospitalProfile() {
             </div>
           </div>
 
-          <div className="flex items-start gap-3.5">
+          <div className="flex items-start gap-3.5 lg:gap-5">
             {hospital.logo_url ? (
               <img
                 src={hospital.logo_url}
                 alt=""
-                className="w-12 h-12 rounded-xl object-cover border border-border flex-shrink-0"
+                className="w-12 h-12 lg:w-16 lg:h-16 rounded-xl object-cover border border-border flex-shrink-0"
               />
             ) : (
-              <div className="w-12 h-12 rounded-xl bg-primary/8 flex items-center justify-center flex-shrink-0">
-                <Building2 className="h-6 w-6 text-primary/70" />
+              <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-xl bg-primary/8 flex items-center justify-center flex-shrink-0">
+                <Building2 className="h-6 w-6 lg:h-8 lg:w-8 text-primary/70" />
               </div>
             )}
 
             <div className="flex-1 min-w-0">
-              <h1 className="text-lg font-bold text-foreground leading-tight tracking-tight">
+              <h1 className="text-lg lg:text-2xl font-bold text-foreground leading-tight tracking-tight">
                 {hospital.hospital_name}
               </h1>
 
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-sm text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-sm lg:text-base text-muted-foreground">
                 {hospital.is_verified && (
                   <span className="inline-flex items-center gap-1 text-secondary font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <CheckCircle2 className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
                     Verified
                   </span>
                 )}
@@ -411,7 +411,7 @@ export default function HospitalProfile() {
                   <>
                     <span className="text-border">·</span>
                     <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3 w-3" />
+                      <MapPin className="h-3 w-3 lg:h-3.5 lg:w-3.5" />
                       {locationParts}
                     </span>
                   </>
@@ -425,7 +425,7 @@ export default function HospitalProfile() {
           </div>
 
           {hasContactLinks && (
-            <div className="flex flex-wrap gap-2 mt-4">
+            <div className="flex flex-wrap gap-2 lg:gap-2.5 mt-4 lg:mt-5">
               {hospital.website && (
                 <ContactPill
                   href={hospital.website}
@@ -454,8 +454,8 @@ export default function HospitalProfile() {
 
           {/* Desktop primary CTA */}
           {stats.openJobs > 0 && (
-            <div className="hidden sm:flex mt-4">
-              <Button onClick={scrollToShifts} size="sm" className="gap-1.5">
+            <div className="hidden sm:flex mt-4 lg:mt-5">
+              <Button onClick={scrollToShifts} size="sm" className="gap-1.5 lg:h-11 lg:px-5 lg:text-base">
                 View {stats.openJobs} open shift{stats.openJobs === 1 ? "" : "s"}
               </Button>
             </div>
@@ -463,14 +463,14 @@ export default function HospitalProfile() {
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto">
+      <main className="max-w-2xl lg:max-w-4xl mx-auto">
         {/* ── Open shifts ── */}
         <section id="open-shifts" className="border-b border-border">
-          <div className="px-4 pt-5 pb-2">
+          <div className="px-4 lg:px-8 pt-5 lg:pt-7 pb-2">
             <SectionLabel
               action={
                 stats.openJobs > 0 ? (
-                  <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                  <span className="text-xs lg:text-sm font-medium text-muted-foreground tabular-nums">
                     {stats.openJobs}
                   </span>
                 ) : undefined
@@ -481,7 +481,7 @@ export default function HospitalProfile() {
           </div>
 
           {jobs.length === 0 ? (
-            <div className="px-4 pb-8 text-center">
+            <div className="px-4 lg:px-8 pb-8 text-center">
               <Stethoscope className="h-8 w-8 text-muted-foreground/30 mx-auto mb-3 mt-2" />
               <p className="text-sm font-medium text-foreground">No shifts right now</p>
               <p className="text-xs text-muted-foreground mt-1 mb-4">
@@ -502,28 +502,28 @@ export default function HospitalProfile() {
 
         {/* ── Trust & credentials ── */}
         {hasCredentials && (
-          <section className="px-4 py-5 border-b border-border">
+          <section className="px-4 lg:px-8 py-5 lg:py-7 border-b border-border">
             <SectionLabel>Credentials</SectionLabel>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5 lg:gap-2">
               {hospital.is_verified && (
-                <Badge variant="secondary" className="gap-1 font-normal text-xs">
+                <Badge variant="secondary" className="gap-1 font-normal text-xs lg:text-sm">
                   <Shield className="h-3 w-3" />
                   MediBricks Verified
                 </Badge>
               )}
               {hospital.nabh_accredited && (
-                <Badge variant="outline" className="gap-1 font-normal text-xs">
+                <Badge variant="outline" className="gap-1 font-normal text-xs lg:text-sm">
                   <Award className="h-3 w-3" />
                   NABH
                 </Badge>
               )}
               {hospital.certifications.map((cert) => (
-                <Badge key={cert} variant="outline" className="font-normal text-xs">
+                <Badge key={cert} variant="outline" className="font-normal text-xs lg:text-sm">
                   {cert}
                 </Badge>
               ))}
               {hospital.years_in_operation && (
-                <Badge variant="outline" className="font-normal text-xs">
+                <Badge variant="outline" className="font-normal text-xs lg:text-sm">
                   {hospital.years_in_operation}+ years
                 </Badge>
               )}
@@ -531,8 +531,8 @@ export default function HospitalProfile() {
             {hospital.awards.length > 0 && (
               <ul className="mt-3 space-y-1.5">
                 {hospital.awards.map((award) => (
-                  <li key={award} className="text-sm text-muted-foreground flex items-start gap-2">
-                    <Award className="h-3.5 w-3.5 text-primary/60 mt-0.5 flex-shrink-0" />
+                  <li key={award} className="text-sm lg:text-base text-muted-foreground flex items-start gap-2">
+                    <Award className="h-3.5 w-3.5 lg:h-4 lg:w-4 text-primary/60 mt-0.5 flex-shrink-0" />
                     {award}
                   </li>
                 ))}
@@ -543,11 +543,11 @@ export default function HospitalProfile() {
 
         {/* ── Reviews ── */}
         {reviews.length > 0 && (
-          <section className="px-4 py-5 border-b border-border">
+          <section className="px-4 lg:px-8 py-5 lg:py-7 border-b border-border">
             <SectionLabel
               action={
                 stats.averageRating !== null ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground">
+                  <span className="inline-flex items-center gap-1 text-xs lg:text-sm font-medium text-foreground">
                     <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                     {stats.averageRating.toFixed(1)}
                   </span>
@@ -556,17 +556,17 @@ export default function HospitalProfile() {
             >
               Professional reviews
             </SectionLabel>
-            <div className="space-y-4">
+            <div className="space-y-4 lg:space-y-5">
               {reviews.slice(0, 5).map((review) => (
                 <blockquote
                   key={review.id}
-                  className="border-l-2 border-primary/20 pl-3.5"
+                  className="border-l-2 border-primary/20 pl-3.5 lg:pl-4"
                 >
                   <StarRating rating={review.rating} />
-                  <p className="text-sm text-foreground mt-1.5 leading-relaxed">
+                  <p className="text-sm lg:text-base text-foreground mt-1.5 leading-relaxed">
                     {review.review_text}
                   </p>
-                  <footer className="text-xs text-muted-foreground mt-1.5">
+                  <footer className="text-xs lg:text-sm text-muted-foreground mt-1.5">
                     {review.role_title}
                     {review.specialty && ` · ${review.specialty}`}
                     {review.shift_completed_date &&
@@ -580,15 +580,15 @@ export default function HospitalProfile() {
 
         {/* ── About ── */}
         {hasAbout && (
-          <section className="px-4 py-5 border-b border-border">
+          <section className="px-4 lg:px-8 py-5 lg:py-7 border-b border-border">
             <SectionLabel>About</SectionLabel>
             {hospital.description && (
-              <p className="text-sm text-muted-foreground leading-relaxed">
+              <p className="text-sm lg:text-base text-muted-foreground leading-relaxed">
                 {hospital.description}
               </p>
             )}
             {hospital.mission && (
-              <p className="text-sm text-foreground/80 leading-relaxed mt-3 italic">
+              <p className="text-sm lg:text-base text-foreground/80 leading-relaxed mt-3 italic">
                 {hospital.mission}
               </p>
             )}
@@ -597,7 +597,7 @@ export default function HospitalProfile() {
                 {[...hospital.specialties, ...hospital.departments].map((tag) => (
                   <span
                     key={tag}
-                    className="inline-flex rounded-md bg-muted/60 px-2 py-0.5 text-xs text-muted-foreground"
+                    className="inline-flex rounded-md bg-muted/60 px-2 py-0.5 lg:px-2.5 lg:py-1 text-xs lg:text-sm text-muted-foreground"
                   >
                     {tag}
                   </span>
@@ -609,10 +609,10 @@ export default function HospitalProfile() {
 
         {/* ── Location ── */}
         {(hospital.address || mapsUrl) && (
-          <section className="px-4 py-5 border-b border-border">
+          <section className="px-4 lg:px-8 py-5 lg:py-7 border-b border-border">
             <SectionLabel>Location</SectionLabel>
             {hospital.address && (
-              <p className="text-sm text-muted-foreground leading-relaxed mb-3">
+              <p className="text-sm lg:text-base text-muted-foreground leading-relaxed mb-3">
                 {hospital.address}
                 {locationParts && `, ${locationParts}`}
               </p>
@@ -633,25 +633,25 @@ export default function HospitalProfile() {
                 href={mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary/80 transition-colors"
+                className="inline-flex items-center gap-1.5 text-sm lg:text-base font-medium text-primary hover:text-primary/80 transition-colors"
               >
                 Open in Google Maps
-                <ExternalLink className="h-3.5 w-3.5" />
+                <ExternalLink className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
               </a>
             )}
           </section>
         )}
 
         {/* ── FAQ ── */}
-        <section className="px-4 py-5">
+        <section className="px-4 lg:px-8 py-5 lg:py-7">
           <SectionLabel>FAQ</SectionLabel>
           <Accordion type="single" collapsible className="w-full -mx-1">
             {faqItems.map((item, i) => (
               <AccordionItem key={i} value={`faq-${i}`} className="border-border/60">
-                <AccordionTrigger className="text-sm text-left py-3 hover:no-underline">
+                <AccordionTrigger className="text-sm lg:text-base text-left py-3 lg:py-4 hover:no-underline">
                   {item.question}
                 </AccordionTrigger>
-                <AccordionContent className="text-sm text-muted-foreground leading-relaxed pb-3">
+                <AccordionContent className="text-sm lg:text-base text-muted-foreground leading-relaxed pb-3 lg:pb-4">
                   {item.answer}
                 </AccordionContent>
               </AccordionItem>
