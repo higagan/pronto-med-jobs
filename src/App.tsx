@@ -11,6 +11,7 @@ import MinimalProfileDetails from "./pages/MinimalProfileDetails";
 import Jobs from "./pages/Jobs";
 import ProfessionalProfile from "./pages/ProfessionalProfile";
 import Admin from "./pages/Admin";
+import AdminLogin from "./pages/AdminLogin";
 import AdminMetrics from "./pages/AdminMetrics";
 import NearbyJobs from "./pages/NearbyJobs";
 import HospitalProfile from "./pages/HospitalProfile";
@@ -50,6 +51,7 @@ const App = () => (
           <Route path="/jobs/:slug" element={<Jobs />} />
           <Route path="/profile" element={<ProfessionalProfile />} />
           <Route path="/profile/:id" element={<ProfessionalProfile />} />
+          <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/admin/metrics" element={<AdminMetrics />} />
           <Route path="/nearby" element={<NearbyJobs />} />

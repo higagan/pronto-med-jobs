@@ -7,15 +7,15 @@ import {
   BarChart3,
   ExternalLink,
   Loader2,
+  LogOut,
   RefreshCw,
   Shield,
 } from "lucide-react";
-import Navigation from "@/components/Navigation";
 import MetricCard from "@/components/admin/MetricCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useAdminAccess } from "@/hooks/useAdminAccess";
-import { supabase } from "@/integrations/supabase/client";
+import { useAdminGate } from "@/hooks/useAdminGate";
+import { getFounderGateToken } from "@/lib/founder-gate";
 import type { FounderMetricsPayload } from "@/lib/founder-metrics-types";
 import { cn } from "@/lib/utils";
 
@@ -61,7 +61,7 @@ function formatEventName(name: string) {
 }
 
 export default function AdminMetrics() {
-  const { loading: authLoading, isAdmin } = useAdminAccess();
+  const { loading: authLoading, isAuthed, logout } = useAdminGate();
   const [metrics, setMetrics] = useState<FounderMetricsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -70,13 +70,13 @@ export default function AdminMetrics() {
     setLoading(true);
     setError(null);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) {
+      const token = getFounderGateToken();
+      if (!token) {
         setError("Not authenticated");
         return;
       }
       const res = await fetch("/api/founder-metrics", {
-        headers: { Authorization: `Bearer ${session.access_token}` },
+        headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -91,8 +91,8 @@ export default function AdminMetrics() {
   }, []);
 
   useEffect(() => {
-    if (isAdmin) fetchMetrics();
-  }, [isAdmin, fetchMetrics]);
+    if (isAuthed) fetchMetrics();
+  }, [isAuthed, fetchMetrics]);
 
   if (authLoading) {
     return (
@@ -102,12 +102,10 @@ export default function AdminMetrics() {
     );
   }
 
-  if (!isAdmin) return null;
+  if (!isAuthed) return null;
 
   return (
     <div className="min-h-screen bg-background">
-      <Navigation />
-
       <header className="border-b border-border bg-card">
         <div className="container mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -127,16 +125,22 @@ export default function AdminMetrics() {
               </p>
             </div>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={fetchMetrics}
-            disabled={loading}
-            className="gap-2 self-start sm:self-auto"
-          >
-            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-            Refresh
-          </Button>
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchMetrics}
+              disabled={loading}
+              className="gap-2"
+            >
+              <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+              Refresh
+            </Button>
+            <Button variant="outline" size="sm" onClick={logout} className="gap-2">
+              <LogOut className="h-4 w-4" />
+              Lock
+            </Button>
+          </div>
         </div>
       </header>
 
