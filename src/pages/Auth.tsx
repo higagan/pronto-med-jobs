@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { track } from "@vercel/analytics";
+import { track } from "@/lib/product-analytics";
 import { supabase } from "@/integrations/supabase/client";
 import { setSentryUser, clearSentryUser, captureSupabaseError } from "@/lib/sentry";
 

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { track } from "@vercel/analytics";
+import { track } from "@/lib/product-analytics";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

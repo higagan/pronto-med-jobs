@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { format } from "date-fns";
-import { track } from "@vercel/analytics";
+import { track } from "@/lib/product-analytics";
 import { supabase } from "@/integrations/supabase/client";
 import Navigation from "@/components/Navigation";
 import SEO from "@/components/SEO";

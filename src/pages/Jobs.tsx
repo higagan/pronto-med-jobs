@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { track } from "@vercel/analytics";
+import { track } from "@/lib/product-analytics";
 import { Button } from "@/components/ui/button";
 import { Briefcase, Search, Filter, LocateFixed, MapPin, Loader2, Zap, X, ArrowLeft } from "lucide-react";
 import Navigation from "@/components/Navigation";

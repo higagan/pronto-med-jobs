@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { track } from "@vercel/analytics";
+import { track } from "@/lib/product-analytics";
 import { supabase } from "@/integrations/supabase/client";
 
 function safeRedirect(path: string | null): string {
