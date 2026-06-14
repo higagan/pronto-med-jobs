@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { saveJobApplyRedirect, consumePendingApply } from "@/lib/auth-redirect";
 import { track } from "@/lib/product-analytics";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -104,6 +105,14 @@ export default function JobDetailsView({
           ).length;
           const completion = Math.round((filledFields / fields.length) * 100);
           setProfileCompletion(completion);
+
+          if (
+            !appData &&
+            completion >= 70 &&
+            consumePendingApply(job.id)
+          ) {
+            setShowApplyDialog(true);
+          }
         }
       }
     };
@@ -125,11 +134,7 @@ export default function JobDetailsView({
         title: "Sign in required",
         description: "Please sign in to apply for this position.",
       });
-      // Preserve full job URL (including ?via= param) so auth flow returns here
-      sessionStorage.setItem(
-        "mb_auth_redirect",
-        window.location.pathname + window.location.search
-      );
+      saveJobApplyRedirect(job);
       navigate("/auth");
     } else if (profileCompletion < 70) {
       toast({
@@ -184,6 +189,13 @@ export default function JobDetailsView({
       setCoverLetter("");
       setHasApplied(true);
       onUpdate();
+
+      if (job.slug) {
+        const target = `/jobs/${job.slug}${window.location.search}`;
+        if (window.location.pathname !== `/jobs/${job.slug}`) {
+          navigate(target, { replace: true });
+        }
+      }
     } catch (error: any) {
       const isDuplicate = error.message?.includes("duplicate") || error.code === "23505";
       toast({

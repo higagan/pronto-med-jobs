@@ -10,3 +10,21 @@ export function saveAuthRedirect(path?: string) {
   const target = path ?? window.location.pathname + window.location.search;
   sessionStorage.setItem("mb_auth_redirect", target);
 }
+
+const PENDING_APPLY_KEY = "mb_pending_apply";
+
+/** Remember return path by job slug so auth lands back on the same shift. */
+export function saveJobApplyRedirect(job: { slug?: string | null; id: string }) {
+  const query = window.location.search;
+  const path = job.slug ? `/jobs/${job.slug}${query}` : `/jobs/${job.id}${query}`;
+  sessionStorage.setItem("mb_auth_redirect", path);
+  sessionStorage.setItem(PENDING_APPLY_KEY, job.id);
+}
+
+/** Re-open apply dialog after login when user originally tapped Apply. */
+export function consumePendingApply(jobId: string): boolean {
+  const pending = sessionStorage.getItem(PENDING_APPLY_KEY);
+  if (pending !== jobId) return false;
+  sessionStorage.removeItem(PENDING_APPLY_KEY);
+  return true;
+}
