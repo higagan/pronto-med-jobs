@@ -249,9 +249,19 @@ export default function JobDetailsView({
 
               {/* Facility */}
               <div className="flex flex-wrap items-center gap-2 mb-2">
-                <span className="text-lg font-semibold text-foreground">
-                  {job.hospital_profiles?.hospital_name || "Hospital"}
-                </span>
+                {job.hospital_profiles?.slug ? (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/hospitals/${job.hospital_profiles.slug}`)}
+                    className="text-lg font-semibold text-foreground hover:text-primary transition-colors text-left"
+                  >
+                    {job.hospital_profiles.hospital_name || "Hospital"}
+                  </button>
+                ) : (
+                  <span className="text-lg font-semibold text-foreground">
+                    {job.hospital_profiles?.hospital_name || "Hospital"}
+                  </span>
+                )}
               </div>
 
               {/* Location */}

@@ -18,12 +18,45 @@
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
+DO $$ BEGIN
+  CREATE TYPE public.hospital_type AS ENUM (
+    'hospital', 'clinic', 'diagnostic_centre', 'wellness_centre'
+  );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
 -- Add tracking columns if they don't exist yet
 -- (idempotent — safe to run even after 20260614200000 migration)
 ALTER TABLE public.profiles             ADD COLUMN IF NOT EXISTS data_source  TEXT;
 ALTER TABLE public.profiles             ADD COLUMN IF NOT EXISTS is_seed_data BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE public.hospital_profiles    ADD COLUMN IF NOT EXISTS data_source  TEXT;
 ALTER TABLE public.hospital_profiles    ADD COLUMN IF NOT EXISTS is_seed_data BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.hospital_profiles    ADD COLUMN IF NOT EXISTS hospital_type public.hospital_type NOT NULL DEFAULT 'hospital';
+ALTER TABLE public.hospital_profiles    ADD COLUMN IF NOT EXISTS logo_url TEXT;
+ALTER TABLE public.hospital_profiles    ADD COLUMN IF NOT EXISTS website TEXT;
+ALTER TABLE public.hospital_profiles    ADD COLUMN IF NOT EXISTS phone TEXT;
+ALTER TABLE public.hospital_profiles    ADD COLUMN IF NOT EXISTS mission TEXT;
+ALTER TABLE public.hospital_profiles    ADD COLUMN IF NOT EXISTS specialties TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE public.hospital_profiles    ADD COLUMN IF NOT EXISTS departments TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE public.hospital_profiles    ADD COLUMN IF NOT EXISTS nabh_accredited BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.hospital_profiles    ADD COLUMN IF NOT EXISTS certifications TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE public.hospital_profiles    ADD COLUMN IF NOT EXISTS is_verified BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.hospital_profiles    ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ;
+ALTER TABLE public.hospital_profiles    ADD COLUMN IF NOT EXISTS years_in_operation INTEGER;
+ALTER TABLE public.hospital_profiles    ADD COLUMN IF NOT EXISTS awards TEXT[] NOT NULL DEFAULT '{}';
+
+CREATE TABLE IF NOT EXISTS public.hospital_reviews (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  hospital_id UUID NOT NULL REFERENCES public.hospital_profiles(id) ON DELETE CASCADE,
+  rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
+  review_text TEXT NOT NULL,
+  role_title TEXT NOT NULL,
+  specialty TEXT,
+  shift_completed_date DATE,
+  is_seed_data BOOLEAN NOT NULL DEFAULT FALSE,
+  data_source TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 ALTER TABLE public.professional_profiles ADD COLUMN IF NOT EXISTS data_source TEXT;
 ALTER TABLE public.professional_profiles ADD COLUMN IF NOT EXISTS is_seed_data BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE public.job_posts            ADD COLUMN IF NOT EXISTS data_source  TEXT;
@@ -165,6 +198,7 @@ BEGIN
   -- CLEANUP — removes all previous seed data (safe to re-run)
   -- ══════════════════════════════════════════════════════════
   DELETE FROM public.applications       WHERE is_seed_data = TRUE;
+  DELETE FROM public.hospital_reviews   WHERE is_seed_data = TRUE;
   DELETE FROM public.job_posts          WHERE is_seed_data = TRUE;
   DELETE FROM public.professional_profiles WHERE is_seed_data = TRUE;
   DELETE FROM public.hospital_profiles  WHERE is_seed_data = TRUE;
@@ -729,6 +763,64 @@ BEGIN
     status       = EXCLUDED.status,
     is_seed_data = TRUE,
     data_source  = 'seed';
+
+  -- Enrich hospital public profile fields for demo/testing
+  UPDATE public.hospital_profiles SET
+    hospital_type = 'hospital',
+    is_verified = TRUE,
+    verified_at = NOW(),
+    nabh_accredited = TRUE,
+    years_in_operation = 25,
+    phone = '+91 80 2222 1000',
+    website = 'https://www.manipalhospitals.com',
+    mission = 'Delivering affordable, accessible healthcare with clinical excellence.',
+    specialties = ARRAY['Cardiology', 'Orthopedics', 'Emergency Medicine', 'Neurology', 'Oncology'],
+    departments = ARRAY['Emergency', 'ICU', 'Cardiology', 'Orthopedics', 'Pediatrics'],
+    certifications = ARRAY['NABH', 'JCI'],
+    awards = ARRAY['Best Multi-Speciality Hospital — Karnataka 2024']
+  WHERE id = hp03;
+
+  UPDATE public.hospital_profiles SET
+    hospital_type = 'hospital',
+    is_verified = TRUE,
+    verified_at = NOW(),
+    nabh_accredited = TRUE,
+    years_in_operation = 18,
+    phone = '+91 80 2222 2000',
+    mission = 'Excellence in patient care through innovation and compassion.',
+    specialties = ARRAY['Cardiology', 'Neurology', 'Oncology', 'Emergency Medicine'],
+    departments = ARRAY['Emergency', 'ICU', 'Cardiology', 'Surgery'],
+    certifications = ARRAY['NABH']
+  WHERE id = hp02;
+
+  UPDATE public.hospital_profiles SET
+    hospital_type = 'hospital',
+    is_verified = TRUE,
+    verified_at = NOW(),
+    years_in_operation = 12,
+    mission = 'Quality healthcare for the IT corridor of Bangalore.',
+    specialties = ARRAY['Emergency Medicine', 'Orthopedics', 'General Medicine'],
+    departments = ARRAY['Emergency', 'ICU', 'Orthopedics']
+  WHERE id = hp06;
+
+  UPDATE public.hospital_profiles SET
+    hospital_type = 'hospital',
+    is_verified = TRUE,
+    nabh_accredited = TRUE,
+    years_in_operation = 30,
+    certifications = ARRAY['NABH', 'JCI']
+  WHERE id IN (hp01, hp10, hp13, hp14);
+
+  INSERT INTO public.hospital_reviews
+    (hospital_id, rating, review_text, role_title, specialty, shift_completed_date, is_seed_data, data_source)
+  VALUES
+    (hp03, 5, 'Well organized shifts. Payments received on time. ICU team was supportive throughout the night shift.', 'ICU Nurse', 'Critical Care', DATE '2026-05-15', TRUE, 'seed'),
+    (hp03, 5, 'Good support staff and clear handover process. Would work here again.', 'General Physician', 'Internal Medicine', DATE '2026-04-20', TRUE, 'seed'),
+    (hp03, 4, 'Professional environment. Shift timings were as advertised.', 'Staff Nurse', 'General Nursing', DATE '2026-03-10', TRUE, 'seed'),
+    (hp02, 5, 'Smooth onboarding for locum shift. Hospital admin was responsive.', 'Emergency Physician', 'Emergency Medicine', DATE '2026-05-01', TRUE, 'seed'),
+    (hp02, 4, 'Busy emergency department but well-staffed. Compensation was fair.', 'Staff Nurse', 'Emergency Nursing', DATE '2026-04-12', TRUE, 'seed'),
+    (hp06, 5, 'Excellent coordination for orthopaedic OT shift. Highly recommend.', 'OT Technician', 'Operation Theatre', DATE '2026-06-01', TRUE, 'seed'),
+    (hp06, 5, 'Payments on time. Clear shift expectations communicated upfront.', 'ICU Nurse', 'Critical Care', DATE '2026-05-22', TRUE, 'seed');
 
   RAISE NOTICE '====================================================';
   RAISE NOTICE 'Seed complete.';
