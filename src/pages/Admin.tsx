@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import { User } from "@supabase/supabase-js";
+import { saveAuthRedirect } from "@/lib/auth-redirect";
 import { BarChart3, Loader2, LogOut } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -18,18 +19,11 @@ export default function Admin() {
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
-    checkAdminAccess();
-  }, []);
+    let cancelled = false;
+    let authResolved = false;
 
-  const checkAdminAccess = async () => {
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      if (!session) {
-        navigate("/auth");
-        return;
-      }
-
+    async function verifyAdmin(session: Session) {
+      if (cancelled || authResolved) return;
       setUser(session.user);
 
       const { data: roleData, error } = await supabase
@@ -39,23 +33,70 @@ export default function Admin() {
         .eq("role", "admin")
         .maybeSingle();
 
-      if (error) throw error;
+      if (cancelled) return;
+
+      if (error) {
+        toast.error("Failed to verify admin access");
+        navigate("/dashboard");
+        authResolved = true;
+        setLoading(false);
+        return;
+      }
 
       if (!roleData) {
         toast.error("Access denied. Admin privileges required.");
         navigate("/dashboard");
+        authResolved = true;
+        setLoading(false);
         return;
       }
 
       setIsAdmin(true);
-    } catch (error) {
-      console.error("Error checking admin access:", error);
-      toast.error("Failed to verify admin access");
-      navigate("/dashboard");
-    } finally {
+      authResolved = true;
       setLoading(false);
     }
-  };
+
+    function redirectToAuth() {
+      if (cancelled || authResolved) return;
+      saveAuthRedirect();
+      navigate("/auth");
+      authResolved = true;
+      setLoading(false);
+    }
+
+    async function handleSession(session: Session | null) {
+      if (cancelled || authResolved) return;
+      if (!session) {
+        redirectToAuth();
+        return;
+      }
+      await verifyAdmin(session);
+    }
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) void handleSession(session);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "INITIAL_SESSION" || event === "SIGNED_IN") {
+        void handleSession(session);
+      } else if (event === "SIGNED_OUT") {
+        redirectToAuth();
+      }
+    });
+
+    const timeout = window.setTimeout(async () => {
+      if (authResolved || cancelled) return;
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) redirectToAuth();
+    }, 800);
+
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+      window.clearTimeout(timeout);
+    };
+  }, [navigate]);
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();

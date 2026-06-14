@@ -2,13 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { track } from "@/lib/product-analytics";
 import { supabase } from "@/integrations/supabase/client";
-
-function safeRedirect(path: string | null): string {
-  if (!path) return "/dashboard";
-  if (!path.startsWith("/") || path.startsWith("//")) return "/dashboard";
-  if (/^\/(jobs|dashboard|profile)/.test(path)) return path;
-  return "/dashboard";
-}
+import { safeRedirect } from "@/lib/auth-redirect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

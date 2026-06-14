@@ -3,19 +3,12 @@ import { useNavigate } from "react-router-dom";
 import { track } from "@/lib/product-analytics";
 import { supabase } from "@/integrations/supabase/client";
 import { setSentryUser, clearSentryUser, captureSupabaseError } from "@/lib/sentry";
+import { safeRedirect } from "@/lib/auth-redirect";
 
 /**
  * Validates a redirect path from sessionStorage before navigating.
  * Only allows same-origin internal paths to prevent open redirect attacks.
  */
-function safeRedirect(path: string | null): string {
-  if (!path) return "/dashboard";
-  // Must start with exactly one "/" — rejects "//" (protocol-relative) and external URLs
-  if (!path.startsWith("/") || path.startsWith("//")) return "/dashboard";
-  // Allowlist: only permitted internal path prefixes
-  if (/^\/(jobs|dashboard|profile)/.test(path)) return path;
-  return "/dashboard";
-}
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
