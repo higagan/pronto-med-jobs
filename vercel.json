@@ -4,8 +4,7 @@
     { "source": "/jobs", "destination": "/api/render" },
     { "source": "/jobs/:path*", "destination": "/api/render" },
     { "source": "/hospitals/:path*", "destination": "/api/render-hospital" },
-    { "handle": "filesystem" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
   "redirects": [
     {
