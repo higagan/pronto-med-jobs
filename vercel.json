@@ -3,7 +3,8 @@
     { "source": "/sitemap.xml", "destination": "/api/sitemap.xml" },
     { "source": "/jobs", "destination": "/api/render" },
     { "source": "/jobs/:path*", "destination": "/api/render" },
-    { "source": "/hospitals/:path*", "destination": "/api/render-hospital" }
+    { "source": "/hospitals/:path*", "destination": "/api/render-hospital" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
   "redirects": [
     {
