@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
+import { saveJobApplyRedirect } from "@/lib/auth-redirect";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -108,6 +109,7 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
         title: "Sign in required",
         description: "Please sign in to apply for this position",
       });
+      saveJobApplyRedirect(job);
       navigate("/auth");
     } else if (profileCompletion < 70) {
       toast({

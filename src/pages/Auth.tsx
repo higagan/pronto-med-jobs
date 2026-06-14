@@ -48,6 +48,7 @@ export default function Auth() {
   const [showEmailForm, setShowEmailForm] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotSent, setForgotSent] = useState(false);
+  const verifyOtpInFlight = useRef(false);
 
   useEffect(() => {
     // Handle OAuth callback (hash-based redirect from Supabase)
@@ -390,15 +391,21 @@ export default function Auth() {
 
   const handleVerifyOTP = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Guard against double-submit from auto-submit onChange + button click
-    if (loading) return;
+    await verifyOtpCode(otp);
+  };
+
+  const verifyOtpCode = async (code: string) => {
+    if (verifyOtpInFlight.current || loading) return;
+    if (code.length !== 6) return;
+
+    verifyOtpInFlight.current = true;
     setLoading(true);
 
     try {
       const { data, error } = await supabase.auth.verifyOtp({
         phone: phoneNumber,
-        token: otp,
-        type: 'sms',
+        token: code,
+        type: "sms",
       });
 
       if (error) throw error;
@@ -408,8 +415,7 @@ export default function Auth() {
           title: "Welcome!",
           description: "You've been successfully logged in. Ready to find your next opportunity.",
         });
-        // Auto-create account if new user, then check profile
-        checkProfileAndRedirect(data.user.id);
+        await checkProfileAndRedirect(data.user.id);
       }
     } catch (error: any) {
       toast({
@@ -419,6 +425,7 @@ export default function Auth() {
       });
     } finally {
       setLoading(false);
+      verifyOtpInFlight.current = false;
     }
   };
 
@@ -606,10 +613,8 @@ export default function Auth() {
                 value={otp}
                 onChange={(value) => {
                   setOtp(value);
-                  // Auto-submit when all 6 digits are entered
                   if (value.length === 6) {
-                    const fakeEvent = { preventDefault: () => {} } as React.FormEvent;
-                    handleVerifyOTP(fakeEvent);
+                    void verifyOtpCode(value);
                   }
                 }}
               >

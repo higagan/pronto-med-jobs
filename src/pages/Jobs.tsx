@@ -66,6 +66,16 @@ export default function Jobs() {
     fetchJobs();
     checkAuthAndFetchProfile();
     detectUserLocation();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
+        void checkAuthAndFetchProfile();
+      } else if (event === "SIGNED_OUT") {
+        setProfessionalId(undefined);
+      }
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
   // Auto-select first job only when no slug is in the URL.
@@ -337,6 +347,10 @@ export default function Jobs() {
     }
   };
 
+  const handleJobApplied = useCallback(() => {
+    void checkAuthAndFetchProfile();
+  }, []);
+
   // Derive SEO from selected job when on /jobs/:slug, otherwise generic listing SEO
   const pageSEO = selectedJob && slug
     ? buildJobDetailSEO(selectedJob as PublicJobPost)
@@ -591,7 +605,7 @@ export default function Jobs() {
                 <JobDetailsView
                   job={selectedJob}
                   professionalId={professionalId}
-                  onUpdate={fetchJobs}
+                  onUpdate={handleJobApplied}
                   showLoginPrompt={!professionalId}
                   userLocation={userLocation}
                 />
@@ -626,7 +640,7 @@ export default function Jobs() {
                   <JobDetailsView
                     job={selectedJob}
                     professionalId={professionalId}
-                    onUpdate={fetchJobs}
+                    onUpdate={handleJobApplied}
                     showLoginPrompt={!professionalId}
                     userLocation={userLocation}
                   />
