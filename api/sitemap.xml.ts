@@ -1,10 +1,10 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { SITE_URL, ALL_LANDING_SLUGS } from "../src/lib/job-constants";
+import { SITE_URL, ALL_LANDING_SLUGS } from "../src/lib/job-constants.js";
 import {
   fetchBlogSlugs,
   fetchFacilitySlugs,
   fetchOpenJobs,
-} from "./_lib/jobs-data";
+} from "./_lib/jobs-data.js";
 
 function urlEntry(loc: string, changefreq: string, priority: string): string {
   return `  <url><loc>${loc}</loc><changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`;

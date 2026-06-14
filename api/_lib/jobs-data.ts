@@ -1,7 +1,7 @@
-import { getSupabase } from "./supabase";
-import { PUBLIC_JOB_SELECT, PublicJobPost } from "../../src/lib/job-types";
-import { filterJobsByLanding, resolveLandingSlug } from "../../src/lib/job-filters";
-import { LandingSlug } from "../../src/lib/job-constants";
+import { getSupabase } from "./supabase.js";
+import { PUBLIC_JOB_SELECT, PublicJobPost } from "../../src/lib/job-types.js";
+import { filterJobsByLanding, resolveLandingSlug } from "../../src/lib/job-filters.js";
+import { LandingSlug } from "../../src/lib/job-constants.js";
 
 export async function fetchOpenJobs(): Promise<PublicJobPost[]> {
   const supabase = getSupabase();

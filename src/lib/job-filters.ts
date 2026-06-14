@@ -5,8 +5,8 @@ import {
   PROFESSION_FILTER_KEYWORDS,
   ProfessionLandingSlug,
   isLandingSlug,
-} from "./job-constants";
-import { PublicJobPost } from "./job-types";
+} from "./job-constants.js";
+import { PublicJobPost } from "./job-types.js";
 
 function matchesKeywords(job: PublicJobPost, keywords: string[]): boolean {
   const haystack = [

@@ -1,5 +1,5 @@
-import { SITE_URL } from "./job-constants";
-import { PublicJobPost } from "./job-types";
+import { SITE_URL } from "./job-constants.js";
+import { PublicJobPost } from "./job-types.js";
 
 export interface PageSEO {
   title: string;
