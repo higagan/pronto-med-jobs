@@ -21,6 +21,8 @@ type ShareableJob = Pick<
 interface ShareJobButtonProps {
   job: ShareableJob;
   className?: string;
+  /** Size passed to the trigger Button. Default "sm" for desktop header; use "default" in mobile bottom bar for a 40px touch target. */
+  buttonSize?: "default" | "sm" | "lg" | "icon";
 }
 
 interface ShareChannel {
@@ -31,7 +33,7 @@ interface ShareChannel {
   action: () => void;
 }
 
-export default function ShareJobButton({ job, className }: ShareJobButtonProps) {
+export default function ShareJobButton({ job, className, buttonSize = "sm" }: ShareJobButtonProps) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -141,7 +143,7 @@ export default function ShareJobButton({ job, className }: ShareJobButtonProps) 
     <div className={cn("relative", className)}>
       <Button
         variant="outline"
-        size="sm"
+        size={buttonSize}
         onClick={handleNative}
         className="gap-2"
         aria-label="Share this job"

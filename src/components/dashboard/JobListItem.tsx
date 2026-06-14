@@ -1,7 +1,7 @@
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { calculateDistance, formatDistance, extractLocality } from "@/lib/distance";
-import { Clock, MapPin, Zap } from "lucide-react";
+import { ChevronRight, Clock, MapPin, Zap } from "lucide-react";
 
 interface JobListItemProps {
   job: any;
@@ -40,62 +40,73 @@ export default function JobListItem({ job, isSelected, onClick, userLocation }: 
       onClick={onClick}
       className={cn(
         "px-5 py-5 border-b border-border cursor-pointer transition-all duration-200",
-        isSelected 
-          ? "bg-accent border-l-4 border-l-primary" 
+        isSelected
+          // Desktop: yellow accent fill signals the loaded right panel
+          // Mobile: subtle tint only — no yellow, list is full-screen and there is no panel
+          ? "bg-primary/5 border-l-4 border-l-primary"
           : "hover:bg-muted/50 border-l-4 border-l-transparent"
       )}
       role="button"
       tabIndex={0}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          {/* Job Title */}
-          <h3 className={cn(
-            "text-[15px] font-semibold line-clamp-2 leading-snug",
-            isSelected ? "text-primary" : "text-foreground"
-          )}>
-            {job.title}
-          </h3>
-          {/* Facility */}
-          <div className="mt-1 flex items-center gap-2 min-w-0">
-            <span className="text-sm text-muted-foreground truncate">
-              {job.hospital_profiles?.hospital_name || "Hospital"}
-            </span>
+      {/* Flex wrapper: card content + mobile chevron affordance */}
+      <div className="flex items-center gap-2">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              {/* Job Title */}
+              <h3 className={cn(
+                "text-[15px] font-semibold line-clamp-2 leading-snug",
+                isSelected ? "text-primary" : "text-foreground"
+              )}>
+                {job.title}
+              </h3>
+              {/* Facility */}
+              <div className="mt-1 flex items-center gap-2 min-w-0">
+                <span className="text-sm text-foreground/80 font-medium truncate">
+                  {job.hospital_profiles?.hospital_name || "Hospital"}
+                </span>
+              </div>
+            </div>
+
+            {/* Pay (top-right) */}
+            <div className="flex-shrink-0 text-right">
+              <div className="text-sm font-semibold text-foreground whitespace-nowrap">
+                ₹{job.compensation}/hr
+              </div>
+              <div className="text-xs text-muted-foreground whitespace-nowrap">
+                {format(new Date(job.shift_date), "EEE, MMM d")}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <MapPin className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+              <span className={cn("truncate", distance !== null ? "text-primary font-medium" : "text-muted-foreground")}>
+                {getLocationDisplay()}
+              </span>
+              {/* Nearby pill for <10km */}
+              {distance !== null && distance < 10 && (
+                <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-secondary/15 text-secondary flex-shrink-0">
+                  <Zap className="h-2.5 w-2.5" />
+                  Nearby
+                </span>
+              )}
+            </div>
+            <span className="text-muted-foreground/60">•</span>
+            <div className="flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+              <span className="text-muted-foreground">
+                {job.shift_start_time.slice(0, 5)} – {job.shift_end_time.slice(0, 5)}
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Pay (top-right) */}
-        <div className="flex-shrink-0 text-right">
-          <div className="text-sm font-semibold text-foreground whitespace-nowrap">
-            ₹{job.compensation}/hr
-          </div>
-          <div className="text-xs text-muted-foreground whitespace-nowrap">
-            {format(new Date(job.shift_date), "MMM d")}
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <MapPin className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
-          <span className={cn("truncate", distance !== null ? "text-primary font-medium" : "text-muted-foreground")}>
-            {getLocationDisplay()}
-          </span>
-          {/* Nearby pill for <10km */}
-          {distance !== null && distance < 10 && (
-            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-secondary/15 text-secondary flex-shrink-0">
-              <Zap className="h-2.5 w-2.5" />
-              Nearby
-            </span>
-          )}
-        </div>
-        <span className="text-muted-foreground/60">•</span>
-        <div className="flex items-center gap-1.5">
-          <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="text-muted-foreground">
-            {job.shift_start_time.slice(0, 5)} – {job.shift_end_time.slice(0, 5)}
-          </span>
-        </div>
+        {/* Mobile-only chevron — signals that tapping opens a full detail view.
+            Hidden on desktop where the split panel makes the affordance obvious. */}
+        <ChevronRight className="h-4 w-4 text-muted-foreground/35 flex-shrink-0 lg:hidden" />
       </div>
     </div>
   );
