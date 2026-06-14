@@ -12,6 +12,8 @@
       "permanent": true
     },
     {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "www.medibrick.com" }],
       "destination": "https://medibrick.com/$1",
       "permanent": true
     },
