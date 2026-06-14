@@ -6,17 +6,24 @@ import {
   HospitalReview,
   PUBLIC_HOSPITAL_SELECT,
   PublicHospitalProfile,
+  isUuid,
 } from "../../src/lib/hospital-types.js";
 
 export async function fetchHospitalBySlug(
   slug: string
 ): Promise<PublicHospitalProfile | null> {
   const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from("hospital_profiles")
-    .select(PUBLIC_HOSPITAL_SELECT)
-    .or(`slug.eq.${slug},id.eq.${slug}`)
-    .maybeSingle();
+
+  // Only match id when the param is a UUID — slug strings like
+  // "manipal-hospital-old-airport-road" cause a Postgres error in id.eq.
+  let query = supabase.from("hospital_profiles").select(PUBLIC_HOSPITAL_SELECT);
+  if (isUuid(slug)) {
+    query = query.or(`slug.eq.${slug},id.eq.${slug}`);
+  } else {
+    query = query.eq("slug", slug);
+  }
+
+  const { data, error } = await query.maybeSingle();
 
   if (error) throw error;
   return (data as unknown as PublicHospitalProfile | null) ?? null;

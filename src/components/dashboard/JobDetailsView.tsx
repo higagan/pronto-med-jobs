@@ -253,7 +253,7 @@ export default function JobDetailsView({
                   <button
                     type="button"
                     onClick={() => navigate(`/hospitals/${job.hospital_profiles.slug}`)}
-                    className="text-lg font-semibold text-foreground hover:text-primary transition-colors text-left"
+                    className="text-lg font-semibold text-primary hover:text-primary/80 transition-colors text-left underline-offset-2 hover:underline"
                   >
                     {job.hospital_profiles.hospital_name || "Hospital"}
                   </button>
