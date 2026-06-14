@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { requireAdmin } from "./_lib/admin-auth.js";
+import { requireAdminGate } from "./_lib/admin-gate.js";
 import { fetchFounderMetrics } from "./_lib/founder-metrics-data.js";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -8,7 +8,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    await requireAdmin(req);
+    requireAdminGate(req);
     const metrics = await fetchFounderMetrics();
     res.setHeader("Cache-Control", "private, max-age=60");
     return res.status(200).json(metrics);
