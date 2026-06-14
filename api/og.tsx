@@ -8,6 +8,75 @@ const h = React.createElement;
 export default function handler(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
+    const ogType = searchParams.get("type") || "job";
+
+    if (ogType === "hospital") {
+      const name = (searchParams.get("name") || "Healthcare Facility").slice(0, 60);
+      const city = (searchParams.get("city") || "India").slice(0, 40);
+      const openings = searchParams.get("openings") || "0";
+
+      const hospitalElement = h(
+        "div",
+        {
+          style: {
+            width: "100%", height: "100%", display: "flex",
+            flexDirection: "column", justifyContent: "space-between",
+            backgroundColor: "#0A0F0E", padding: "56px 64px",
+            fontFamily: "sans-serif", position: "relative",
+          },
+        },
+        h("div", { style: { display: "flex", alignItems: "center", gap: "10px" } },
+          h("div", {
+            style: {
+              width: "36px", height: "36px", borderRadius: "8px",
+              backgroundColor: "#00D4AA", display: "flex",
+              alignItems: "center", justifyContent: "center",
+            },
+          },
+            h("div", { style: { width: "18px", height: "18px", backgroundColor: "#0A0F0E", borderRadius: "4px" } }),
+          ),
+          h("span", { style: { color: "#00D4AA", fontSize: "22px", fontWeight: 700 } }, "MediBricks"),
+        ),
+        h("div", { style: { display: "flex", flexDirection: "column", gap: "12px" } },
+          h("div", {
+            style: {
+              display: "flex", width: "fit-content",
+              backgroundColor: "rgba(0,212,170,0.12)",
+              border: "1px solid rgba(0,212,170,0.3)",
+              borderRadius: "6px", padding: "4px 14px",
+            },
+          },
+            h("span", { style: { color: "#00D4AA", fontSize: "16px", fontWeight: 600 } }, "Healthcare Facility"),
+          ),
+          h("div", {
+            style: { color: "#F5F5F5", fontSize: "52px", fontWeight: 800, lineHeight: 1.15 },
+          }, name),
+          h("div", { style: { color: "#9CA3AF", fontSize: "26px" } }, city),
+        ),
+        h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "flex-end" } },
+          h("div", { style: { display: "flex", flexDirection: "column" } },
+            h("span", {
+              style: {
+                color: "#6B7280", fontSize: "13px", fontWeight: 600,
+                textTransform: "uppercase", letterSpacing: "1px", marginBottom: "4px",
+              },
+            }, "Open Shifts"),
+            h("span", { style: { color: "#00D4AA", fontSize: "36px", fontWeight: 700 } }, openings),
+          ),
+          h("div", { style: { color: "#4B5563", fontSize: "16px" } }, "medibrick.com"),
+        ),
+        h("div", {
+          style: {
+            position: "absolute", top: 0, right: 0, bottom: 0, width: "320px",
+            backgroundImage:
+              "linear-gradient(rgba(0,212,170,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,212,170,0.03) 1px, transparent 1px)",
+            backgroundSize: "32px 32px",
+          },
+        }),
+      );
+
+      return new ImageResponse(hospitalElement, { width: 1200, height: 630 });
+    }
 
     const title    = (searchParams.get("title")    || "Healthcare Shift").slice(0, 80);
     const hospital = (searchParams.get("hospital") || "Hospital").slice(0, 60);

@@ -2,9 +2,9 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { SITE_URL, ALL_LANDING_SLUGS } from "../src/lib/job-constants.js";
 import {
   fetchBlogSlugs,
-  fetchFacilitySlugs,
   fetchOpenJobs,
 } from "./_lib/jobs-data.js";
+import { fetchHospitalSlugs } from "./_lib/hospital-data.js";
 
 function urlEntry(loc: string, changefreq: string, priority: string): string {
   return `  <url><loc>${loc}</loc><changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`;
@@ -12,10 +12,10 @@ function urlEntry(loc: string, changefreq: string, priority: string): string {
 
 export default async function handler(_req: VercelRequest, res: VercelResponse) {
   try {
-    const [jobs, blogSlugs, facilitySlugs] = await Promise.all([
+    const [jobs, blogSlugs, hospitalSlugs] = await Promise.all([
       fetchOpenJobs(),
       fetchBlogSlugs(),
-      fetchFacilitySlugs(),
+      fetchHospitalSlugs(),
     ]);
 
     const staticPages = [
@@ -42,8 +42,8 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
       }
     }
 
-    for (const slug of facilitySlugs) {
-      entries.push(urlEntry(`${SITE_URL}/facility/${slug}`, "weekly", "0.7"));
+    for (const slug of hospitalSlugs) {
+      entries.push(urlEntry(`${SITE_URL}/hospitals/${slug}`, "weekly", "0.75"));
     }
 
     for (const slug of blogSlugs) {

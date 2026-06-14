@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -12,7 +12,7 @@ import Jobs from "./pages/Jobs";
 import ProfessionalProfile from "./pages/ProfessionalProfile";
 import Admin from "./pages/Admin";
 import NearbyJobs from "./pages/NearbyJobs";
-import FacilityProfile from "./pages/FacilityProfile";
+import HospitalProfile from "./pages/HospitalProfile";
 import ResetPassword from "./pages/ResetPassword";
 import Blog from "./pages/Blog";
 import BlogPost from "./pages/BlogPost";
@@ -26,6 +26,11 @@ import VerificationProcess from "./pages/VerificationProcess";
 import JobsLanding from "./pages/JobsLanding";
 
 const queryClient = new QueryClient();
+
+function FacilityRedirect() {
+  const { slug } = useParams<{ slug: string }>();
+  return <Navigate to={`/hospitals/${slug}`} replace />;
+}
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -46,7 +51,8 @@ const App = () => (
           <Route path="/profile/:id" element={<ProfessionalProfile />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/nearby" element={<NearbyJobs />} />
-          <Route path="/facility/:slug" element={<FacilityProfile />} />
+          <Route path="/hospitals/:slug" element={<HospitalProfile />} />
+          <Route path="/facility/:slug" element={<FacilityRedirect />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/blog" element={<Blog />} />
           <Route path="/blog/:slug" element={<BlogPost />} />

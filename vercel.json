@@ -2,12 +2,16 @@
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap.xml" },
     { "source": "/jobs", "destination": "/api/render" },
-    { "source": "/jobs/:path*", "destination": "/api/render" }
+    { "source": "/jobs/:path*", "destination": "/api/render" },
+    { "source": "/hospitals/:path*", "destination": "/api/render-hospital" }
   ],
   "redirects": [
     {
-      "source": "/(.*)",
-      "has": [{ "type": "host", "value": "www.medibrick.com" }],
+      "source": "/facility/:slug",
+      "destination": "/hospitals/:slug",
+      "permanent": true
+    },
+    {
       "destination": "https://medibrick.com/$1",
       "permanent": true
     },
@@ -44,7 +48,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://apis.google.com https://*.googleapis.com https://*.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https: blob:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co https://*.googleapis.com https://*.vercel.app; frame-src 'self' https://accounts.google.com;"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://apis.google.com https://*.googleapis.com https://*.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https: blob:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co https://*.googleapis.com https://*.vercel.app; frame-src 'self' https://accounts.google.com https://www.google.com https://maps.google.com;"
         }
       ]
     }
