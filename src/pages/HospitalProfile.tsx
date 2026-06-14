@@ -8,7 +8,6 @@ import SEO from "@/components/SEO";
 import ShareHospitalButton from "@/components/ShareHospitalButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Accordion,
   AccordionContent,
@@ -31,10 +30,8 @@ import {
   ArrowLeft,
   Award,
   Building2,
-  Calendar,
   CheckCircle2,
   ChevronRight,
-  Clock,
   ExternalLink,
   Globe,
   MapPin,
@@ -42,7 +39,6 @@ import {
   Shield,
   Star,
   Stethoscope,
-  Users,
 } from "lucide-react";
 
 function formatTime(t: string) {
@@ -53,15 +49,16 @@ function formatTime(t: string) {
   return `${h12}:${m} ${ampm}`;
 }
 
-function StarRating({ rating }: { rating: number }) {
+function StarRating({ rating, size = "sm" }: { rating: number; size?: "sm" | "md" }) {
+  const iconClass = size === "md" ? "h-4 w-4" : "h-3.5 w-3.5";
   return (
     <div className="flex items-center gap-0.5" aria-label={`${rating} out of 5 stars`}>
       {Array.from({ length: 5 }).map((_, i) => (
         <Star
           key={i}
           className={cn(
-            "h-3.5 w-3.5",
-            i < rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground/30"
+            iconClass,
+            i < rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground/25"
           )}
         />
       ))}
@@ -69,32 +66,87 @@ function StarRating({ rating }: { rating: number }) {
   );
 }
 
-function MetricCard({
-  label,
-  value,
-  icon,
-}: {
-  label: string;
-  value: string | number;
-  icon: React.ReactNode;
-}) {
+function SectionLabel({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-border bg-card px-3 py-2.5">
-      <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
-        {icon}
-        <span className="text-[10px] font-semibold uppercase tracking-wide">{label}</span>
-      </div>
-      <p className="text-base font-bold text-foreground leading-tight">{value}</p>
+    <div className="flex items-center justify-between gap-3 mb-3">
+      <h2 className="text-sm font-semibold text-foreground tracking-tight">{children}</h2>
+      {action}
     </div>
   );
 }
 
-function SectionHeading({ title, subtitle }: { title: string; subtitle?: string }) {
+function StatsLine({ stats }: { stats: HospitalPublicStats }) {
+  const parts: string[] = [];
+  if (stats.averageRating !== null) parts.push(`${stats.averageRating.toFixed(1)} ★ rating`);
+  if (stats.reviewCount > 0) parts.push(`${stats.reviewCount} review${stats.reviewCount === 1 ? "" : "s"}`);
+  if (stats.openJobs > 0) parts.push(`${stats.openJobs} open shift${stats.openJobs === 1 ? "" : "s"}`);
+  if (stats.completedShifts > 0) parts.push(`${stats.completedShifts} completed`);
+
+  if (parts.length === 0) return null;
+
   return (
-    <div className="mb-4">
-      <h2 className="text-lg font-bold text-foreground">{title}</h2>
-      {subtitle && <p className="text-sm text-muted-foreground mt-0.5">{subtitle}</p>}
-    </div>
+    <p className="text-sm text-muted-foreground leading-relaxed">
+      {parts.join(" · ")}
+    </p>
+  );
+}
+
+function ContactPill({
+  href,
+  icon,
+  label,
+  external,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  label: string;
+  external?: boolean;
+}) {
+  return (
+    <a
+      href={href}
+      target={external ? "_blank" : undefined}
+      rel={external ? "noopener noreferrer" : undefined}
+      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:border-primary/30 transition-colors"
+    >
+      {icon}
+      {label}
+    </a>
+  );
+}
+
+function OpenShiftRow({ job, onNavigate }: { job: HospitalPublicJob; onNavigate: (path: string) => void }) {
+  const shiftDate = new Date(job.shift_date + "T00:00:00");
+  const jobPath = job.slug ? `/jobs/${job.slug}` : "/jobs";
+
+  return (
+    <button
+      type="button"
+      onClick={() => onNavigate(jobPath)}
+      className="w-full text-left px-4 py-4 border-b border-border hover:bg-muted/40 active:bg-muted/60 transition-colors"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-[15px] font-semibold text-foreground leading-snug line-clamp-2">
+            {job.title}
+          </h3>
+          <p className="text-sm text-muted-foreground mt-1 truncate">
+            {format(shiftDate, "EEE, MMM d")} · {formatTime(job.shift_start_time)} – {formatTime(job.shift_end_time)}
+          </p>
+          <p className="text-xs text-muted-foreground/80 mt-1 truncate">
+            {job.department} · {job.required_specialization}
+          </p>
+        </div>
+        <div className="flex flex-col items-end gap-1 flex-shrink-0">
+          {job.compensation && (
+            <span className="text-sm font-bold text-foreground whitespace-nowrap">
+              ₹{job.compensation.toLocaleString("en-IN")}/hr
+            </span>
+          )}
+          <ChevronRight className="h-4 w-4 text-muted-foreground/30" />
+        </div>
+      </div>
+    </button>
   );
 }
 
@@ -247,7 +299,7 @@ export default function HospitalProfile() {
       <div className="min-h-screen bg-background">
         <Navigation />
         <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary" />
+          <div className="animate-spin rounded-full h-9 w-9 border-2 border-primary/20 border-t-primary" />
         </div>
       </div>
     );
@@ -258,7 +310,7 @@ export default function HospitalProfile() {
       <div className="min-h-screen bg-background">
         <Navigation />
         <div className="max-w-md mx-auto px-4 py-24 text-center">
-          <Building2 className="h-12 w-12 text-muted-foreground/40 mx-auto mb-4" />
+          <Building2 className="h-11 w-11 text-muted-foreground/35 mx-auto mb-4" />
           <h1 className="text-lg font-semibold text-foreground mb-2">Hospital not found</h1>
           <p className="text-sm text-muted-foreground mb-6">
             This profile may have been removed or the link is incorrect.
@@ -280,8 +332,23 @@ export default function HospitalProfile() {
         ? `https://maps.google.com/?q=${encodeURIComponent(hospital.address)}`
         : null;
 
+  const hasCredentials =
+    hospital.is_verified ||
+    hospital.nabh_accredited ||
+    hospital.certifications.length > 0 ||
+    hospital.years_in_operation ||
+    hospital.awards.length > 0;
+
+  const hasAbout =
+    hospital.description ||
+    hospital.mission ||
+    hospital.specialties.length > 0 ||
+    hospital.departments.length > 0;
+
+  const hasContactLinks = hospital.website || mapsUrl || hospital.phone;
+
   return (
-    <div className="min-h-screen bg-background pb-24 lg:pb-8">
+    <div className="min-h-screen bg-background pb-20 lg:pb-10">
       <SEO
         title={seo.title}
         description={seo.description}
@@ -291,400 +358,300 @@ export default function HospitalProfile() {
       />
       <Navigation />
 
-      {/* ── SECTION 1: HERO ── */}
-      <header className="border-b border-border bg-gradient-to-b from-primary/5 to-background">
-        <div className="max-w-3xl mx-auto px-4 py-5">
-          <button
-            onClick={() => navigate(-1)}
-            className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back
-          </button>
+      {/* ── Profile header ── */}
+      <header className="border-b border-border bg-card">
+        <div className="max-w-2xl mx-auto px-4 pt-3 pb-5">
+          <div className="flex items-center justify-between mb-4">
+            <button
+              onClick={() => navigate(-1)}
+              className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors -ml-1 py-1"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back
+            </button>
+            <div className="hidden sm:block">
+              <ShareHospitalButton
+                hospitalName={hospital.hospital_name}
+                slug={pageSlug}
+                city={hospital.city}
+                buttonSize="sm"
+                variant="ghost"
+              />
+            </div>
+          </div>
 
-          <div className="flex items-start gap-4">
+          <div className="flex items-start gap-3.5">
             {hospital.logo_url ? (
               <img
                 src={hospital.logo_url}
-                alt={hospital.hospital_name}
-                className="w-14 h-14 rounded-2xl object-cover border border-border flex-shrink-0"
+                alt=""
+                className="w-12 h-12 rounded-xl object-cover border border-border flex-shrink-0"
               />
             ) : (
-              <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <Building2 className="h-7 w-7 text-primary" />
+              <div className="w-12 h-12 rounded-xl bg-primary/8 flex items-center justify-center flex-shrink-0">
+                <Building2 className="h-6 w-6 text-primary/70" />
               </div>
             )}
 
             <div className="flex-1 min-w-0">
-              <h1 className="text-xl font-bold text-foreground leading-tight">
+              <h1 className="text-lg font-bold text-foreground leading-tight tracking-tight">
                 {hospital.hospital_name}
               </h1>
-              <div className="flex flex-wrap items-center gap-2 mt-1.5">
+
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-sm text-muted-foreground">
                 {hospital.is_verified && (
-                  <Badge className="gap-1 bg-secondary/15 text-secondary border-secondary/30 hover:bg-secondary/15">
-                    <CheckCircle2 className="h-3 w-3" />
-                    Verified Hospital
-                  </Badge>
+                  <span className="inline-flex items-center gap-1 text-secondary font-medium">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Verified
+                  </span>
                 )}
-                <Badge variant="outline" className="text-xs">
-                  {formatHospitalType(hospital.hospital_type)}
-                </Badge>
+                {hospital.is_verified && <span className="text-border">·</span>}
+                <span>{formatHospitalType(hospital.hospital_type)}</span>
+                {locationParts && (
+                  <>
+                    <span className="text-border">·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="h-3 w-3" />
+                      {locationParts}
+                    </span>
+                  </>
+                )}
               </div>
-              {locationParts && (
-                <p className="flex items-center gap-1 text-sm text-muted-foreground mt-1.5">
-                  <MapPin className="h-3.5 w-3.5 flex-shrink-0" />
-                  {locationParts}
-                </p>
-              )}
+
+              <div className="mt-2">
+                <StatsLine stats={stats} />
+              </div>
             </div>
           </div>
 
-          {/* Trust metrics — visible without scrolling */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-4">
-            {stats.averageRating !== null && (
-              <MetricCard
-                label="Rating"
-                value={`${stats.averageRating.toFixed(1)} ★`}
-                icon={<Star className="h-3 w-3" />}
-              />
-            )}
-            {stats.reviewCount > 0 && (
-              <MetricCard
-                label="Reviews"
-                value={stats.reviewCount}
-                icon={<Users className="h-3 w-3" />}
-              />
-            )}
-            <MetricCard
-              label="Completed"
-              value={stats.completedShifts}
-              icon={<CheckCircle2 className="h-3 w-3" />}
-            />
-            <MetricCard
-              label="Active Pros"
-              value={stats.activeProfessionals}
-              icon={<Stethoscope className="h-3 w-3" />}
-            />
-            <MetricCard
-              label="Open Shifts"
-              value={stats.openJobs}
-              icon={<Clock className="h-3 w-3" />}
-            />
+          {hasContactLinks && (
+            <div className="flex flex-wrap gap-2 mt-4">
+              {hospital.website && (
+                <ContactPill
+                  href={hospital.website}
+                  icon={<Globe className="h-3 w-3" />}
+                  label="Website"
+                  external
+                />
+              )}
+              {mapsUrl && (
+                <ContactPill
+                  href={mapsUrl}
+                  icon={<MapPin className="h-3 w-3" />}
+                  label="Directions"
+                  external
+                />
+              )}
+              {hospital.phone && (
+                <ContactPill
+                  href={`tel:${hospital.phone}`}
+                  icon={<Phone className="h-3 w-3" />}
+                  label="Call"
+                />
+              )}
+            </div>
+          )}
+
+          {/* Desktop primary CTA */}
+          {stats.openJobs > 0 && (
+            <div className="hidden sm:flex mt-4">
+              <Button onClick={scrollToShifts} size="sm" className="gap-1.5">
+                View {stats.openJobs} open shift{stats.openJobs === 1 ? "" : "s"}
+              </Button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      <main className="max-w-2xl mx-auto">
+        {/* ── Open shifts ── */}
+        <section id="open-shifts" className="border-b border-border">
+          <div className="px-4 pt-5 pb-2">
+            <SectionLabel
+              action={
+                stats.openJobs > 0 ? (
+                  <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                    {stats.openJobs}
+                  </span>
+                ) : undefined
+              }
+            >
+              Open shifts
+            </SectionLabel>
           </div>
 
-          {/* CTAs */}
-          <div className="flex flex-wrap gap-2 mt-4">
-            <Button onClick={scrollToShifts} className="gap-1.5 flex-1 sm:flex-none">
-              View Open Shifts
-              {stats.openJobs > 0 && (
-                <Badge variant="secondary" className="ml-1 bg-primary-foreground/20 text-primary-foreground">
-                  {stats.openJobs}
+          {jobs.length === 0 ? (
+            <div className="px-4 pb-8 text-center">
+              <Stethoscope className="h-8 w-8 text-muted-foreground/30 mx-auto mb-3 mt-2" />
+              <p className="text-sm font-medium text-foreground">No shifts right now</p>
+              <p className="text-xs text-muted-foreground mt-1 mb-4">
+                Check back soon or browse all openings.
+              </p>
+              <Button variant="outline" size="sm" onClick={() => navigate("/jobs")}>
+                Browse all shifts
+              </Button>
+            </div>
+          ) : (
+            <div className="border-t border-border">
+              {jobs.map((job) => (
+                <OpenShiftRow key={job.id} job={job} onNavigate={navigate} />
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* ── Trust & credentials ── */}
+        {hasCredentials && (
+          <section className="px-4 py-5 border-b border-border">
+            <SectionLabel>Credentials</SectionLabel>
+            <div className="flex flex-wrap gap-1.5">
+              {hospital.is_verified && (
+                <Badge variant="secondary" className="gap-1 font-normal text-xs">
+                  <Shield className="h-3 w-3" />
+                  MediBricks Verified
                 </Badge>
               )}
-            </Button>
-            <ShareHospitalButton
-              hospitalName={hospital.hospital_name}
-              slug={pageSlug}
-              city={hospital.city}
-              buttonSize="default"
-            />
-          </div>
+              {hospital.nabh_accredited && (
+                <Badge variant="outline" className="gap-1 font-normal text-xs">
+                  <Award className="h-3 w-3" />
+                  NABH
+                </Badge>
+              )}
+              {hospital.certifications.map((cert) => (
+                <Badge key={cert} variant="outline" className="font-normal text-xs">
+                  {cert}
+                </Badge>
+              ))}
+              {hospital.years_in_operation && (
+                <Badge variant="outline" className="font-normal text-xs">
+                  {hospital.years_in_operation}+ years
+                </Badge>
+              )}
+            </div>
+            {hospital.awards.length > 0 && (
+              <ul className="mt-3 space-y-1.5">
+                {hospital.awards.map((award) => (
+                  <li key={award} className="text-sm text-muted-foreground flex items-start gap-2">
+                    <Award className="h-3.5 w-3.5 text-primary/60 mt-0.5 flex-shrink-0" />
+                    {award}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
 
-          {/* Quick links */}
-          <div className="flex flex-wrap gap-3 mt-3">
-            {hospital.website && (
-              <a
-                href={hospital.website}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
-              >
-                <Globe className="h-3 w-3" />
-                Website
-                <ExternalLink className="h-2.5 w-2.5" />
-              </a>
+        {/* ── Reviews ── */}
+        {reviews.length > 0 && (
+          <section className="px-4 py-5 border-b border-border">
+            <SectionLabel
+              action={
+                stats.averageRating !== null ? (
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground">
+                    <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                    {stats.averageRating.toFixed(1)}
+                  </span>
+                ) : undefined
+              }
+            >
+              Professional reviews
+            </SectionLabel>
+            <div className="space-y-4">
+              {reviews.slice(0, 5).map((review) => (
+                <blockquote
+                  key={review.id}
+                  className="border-l-2 border-primary/20 pl-3.5"
+                >
+                  <StarRating rating={review.rating} />
+                  <p className="text-sm text-foreground mt-1.5 leading-relaxed">
+                    {review.review_text}
+                  </p>
+                  <footer className="text-xs text-muted-foreground mt-1.5">
+                    {review.role_title}
+                    {review.specialty && ` · ${review.specialty}`}
+                    {review.shift_completed_date &&
+                      ` · ${format(new Date(review.shift_completed_date + "T00:00:00"), "MMM yyyy")}`}
+                  </footer>
+                </blockquote>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ── About ── */}
+        {hasAbout && (
+          <section className="px-4 py-5 border-b border-border">
+            <SectionLabel>About</SectionLabel>
+            {hospital.description && (
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {hospital.description}
+              </p>
+            )}
+            {hospital.mission && (
+              <p className="text-sm text-foreground/80 leading-relaxed mt-3 italic">
+                {hospital.mission}
+              </p>
+            )}
+            {(hospital.specialties.length > 0 || hospital.departments.length > 0) && (
+              <div className="flex flex-wrap gap-1.5 mt-4">
+                {[...hospital.specialties, ...hospital.departments].map((tag) => (
+                  <span
+                    key={tag}
+                    className="inline-flex rounded-md bg-muted/60 px-2 py-0.5 text-xs text-muted-foreground"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* ── Location ── */}
+        {(hospital.address || mapsUrl) && (
+          <section className="px-4 py-5 border-b border-border">
+            <SectionLabel>Location</SectionLabel>
+            {hospital.address && (
+              <p className="text-sm text-muted-foreground leading-relaxed mb-3">
+                {hospital.address}
+                {locationParts && `, ${locationParts}`}
+              </p>
+            )}
+            {hospital.latitude && hospital.longitude && (
+              <div className="rounded-lg overflow-hidden border border-border aspect-[2/1] bg-muted mb-3">
+                <iframe
+                  title={`Map of ${hospital.hospital_name}`}
+                  src={`https://maps.google.com/maps?q=${hospital.latitude},${hospital.longitude}&z=14&output=embed`}
+                  className="w-full h-full border-0"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
+              </div>
             )}
             {mapsUrl && (
               <a
                 href={mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary/80 transition-colors"
               >
-                <MapPin className="h-3 w-3" />
-                Google Maps
-                <ExternalLink className="h-2.5 w-2.5" />
+                Open in Google Maps
+                <ExternalLink className="h-3.5 w-3.5" />
               </a>
             )}
-            {hospital.phone && (
-              <a
-                href={`tel:${hospital.phone}`}
-                className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
-              >
-                <Phone className="h-3 w-3" />
-                Call
-              </a>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-3xl mx-auto px-4 py-6 space-y-8">
-        {/* ── SECTION 4: OPEN SHIFTS (priority on mobile) ── */}
-        <section id="open-shifts">
-          <SectionHeading
-            title="Open Shifts"
-            subtitle={
-              stats.openJobs > 0
-                ? `${stats.openJobs} active opening${stats.openJobs === 1 ? "" : "s"} at this facility`
-                : "No open shifts right now — check back soon"
-            }
-          />
-
-          {jobs.length === 0 ? (
-            <Card className="border-dashed">
-              <CardContent className="py-12 text-center">
-                <Stethoscope className="h-10 w-10 text-muted-foreground/40 mx-auto mb-3" />
-                <p className="font-medium text-foreground">No shifts currently available</p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  This hospital posts regularly. Browse all shifts on MediBricks.
-                </p>
-                <Button variant="outline" className="mt-4" onClick={() => navigate("/jobs")}>
-                  Browse all shifts
-                </Button>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="space-y-3">
-              {jobs.map((job) => {
-                const shiftDate = new Date(job.shift_date + "T00:00:00");
-                const jobPath = job.slug ? `/jobs/${job.slug}` : "/jobs";
-                return (
-                  <Card key={job.id} className="hover:shadow-sm transition-shadow">
-                    <CardContent className="p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1 min-w-0">
-                          <h3 className="font-semibold text-foreground text-[15px] leading-snug">
-                            {job.title}
-                          </h3>
-                          <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground mt-1.5">
-                            <span className="flex items-center gap-1">
-                              <Calendar className="h-3.5 w-3.5" />
-                              {format(shiftDate, "EEE, MMM d")}
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <Clock className="h-3.5 w-3.5" />
-                              {formatTime(job.shift_start_time)} – {formatTime(job.shift_end_time)}
-                            </span>
-                            {job.compensation && (
-                              <span className="font-semibold text-foreground">
-                                ₹{job.compensation.toLocaleString("en-IN")}/hr
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex flex-wrap gap-1.5 mt-2">
-                            <Badge variant="outline" className="text-xs">{job.department}</Badge>
-                            <Badge variant="outline" className="text-xs">{job.required_specialization}</Badge>
-                          </div>
-                        </div>
-                        <ChevronRight className="h-4 w-4 text-muted-foreground/40 flex-shrink-0 mt-1 lg:hidden" />
-                      </div>
-                      <div className="flex gap-2 mt-3">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="flex-1"
-                          onClick={() => navigate(jobPath)}
-                        >
-                          View Details
-                        </Button>
-                        <Button size="sm" className="flex-1" onClick={() => navigate(jobPath)}>
-                          Apply
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {/* ── SECTION 3: TRUST & CREDENTIALS ── */}
-        <section>
-          <SectionHeading title="Trust & Credentials" subtitle="Verified information for your peace of mind" />
-          <Card>
-            <CardContent className="p-4 space-y-3">
-              <div className="flex flex-wrap gap-2">
-                {hospital.is_verified && (
-                  <Badge className="gap-1.5 bg-secondary/10 text-secondary border-secondary/30">
-                    <Shield className="h-3.5 w-3.5" />
-                    MediBricks Verified
-                  </Badge>
-                )}
-                {hospital.nabh_accredited && (
-                  <Badge variant="outline" className="gap-1.5">
-                    <Award className="h-3.5 w-3.5" />
-                    NABH Accredited
-                  </Badge>
-                )}
-                {hospital.certifications.map((cert) => (
-                  <Badge key={cert} variant="outline" className="text-xs">
-                    {cert}
-                  </Badge>
-                ))}
-              </div>
-              {hospital.years_in_operation && (
-                <p className="text-sm text-muted-foreground">
-                  <span className="font-medium text-foreground">{hospital.years_in_operation}+ years</span> in operation
-                </p>
-              )}
-              {hospital.awards.length > 0 && (
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Awards</p>
-                  <ul className="space-y-1">
-                    {hospital.awards.map((award) => (
-                      <li key={award} className="text-sm text-foreground flex items-start gap-2">
-                        <Award className="h-3.5 w-3.5 text-primary mt-0.5 flex-shrink-0" />
-                        {award}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {!hospital.is_verified && !hospital.nabh_accredited && hospital.certifications.length === 0 && (
-                <p className="text-sm text-muted-foreground">
-                  Credential details will appear here once verified by MediBricks.
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        </section>
-
-        {/* ── SECTION 5: REVIEWS ── */}
-        {reviews.length > 0 && (
-          <section>
-            <SectionHeading
-              title="Reviews from Professionals"
-              subtitle={`${stats.reviewCount} review${stats.reviewCount === 1 ? "" : "s"} · ${stats.averageRating?.toFixed(1)} average`}
-            />
-            <div className="space-y-3">
-              {reviews.map((review) => (
-                <Card key={review.id}>
-                  <CardContent className="p-4">
-                    <StarRating rating={review.rating} />
-                    <p className="text-sm text-foreground mt-2 leading-relaxed">{review.review_text}</p>
-                    <p className="text-xs text-muted-foreground mt-2">
-                      — {review.role_title}
-                      {review.specialty ? ` · ${review.specialty}` : ""}
-                      {review.shift_completed_date &&
-                        ` · ${format(new Date(review.shift_completed_date + "T00:00:00"), "MMM yyyy")}`}
-                    </p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
           </section>
         )}
 
-        {/* ── SECTION 2: ABOUT ── */}
-        {(hospital.description || hospital.mission || hospital.specialties.length > 0 || hospital.departments.length > 0) && (
-          <section>
-            <SectionHeading title="About" />
-            <Card>
-              <CardContent className="p-4 space-y-4">
-                {hospital.description && (
-                  <p className="text-sm text-muted-foreground leading-relaxed">{hospital.description}</p>
-                )}
-                {hospital.mission && (
-                  <div>
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Mission</p>
-                    <p className="text-sm text-foreground leading-relaxed">{hospital.mission}</p>
-                  </div>
-                )}
-                {hospital.specialties.length > 0 && (
-                  <div>
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Specialities</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {hospital.specialties.map((s) => (
-                        <Badge key={s} variant="secondary" className="text-xs">{s}</Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {hospital.departments.length > 0 && (
-                  <div>
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Departments</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {hospital.departments.map((d) => (
-                        <Badge key={d} variant="outline" className="text-xs">{d}</Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </section>
-        )}
-
-        {/* ── SECTION 6: STATS ── */}
-        <section>
-          <SectionHeading title="Marketplace Stats" subtitle="Transparency you can trust" />
-          <div className="grid grid-cols-2 gap-2">
-            <MetricCard label="Shifts Completed" value={stats.completedShifts} icon={<CheckCircle2 className="h-3 w-3" />} />
-            <MetricCard label="Professionals" value={stats.professionalsWorkedWith} icon={<Users className="h-3 w-3" />} />
-            {stats.repeatProfessionalRate !== null && (
-              <MetricCard label="Repeat Rate" value={`${stats.repeatProfessionalRate}%`} icon={<Star className="h-3 w-3" />} />
-            )}
-            <MetricCard label="Open Now" value={stats.openJobs} icon={<Clock className="h-3 w-3" />} />
-          </div>
-        </section>
-
-        {/* ── SECTION 7: LOCATION ── */}
-        {(hospital.address || mapsUrl) && (
-          <section>
-            <SectionHeading title="Location" />
-            <Card>
-              <CardContent className="p-4 space-y-3">
-                {hospital.address && (
-                  <p className="text-sm text-foreground flex items-start gap-2">
-                    <MapPin className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-                    {hospital.address}
-                    {locationParts && `, ${locationParts}`}
-                  </p>
-                )}
-                {hospital.latitude && hospital.longitude && (
-                  <div className="rounded-xl overflow-hidden border border-border aspect-[16/9] bg-muted">
-                    <iframe
-                      title={`Map of ${hospital.hospital_name}`}
-                      src={`https://maps.google.com/maps?q=${hospital.latitude},${hospital.longitude}&z=14&output=embed`}
-                      className="w-full h-full border-0"
-                      loading="lazy"
-                      referrerPolicy="no-referrer-when-downgrade"
-                    />
-                  </div>
-                )}
-                {mapsUrl && (
-                  <Button variant="outline" size="sm" className="w-full gap-1.5" asChild>
-                    <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
-                      <MapPin className="h-3.5 w-3.5" />
-                      Get Directions
-                    </a>
-                  </Button>
-                )}
-              </CardContent>
-            </Card>
-          </section>
-        )}
-
-        {/* ── SECTION 8: FAQ ── */}
-        <section>
-          <SectionHeading title="Frequently Asked Questions" />
-          <Accordion type="single" collapsible className="w-full">
+        {/* ── FAQ ── */}
+        <section className="px-4 py-5">
+          <SectionLabel>FAQ</SectionLabel>
+          <Accordion type="single" collapsible className="w-full -mx-1">
             {faqItems.map((item, i) => (
-              <AccordionItem key={i} value={`faq-${i}`}>
-                <AccordionTrigger className="text-sm text-left">{item.question}</AccordionTrigger>
-                <AccordionContent className="text-sm text-muted-foreground leading-relaxed">
+              <AccordionItem key={i} value={`faq-${i}`} className="border-border/60">
+                <AccordionTrigger className="text-sm text-left py-3 hover:no-underline">
+                  {item.question}
+                </AccordionTrigger>
+                <AccordionContent className="text-sm text-muted-foreground leading-relaxed pb-3">
                   {item.answer}
                 </AccordionContent>
               </AccordionItem>
@@ -694,17 +661,19 @@ export default function HospitalProfile() {
       </main>
 
       {/* Mobile sticky CTA */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-50 border-t border-border bg-background/95 backdrop-blur px-4 py-3">
-        <div className="flex gap-2 max-w-3xl mx-auto">
-          <Button onClick={scrollToShifts} className="flex-1 h-11 font-semibold">
-            View Open Shifts
-            {stats.openJobs > 0 && ` (${stats.openJobs})`}
+      <div className="sm:hidden fixed bottom-0 inset-x-0 z-50 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 px-4 py-2.5 safe-area-pb">
+        <div className="flex gap-2 max-w-2xl mx-auto">
+          <Button onClick={scrollToShifts} className="flex-1 h-11 font-semibold rounded-xl">
+            {stats.openJobs > 0
+              ? `View ${stats.openJobs} shift${stats.openJobs === 1 ? "" : "s"}`
+              : "View shifts"}
           </Button>
           <ShareHospitalButton
             hospitalName={hospital.hospital_name}
             slug={pageSlug}
             city={hospital.city}
             buttonSize="default"
+            variant="outline"
           />
         </div>
       </div>
