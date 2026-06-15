@@ -2,13 +2,27 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getServiceSupabase, getBearerToken } from "./_lib/admin-auth.js";
 import { ALLOWED_PRODUCT_EVENTS } from "./_lib/founder-constants.js";
 
+function asNullableString(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const t = v.trim();
+  return t.length ? t.slice(0, 500) : null;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
-    let body: { event_name?: string; properties?: Record<string, unknown>; session_id?: string };
+    let body: {
+      event_name?: string;
+      properties?: Record<string, unknown>;
+      session_id?: string;
+      page?: string;
+      job_id?: string;
+      hospital_id?: string;
+      source?: string;
+    };
     if (typeof req.body === "string") {
       body = JSON.parse(req.body);
     } else {
@@ -32,7 +46,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const token = getBearerToken(req);
     if (token) {
       const supabase = getServiceSupabase();
-      const { data: { user } } = await supabase.auth.getUser(token);
+      const {
+        data: { user },
+      } = await supabase.auth.getUser(token);
       userId = user?.id ?? null;
     }
 
@@ -41,7 +57,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       event_name: eventName,
       properties: sanitized,
       user_id: userId,
-      session_id: body.session_id ?? null,
+      session_id: asNullableString(body.session_id),
+      page: asNullableString(body.page),
+      job_id: asNullableString(body.job_id),
+      hospital_id: asNullableString(body.hospital_id),
+      source: asNullableString(body.source),
     });
 
     if (error) {

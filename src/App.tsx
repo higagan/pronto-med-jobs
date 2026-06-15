@@ -12,7 +12,6 @@ import Jobs from "./pages/Jobs";
 import ProfessionalProfile from "./pages/ProfessionalProfile";
 import Admin from "./pages/Admin";
 import AdminLogin from "./pages/AdminLogin";
-import AdminMetrics from "./pages/AdminMetrics";
 import NearbyJobs from "./pages/NearbyJobs";
 import HospitalProfile from "./pages/HospitalProfile";
 import ResetPassword from "./pages/ResetPassword";
@@ -20,6 +19,8 @@ import Blog from "./pages/Blog";
 import BlogPost from "./pages/BlogPost";
 import BlogList from "./pages/admin/BlogList";
 import BlogEditor from "./pages/admin/BlogEditor";
+import { AnalyticsShell } from "./pages/admin/analytics/AnalyticsShell";
+import { PageViewTracker } from "./components/analytics/PageViewTracker";
 import NotFound from "./pages/NotFound";
 import ForHospitals from "./pages/ForHospitals";
 import ForProfessionals from "./pages/ForProfessionals";
@@ -40,6 +41,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <PageViewTracker />
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/auth" element={<Auth />} />
@@ -52,9 +54,10 @@ const App = () => (
           <Route path="/profile" element={<ProfessionalProfile />} />
           <Route path="/profile/:id" element={<ProfessionalProfile />} />
           <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/admin" element={<Navigate to="/admin/metrics" replace />} />
+          <Route path="/admin" element={<Navigate to="/admin/analytics/marketplace" replace />} />
+          <Route path="/admin/metrics" element={<Navigate to="/admin/analytics/marketplace" replace />} />
           <Route path="/admin/manage" element={<Admin />} />
-          <Route path="/admin/metrics" element={<AdminMetrics />} />
+          <Route path="/admin/analytics/*" element={<AnalyticsShell />} />
           <Route path="/nearby" element={<NearbyJobs />} />
           <Route path="/hospitals/:slug" element={<HospitalProfile />} />
           <Route path="/facility/:slug" element={<FacilityRedirect />} />
