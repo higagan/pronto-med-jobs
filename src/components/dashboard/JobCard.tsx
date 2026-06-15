@@ -103,13 +103,24 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
     }
   }, [isHospital, job.id]);
 
-  const handleApplyClick = () => {
+  const handleApplyClick = async () => {
     if (showLoginPrompt) {
+      saveJobApplyRedirect(job);
+
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) {
+        onUpdate();
+        toast({
+          title: "Almost there",
+          description: "Loading your profile so you can apply…",
+        });
+        return;
+      }
+
       toast({
         title: "Sign in required",
         description: "Please sign in to apply for this position",
       });
-      saveJobApplyRedirect(job);
       navigate("/auth");
     } else if (profileCompletion < 70) {
       toast({

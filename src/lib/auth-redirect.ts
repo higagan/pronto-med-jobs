@@ -1,3 +1,5 @@
+const PENDING_APPLY_KEY = "mb_pending_apply";
+
 /** Validates post-auth redirect paths. Prevents open redirects. */
 export function safeRedirect(path: string | null): string {
   if (!path) return "/dashboard";
@@ -11,14 +13,16 @@ export function saveAuthRedirect(path?: string) {
   sessionStorage.setItem("mb_auth_redirect", target);
 }
 
-const PENDING_APPLY_KEY = "mb_pending_apply";
-
 /** Remember return path by job slug so auth lands back on the same shift. */
 export function saveJobApplyRedirect(job: { slug?: string | null; id: string }) {
   const query = window.location.search;
   const path = job.slug ? `/jobs/${job.slug}${query}` : `/jobs/${job.id}${query}`;
   sessionStorage.setItem("mb_auth_redirect", path);
   sessionStorage.setItem(PENDING_APPLY_KEY, job.id);
+}
+
+export function hasPendingApply(): boolean {
+  return !!sessionStorage.getItem(PENDING_APPLY_KEY);
 }
 
 /** Re-open apply dialog after login when user originally tapped Apply. */

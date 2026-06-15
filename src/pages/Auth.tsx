@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { track } from "@/lib/product-analytics";
 import { supabase } from "@/integrations/supabase/client";
 import { setSentryUser, clearSentryUser, captureSupabaseError } from "@/lib/sentry";
-import { safeRedirect } from "@/lib/auth-redirect";
+import { safeRedirect, hasPendingApply } from "@/lib/auth-redirect";
 
 /**
  * Validates a redirect path from sessionStorage before navigating.
@@ -104,12 +104,16 @@ export default function Auth() {
     }
 
     // Check if user is already logged in.
-    // IMPORTANT: Don't auto-redirect from /auth. It creates a confusing loop
+    // IMPORTANT: Don't auto-redirect from /auth in general — it creates a confusing loop
     // where refreshing/back navigation keeps sending users to /complete-profile.
+    // Exception: user tapped Apply while already signed in — skip the extra Continue tap.
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        setExistingUserId(session.user.id);
+      if (!session) return;
+      if (hasPendingApply()) {
+        void checkProfileAndRedirect(session.user.id);
+        return;
       }
+      setExistingUserId(session.user.id);
     });
   }, [navigate]);
 

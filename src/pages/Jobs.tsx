@@ -101,7 +101,7 @@ export default function Jobs() {
       return;
     }
     if (jobs.length === 0) return;
-    const match = jobs.find((j) => j.slug === slug);
+    const match = jobs.find((j) => j.slug === slug || j.id === slug);
     if (match) setSelectedJob(match);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, jobs]);
@@ -356,9 +356,8 @@ export default function Jobs() {
     ? buildJobDetailSEO(selectedJob as PublicJobPost)
     : buildJobsListSEO(jobs.length);
 
-  // On mobile: when a slug is present and a job is matched, hide the list and
-  // show a full-screen detail view instead of the 60vh stacked panel.
-  const showMobileDetail = !!slug && !!selectedJob;
+  // On mobile: full-screen detail whenever a job slug is in the URL.
+  const showMobileDetail = !!slug && !isLandingSlug(slug);
 
   // Hide the discovery chrome (hero, search bar, filter chips, job count) on
   // mobile as soon as a slug is in the URL — even before the job finishes
@@ -567,7 +566,7 @@ export default function Jobs() {
               : "h-[calc(100vh-208px)]"
           )}>
             {/* Left — Job List
-                On mobile: hidden when a job detail is shown full-screen (showMobileDetail).
+                On mobile: hidden when viewing a job detail route (/jobs/:slug).
                 On desktop (lg+): always visible. */}
             <div className={cn(
               "w-full lg:w-[460px] xl:w-[500px] flex-shrink-0 border-r border-border bg-card overflow-hidden flex flex-col",
@@ -626,7 +625,7 @@ export default function Jobs() {
                 <div className="flex-shrink-0 sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border px-4 py-2">
                   <button
                     onClick={() => {
-                      track("back_to_list_clicked", { jobSlug: selectedJob?.slug || selectedJob?.id || "" });
+                      track("back_to_list_clicked", { jobSlug: selectedJob?.slug || selectedJob?.id || slug || "" });
                       navigate("/jobs");
                     }}
                     className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors py-1"
@@ -637,13 +636,19 @@ export default function Jobs() {
                 </div>
                 {/* Scrollable detail content */}
                 <div className="flex-1 overflow-y-auto">
-                  <JobDetailsView
-                    job={selectedJob}
-                    professionalId={professionalId}
-                    onUpdate={handleJobApplied}
-                    showLoginPrompt={!professionalId}
-                    userLocation={userLocation}
-                  />
+                  {selectedJob ? (
+                    <JobDetailsView
+                      job={selectedJob}
+                      professionalId={professionalId}
+                      onUpdate={handleJobApplied}
+                      showLoginPrompt={!professionalId}
+                      userLocation={userLocation}
+                    />
+                  ) : (
+                    <div className="flex items-center justify-center py-32">
+                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    </div>
+                  )}
                 </div>
               </div>
             )}
