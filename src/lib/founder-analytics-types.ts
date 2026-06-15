@@ -152,6 +152,34 @@ export type ActionsPayload = {
   actions: FounderAction[];
 };
 
+export type VerificationMetric = {
+  key: string;
+  label: string;
+  value: string;
+  valueNumeric: number | null;
+  rawCount: number;
+  sourceTables: string[];
+  sourceEvents: string[];
+  sql: string;
+  calculatedAt: string;
+  tracked: boolean;
+  note: string | null;
+};
+
+export type VerificationPayload = {
+  generatedAt: string;
+  metrics: VerificationMetric[];
+};
+
+export type VerificationRecordsPayload = {
+  metricKey: string;
+  total: number;
+  limit: number;
+  offset: number;
+  calculatedAt: string;
+  records: Record<string, unknown>[];
+};
+
 export type FounderAnalyticsSection =
   | "funnels"
   | "hospital"
@@ -161,4 +189,6 @@ export type FounderAnalyticsSection =
   | "timeline"
   | "recovery"
   | "recovery_detail"
-  | "actions";
+  | "actions"
+  | "debug"
+  | "debug_records";

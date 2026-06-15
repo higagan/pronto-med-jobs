@@ -313,8 +313,8 @@ export async function fetchFounderMetrics(): Promise<FounderMetricsPayload> {
     getShareCountByChannel(supabase, "job_shared", "whatsapp", thisWeek.since, thisWeek.until),
     getShareCountByChannel(supabase, "job_shared", "whatsapp", lastWeek.since, lastWeek.until),
     getEventCount(supabase, "job_viewed", thisWeek.since, thisWeek.until),
-    supabase.from("applications").select("id", { count: "exact", head: true }).gte("created_at", thisWeek.since).eq("is_seed_data", false),
-    supabase.from("applications").select("id", { count: "exact", head: true }).gte("created_at", lastWeek.since).lt("created_at", lastWeek.until).eq("is_seed_data", false),
+    supabase.from("applications").select("id, job_posts!inner(is_seed_data)", { count: "exact", head: true }).eq("is_seed_data", false).eq("job_posts.is_seed_data", false).gte("created_at", thisWeek.since),
+    supabase.from("applications").select("id, job_posts!inner(is_seed_data)", { count: "exact", head: true }).eq("is_seed_data", false).eq("job_posts.is_seed_data", false).gte("created_at", lastWeek.since).lt("created_at", lastWeek.until),
     supabase.from("job_posts").select("id", { count: "exact", head: true }).eq("status", "open").eq("is_seed_data", false),
   ]);
 

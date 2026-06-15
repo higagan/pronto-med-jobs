@@ -42,16 +42,16 @@ export default function OverviewPage() {
               value={metrics.executiveSummary.openJobs.value}
               trend={metrics.executiveSummary.openJobs.trend}
               previous={metrics.executiveSummary.openJobs.previous}
-              to="/admin/analytics/marketplace#reliability"
+              to="/admin/analytics/debug?metric=open_jobs"
             />
             <KpiDrillCard
               label="Fill Rate"
               value={`${metrics.executiveSummary.fillRatePct.value}%`}
               trend={metrics.executiveSummary.fillRatePct.trend}
               previous={metrics.executiveSummary.fillRatePct.previous}
-              to="/admin/analytics/marketplace#reliability"
+              to="/admin/analytics/debug?metric=fill_rate"
             />
-            <Link to="/admin/analytics/trust" className="block">
+            <Link to="/admin/analytics/debug?metric=no_show_rate" className="block">
               <TrackedMetricCard label="No-Show Rate" metric={metrics.executiveSummary.noShowRatePct} />
             </Link>
             <KpiDrillCard
@@ -60,16 +60,18 @@ export default function OverviewPage() {
               trend={metrics.executiveSummary.applications7d.trend}
               previous={metrics.executiveSummary.applications7d.previous}
               sublabel="Last 7 days"
-              to="/admin/analytics/funnels"
+              to="/admin/analytics/debug?metric=applications_7d"
             />
             <KpiDrillCard
               label="Repeat Hospitals"
               value={metrics.executiveSummary.repeatHospitals.value}
               trend={metrics.executiveSummary.repeatHospitals.trend}
               previous={metrics.executiveSummary.repeatHospitals.previous}
-              to="/admin/analytics/marketplace#retention"
+              to="/admin/analytics/debug?metric=repeat_hospitals"
             />
-            <MetricCard label="Applications / Job" value={metrics.executiveSummary.applicationsPerJob.label} />
+            <Link to="/admin/analytics/debug?metric=applications_per_job" className="block">
+              <MetricCard label="Applications / Job" value={metrics.executiveSummary.applicationsPerJob.label} />
+            </Link>
             <KpiDrillCard
               label="Top City"
               value={metrics.executiveSummary.topCity}
@@ -92,7 +94,7 @@ export default function OverviewPage() {
               <Link to="/admin/analytics/funnels">Funnel drop-offs →</Link>
             </Button>
             <Button variant="link" className="h-auto p-0" asChild>
-              <Link to="/admin/analytics/recovery">Recovery queue →</Link>
+              <Link to="/admin/analytics/debug">Verify all metrics →</Link>
             </Button>
           </div>
         </>

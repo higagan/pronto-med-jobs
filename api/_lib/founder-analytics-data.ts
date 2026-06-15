@@ -9,6 +9,8 @@ import type {
   RecoveryDetailPayload,
   RecoveryPayload,
   TimelinePayload,
+  VerificationPayload,
+  VerificationRecordsPayload,
 } from "../../src/lib/founder-analytics-types.js";
 
 function parseDays(raw: unknown, fallback = 7): number {
@@ -27,6 +29,12 @@ function parseHours(raw: unknown, fallback = 24): number {
   const n = Number(raw);
   if (!Number.isFinite(n) || n < 1) return fallback;
   return Math.min(168, Math.floor(n));
+}
+
+function parseOffset(raw: unknown, fallback = 0): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0) return fallback;
+  return Math.min(10000, Math.floor(n));
 }
 
 export async function fetchFounderAnalytics(
@@ -104,6 +112,24 @@ export async function fetchFounderAnalytics(
       });
       if (error) throw new Error(error.message);
       return data as ActionsPayload;
+    }
+    case "debug": {
+      const { data, error } = await supabase.rpc("admin_get_founder_metric_verification");
+      if (error) throw new Error(error.message);
+      return data as VerificationPayload;
+    }
+    case "debug_records": {
+      const metric = typeof query.metric === "string" ? query.metric.trim() : "";
+      if (!metric) throw new Error("metric required");
+      const limit = parseLimit(query.limit, 100);
+      const offset = parseOffset(query.offset, 0);
+      const { data, error } = await supabase.rpc("admin_get_founder_metric_records", {
+        p_metric_key: metric,
+        p_limit: limit,
+        p_offset: offset,
+      });
+      if (error) throw new Error(error.message);
+      return data as VerificationRecordsPayload;
     }
     default:
       throw new Error("Invalid section");

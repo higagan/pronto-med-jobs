@@ -14,6 +14,7 @@ import {
   UserCheck,
   Users,
   Zap,
+  Bug,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +29,7 @@ import RecoveryPage from "./RecoveryPage";
 import TrustPage from "./TrustPage";
 import AnalyticsAcquisitionPage from "./AcquisitionPage";
 import ActionsPage from "./ActionsPage";
+import DebugPage from "./DebugPage";
 
 const TABS = [
   {
@@ -77,6 +79,12 @@ const TABS = [
     label: "Acquisition",
     question: "Where are users coming from?",
     icon: Users,
+  },
+  {
+    path: "debug",
+    label: "Verification",
+    question: "Can I trust every number?",
+    icon: Bug,
   },
 ] as const;
 
@@ -299,6 +307,7 @@ export function AnalyticsShell() {
           <Route path="journeys" element={<AnalyticsJourneysPage />} />
           <Route path="recovery" element={<RecoveryPage />} />
           <Route path="acquisition" element={<AnalyticsAcquisitionPage />} />
+          <Route path="debug" element={<DebugPage />} />
           <Route path="dropoffs" element={<Navigate to="/admin/analytics/funnels" replace />} />
           <Route path="hospital" element={<Navigate to="/admin/analytics/funnels" replace />} />
           <Route path="*" element={<Navigate to="/admin/analytics/actions" replace />} />
