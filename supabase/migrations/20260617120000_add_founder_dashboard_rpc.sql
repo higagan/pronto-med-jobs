@@ -1,5 +1,4 @@
 -- Founder dashboard RPCs (Phases 8–15): marketplace health, retention, trust, geo, specialty.
--- Query via service_role only.
 
 ALTER TABLE public.job_posts
   ADD COLUMN IF NOT EXISTS filled_at TIMESTAMPTZ;
@@ -8,7 +7,6 @@ UPDATE public.job_posts
 SET filled_at = updated_at
 WHERE status = 'filled' AND filled_at IS NULL;
 
--- Auto-set filled_at when a job is marked filled
 CREATE OR REPLACE FUNCTION public.set_job_filled_at()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -27,7 +25,6 @@ CREATE TRIGGER trg_job_posts_filled_at
   FOR EACH ROW
   EXECUTE FUNCTION public.set_job_filled_at();
 
--- Map job department/specialization into founder specialty buckets
 CREATE OR REPLACE FUNCTION public.founder_specialty_bucket(dept TEXT, spec TEXT)
 RETURNS TEXT
 LANGUAGE sql
@@ -64,6 +61,13 @@ DECLARE
   closed_shifts INT;
   fill_rate NUMERIC;
   avg_hours_to_fill NUMERIC;
+  j_marketplace JSON;
+  j_retention JSON;
+  j_quality JSON;
+  j_trust JSON;
+  j_geo JSON;
+  j_specialty JSON;
+  j_attribution JSON;
 BEGIN
   SELECT
     COUNT(*) FILTER (WHERE status = 'open'),
@@ -73,148 +77,146 @@ BEGIN
   FROM job_posts
   WHERE is_seed_data = FALSE;
 
-  fill_rate := CASE
-    WHEN (open_shifts + filled_shifts + closed_shifts) = 0 THEN NULL
-    ELSE ROUND(filled_shifts::numeric / NULLIF(open_shifts + filled_shifts + closed_shifts, 0) * 100, 1)
-  END;
+  IF (open_shifts + filled_shifts + closed_shifts) = 0 THEN
+    fill_rate := NULL;
+  ELSE
+    fill_rate := ROUND(filled_shifts::numeric / (open_shifts + filled_shifts + closed_shifts) * 100, 1);
+  END IF;
 
   SELECT ROUND(AVG(EXTRACT(EPOCH FROM (filled_at - created_at)) / 3600.0)::numeric, 1)
   INTO avg_hours_to_fill
   FROM job_posts
   WHERE status = 'filled' AND filled_at IS NOT NULL AND is_seed_data = FALSE;
 
-  RETURN json_build_object(
-    'marketplaceHealth', json_build_object(
-      'openShifts', open_shifts,
-      'filledShifts', filled_shifts,
-      'closedShifts', closed_shifts,
-      'fillRatePct', fill_rate,
-      'avgHoursToFill', avg_hours_to_fill,
-      'noShowRatePct', NULL,
-      'noShowTracked', FALSE
+  j_marketplace := json_build_object(
+    'openShifts', open_shifts,
+    'filledShifts', filled_shifts,
+    'closedShifts', closed_shifts,
+    'fillRatePct', fill_rate,
+    'avgHoursToFill', avg_hours_to_fill,
+    'noShowRatePct', NULL,
+    'noShowTracked', FALSE
+  );
+
+  WITH hospital_jobs AS (
+    SELECT
+      hospital_id,
+      COUNT(*) AS job_count,
+      MIN(created_at) AS first_post,
+      COUNT(*) FILTER (WHERE created_at >= month_start) AS jobs_this_month
+    FROM job_posts
+    WHERE is_seed_data = FALSE
+    GROUP BY hospital_id
+  ),
+  posted_this_month AS (
+    SELECT COUNT(DISTINCT hospital_id)::int AS cnt
+    FROM job_posts
+    WHERE is_seed_data = FALSE AND created_at >= month_start
+  ),
+  returning AS (
+    SELECT COUNT(*)::int AS cnt
+    FROM hospital_jobs hj
+    WHERE hj.jobs_this_month > 0 AND hj.first_post < month_start
+  ),
+  repeat_stats AS (
+    SELECT
+      COUNT(*) FILTER (WHERE job_count >= 2)::int AS repeat_hospitals,
+      COUNT(*)::int AS total_posting_hospitals,
+      ROUND(AVG(job_count)::numeric, 1) AS jobs_per_hospital
+    FROM hospital_jobs
+  )
+  SELECT json_build_object(
+    'hospitalsPostedThisMonth', (SELECT cnt FROM posted_this_month),
+    'returningHospitals', (SELECT cnt FROM returning),
+    'repeatPostingRatePct', CASE
+      WHEN (SELECT total_posting_hospitals FROM repeat_stats) = 0 THEN NULL
+      ELSE ROUND(
+        (SELECT repeat_hospitals FROM repeat_stats)::numeric /
+        (SELECT total_posting_hospitals FROM repeat_stats) * 100, 1)
+    END,
+    'jobsPerHospital', (SELECT jobs_per_hospital FROM repeat_stats)
+  )
+  INTO j_retention;
+
+  WITH prof AS (
+    SELECT
+      pp.verification_status,
+      (
+        (CASE WHEN pr.full_name IS NOT NULL AND trim(pr.full_name) <> '' THEN 1 ELSE 0 END) +
+        (CASE WHEN pr.phone IS NOT NULL AND trim(pr.phone) <> '' THEN 1 ELSE 0 END) +
+        (CASE WHEN pp.specialization IS NOT NULL AND trim(pp.specialization) <> '' THEN 1 ELSE 0 END) +
+        (CASE WHEN pp.experience_years IS NOT NULL THEN 1 ELSE 0 END) +
+        (CASE WHEN pp.qualifications IS NOT NULL AND trim(pp.qualifications) <> '' THEN 1 ELSE 0 END) +
+        (CASE WHEN pp.bio IS NOT NULL AND trim(pp.bio) <> '' THEN 1 ELSE 0 END)
+      )::numeric / 6.0 * 100 AS completion_pct
+    FROM professional_profiles pp
+    JOIN profiles pr ON pr.id = pp.user_id
+    WHERE pp.is_seed_data = FALSE
+  ),
+  app_stats AS (
+    SELECT
+      COUNT(*)::int AS total_apps,
+      COUNT(*) FILTER (WHERE status = 'accepted')::int AS accepted_apps
+    FROM applications
+    WHERE is_seed_data = FALSE
+  ),
+  job_count AS (
+    SELECT GREATEST(COUNT(*), 1)::numeric AS cnt FROM job_posts WHERE is_seed_data = FALSE
+  )
+  SELECT json_build_object(
+    'verifiedProfessionals', (SELECT COUNT(*)::int FROM prof WHERE verification_status = 'verified'),
+    'profileCompletionRatePct', (SELECT ROUND(AVG(completion_pct)::numeric, 1) FROM prof),
+    'applicationsPerJob', (SELECT ROUND((SELECT total_apps FROM app_stats) / (SELECT cnt FROM job_count), 2)),
+    'acceptanceRatePct', CASE
+      WHEN (SELECT total_apps FROM app_stats) = 0 THEN NULL
+      ELSE ROUND((SELECT accepted_apps FROM app_stats)::numeric / (SELECT total_apps FROM app_stats) * 100, 1)
+    END,
+    'applicationToHireRatePct', CASE
+      WHEN (SELECT total_apps FROM app_stats) = 0 THEN NULL
+      ELSE ROUND((SELECT accepted_apps FROM app_stats)::numeric / (SELECT total_apps FROM app_stats) * 100, 1)
+    END,
+    'verifiedProfessionalsPrev7d', (
+      SELECT COUNT(*)::int FROM professional_profiles
+      WHERE verification_status = 'verified' AND is_seed_data = FALSE AND updated_at < week_start
     ),
-    'hospitalRetention', (
-      WITH hospital_jobs AS (
-        SELECT hospital_id,
-               COUNT(*) AS job_count,
-               MIN(created_at) AS first_post,
-               MAX(created_at) AS last_post,
-               COUNT(*) FILTER (WHERE created_at >= month_start) AS jobs_this_month
-        FROM job_posts
-        WHERE is_seed_data = FALSE
-        GROUP BY hospital_id
-      ),
-      posted_this_month AS (
-        SELECT COUNT(DISTINCT hospital_id)::int AS cnt
-        FROM job_posts
-        WHERE is_seed_data = FALSE AND created_at >= month_start
-      ),
-      returning AS (
-        SELECT COUNT(*)::int AS cnt
-        FROM hospital_jobs hj
-        WHERE hj.jobs_this_month > 0
-          AND hj.first_post < month_start
-      ),
-      repeat_stats AS (
-        SELECT
-          COUNT(*) FILTER (WHERE job_count >= 2)::int AS repeat_hospitals,
-          COUNT(*)::int AS total_posting_hospitals,
-          ROUND(AVG(job_count)::numeric, 1) AS jobs_per_hospital
-        FROM hospital_jobs
-      )
-      SELECT json_build_object(
-        'hospitalsPostedThisMonth', (SELECT cnt FROM posted_this_month),
-        'returningHospitals', (SELECT cnt FROM returning),
-        'repeatPostingRatePct', CASE
-          WHEN (SELECT total_posting_hospitals FROM repeat_stats) = 0 THEN NULL
-          ELSE ROUND(
-            (SELECT repeat_hospitals FROM repeat_stats)::numeric /
-            (SELECT total_posting_hospitals FROM repeat_stats) * 100, 1)
-        END,
-        'jobsPerHospital', (SELECT jobs_per_hospital FROM repeat_stats)
-      )
+    'applicationsLast7d', (
+      SELECT COUNT(*)::int FROM applications
+      WHERE is_seed_data = FALSE AND created_at >= week_start
     ),
-    'professionalQuality', (
-      WITH prof AS (
-        SELECT
-          pp.id,
-          pp.verification_status,
-          (
-            (CASE WHEN pr.full_name IS NOT NULL AND trim(pr.full_name) <> '' THEN 1 ELSE 0 END) +
-            (CASE WHEN pr.phone IS NOT NULL AND trim(pr.phone) <> '' THEN 1 ELSE 0 END) +
-            (CASE WHEN pp.specialization IS NOT NULL AND trim(pp.specialization) <> '' THEN 1 ELSE 0 END) +
-            (CASE WHEN pp.experience_years IS NOT NULL THEN 1 ELSE 0 END) +
-            (CASE WHEN pp.qualifications IS NOT NULL AND trim(pp.qualifications) <> '' THEN 1 ELSE 0 END) +
-            (CASE WHEN pp.bio IS NOT NULL AND trim(pp.bio) <> '' THEN 1 ELSE 0 END)
-          )::numeric / 6.0 * 100 AS completion_pct
-        FROM professional_profiles pp
-        JOIN profiles pr ON pr.id = pp.user_id
-        WHERE pp.is_seed_data = FALSE
-      ),
-      app_stats AS (
-        SELECT
-          COUNT(*)::int AS total_apps,
-          COUNT(*) FILTER (WHERE status = 'accepted')::int AS accepted_apps
-        FROM applications
-        WHERE is_seed_data = FALSE
-      ),
-      job_count AS (
-        SELECT GREATEST(COUNT(*), 1)::numeric AS cnt FROM job_posts WHERE is_seed_data = FALSE
-      )
-      SELECT json_build_object(
-        'verifiedProfessionals', (SELECT COUNT(*)::int FROM prof WHERE verification_status = 'verified'),
-        'profileCompletionRatePct', ROUND(AVG(completion_pct)::numeric, 1),
-        'applicationsPerJob', ROUND((SELECT total_apps FROM app_stats) / (SELECT cnt FROM job_count), 2),
-        'acceptanceRatePct', CASE
-          WHEN (SELECT total_apps FROM app_stats) = 0 THEN NULL
-          ELSE ROUND((SELECT accepted_apps FROM app_stats)::numeric / (SELECT total_apps FROM app_stats) * 100, 1)
-        END,
-        'applicationToHireRatePct', CASE
-          WHEN (SELECT total_apps FROM app_stats) = 0 THEN NULL
-          ELSE ROUND((SELECT accepted_apps FROM app_stats)::numeric / (SELECT total_apps FROM app_stats) * 100, 1)
-        END,
-        'verifiedProfessionalsPrev7d', (
-          SELECT COUNT(*)::int FROM professional_profiles
-          WHERE verification_status = 'verified' AND is_seed_data = FALSE
-            AND updated_at < week_start
-        ),
-        'applicationsLast7d', (
-          SELECT COUNT(*)::int FROM applications
-          WHERE is_seed_data = FALSE AND created_at >= week_start
-        ),
-        'applicationsPrev7d', (
-          SELECT COUNT(*)::int FROM applications
-          WHERE is_seed_data = FALSE AND created_at >= prev_week_start AND created_at < week_start
-        )
-      )
+    'applicationsPrev7d', (
+      SELECT COUNT(*)::int FROM applications
+      WHERE is_seed_data = FALSE AND created_at >= prev_week_start AND created_at < week_start
+    )
+  )
+  INTO j_quality;
+
+  SELECT json_build_object(
+    'verifiedHospitals', (
+      SELECT COUNT(*)::int FROM hospital_profiles WHERE is_verified = TRUE AND is_seed_data = FALSE
     ),
-    'trust', (
-      SELECT json_build_object(
-        'verifiedHospitals', (
-          SELECT COUNT(*)::int FROM hospital_profiles
-          WHERE is_verified = TRUE AND is_seed_data = FALSE
-        ),
-        'verifiedProfessionals', (
-          SELECT COUNT(*)::int FROM professional_profiles
-          WHERE verification_status = 'verified' AND is_seed_data = FALSE
-        ),
-        'avgHospitalRating', (
-          SELECT ROUND(AVG(rating)::numeric, 1) FROM hospital_reviews WHERE is_seed_data = FALSE
-        ),
-        'avgProfessionalRating', NULL,
-        'professionalRatingTracked', FALSE,
-        'noShowRatePct', NULL,
-        'noShowTracked', FALSE,
-        'paymentSlaHours', NULL,
-        'paymentTracked', FALSE,
-        'avgTimeToPaymentHours', NULL,
-        'disputesReported', NULL,
-        'disputesResolved', NULL,
-        'disputesTracked', FALSE
-      )
+    'verifiedProfessionals', (
+      SELECT COUNT(*)::int FROM professional_profiles
+      WHERE verification_status = 'verified' AND is_seed_data = FALSE
     ),
-    'geography', (
-      SELECT COALESCE(json_agg(row_to_json(t) ORDER BY t.jobs DESC), '[]'::json)
+    'avgHospitalRating', (
+      SELECT ROUND(AVG(rating)::numeric, 1) FROM hospital_reviews WHERE is_seed_data = FALSE
+    ),
+    'avgProfessionalRating', NULL,
+    'professionalRatingTracked', FALSE,
+    'noShowRatePct', NULL,
+    'noShowTracked', FALSE,
+    'paymentSlaHours', NULL,
+    'paymentTracked', FALSE,
+    'avgTimeToPaymentHours', NULL,
+    'disputesReported', NULL,
+    'disputesResolved', NULL,
+    'disputesTracked', FALSE
+  )
+  INTO j_trust;
+
+  SELECT COALESCE(
+    (
+      SELECT json_agg(row_to_json(g) ORDER BY g.jobs DESC)
       FROM (
         SELECT
           COALESCE(NULLIF(trim(hp.city), ''), 'Unknown') AS city,
@@ -227,7 +229,8 @@ BEGIN
         LEFT JOIN applications a ON a.job_id = jp.id AND a.is_seed_data = FALSE
         LEFT JOIN professional_profiles pp ON pp.is_seed_data = FALSE
           AND pp.id IN (
-            SELECT professional_id FROM applications a2
+            SELECT a2.professional_id
+            FROM applications a2
             JOIN job_posts j2 ON j2.id = a2.job_id
             WHERE j2.hospital_id = hp.id AND a2.is_seed_data = FALSE
           )
@@ -235,44 +238,63 @@ BEGIN
         GROUP BY COALESCE(NULLIF(trim(hp.city), ''), 'Unknown')
         ORDER BY COUNT(DISTINCT jp.id) DESC
         LIMIT 10
-      ) t
+      ) g
     ),
-    'specialty', (
-      SELECT COALESCE(json_agg(row_to_json(t)), '[]'::json)
+    '[]'::json
+  )
+  INTO j_geo;
+
+  SELECT COALESCE(
+    (
+      SELECT json_agg(row_to_json(s))
       FROM (
         SELECT
           founder_specialty_bucket(jp.department, jp.required_specialization) AS category,
           COUNT(DISTINCT jp.id)::int AS jobs,
           COUNT(DISTINCT a.id)::int AS applications,
-          COUNT(DISTINCT jp.id) FILTER (WHERE jp.status = 'filled')::int AS filled_jobs,
-          CASE
-            WHEN COUNT(DISTINCT a.id) = 0 THEN NULL
-            ELSE ROUND(
-              COUNT(DISTINCT a.id) FILTER (WHERE a.id IS NOT NULL)::numeric /
-              NULLIF(COUNT(DISTINCT jp.id), 0) * 100, 1)
-          END AS conversion_rate_pct,
           CASE
             WHEN COUNT(DISTINCT jp.id) = 0 THEN NULL
             ELSE ROUND(
               COUNT(DISTINCT jp.id) FILTER (WHERE jp.status = 'filled')::numeric /
               COUNT(DISTINCT jp.id) * 100, 1)
-          END AS fill_rate_pct
+          END AS fill_rate_pct,
+          CASE
+            WHEN COUNT(DISTINCT jp.id) = 0 THEN NULL
+            ELSE ROUND(COUNT(DISTINCT a.id)::numeric / COUNT(DISTINCT jp.id) * 100, 1)
+          END AS conversion_rate_pct
         FROM job_posts jp
         LEFT JOIN applications a ON a.job_id = jp.id AND a.is_seed_data = FALSE
         WHERE jp.is_seed_data = FALSE
         GROUP BY founder_specialty_bucket(jp.department, jp.required_specialization)
         ORDER BY COUNT(DISTINCT jp.id) DESC
-      ) t
+      ) s
     ),
-    'attribution', (
-      SELECT COALESCE(json_object_agg(source, cnt), '{}'::json)
+    '[]'::json
+  )
+  INTO j_specialty;
+
+  SELECT COALESCE(
+    (
+      SELECT json_object_agg(src.source, src.cnt)
       FROM (
         SELECT COALESCE(NULLIF(referral_source, ''), 'direct') AS source, COUNT(*)::int AS cnt
         FROM applications
         WHERE is_seed_data = FALSE
         GROUP BY COALESCE(NULLIF(referral_source, ''), 'direct')
-      ) s
-    )
+      ) src
+    ),
+    '{}'::json
+  )
+  INTO j_attribution;
+
+  RETURN json_build_object(
+    'marketplaceHealth', j_marketplace,
+    'hospitalRetention', j_retention,
+    'professionalQuality', j_quality,
+    'trust', j_trust,
+    'geography', j_geo,
+    'specialty', j_specialty,
+    'attribution', j_attribution
   );
 END;
 $$;
