@@ -23,12 +23,12 @@ export default function Admin() {
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card shadow-sm">
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-foreground">Founder Admin</h1>
+          <h1 className="text-2xl font-bold text-foreground">Operations</h1>
           <div className="flex items-center gap-2">
             <Button asChild variant="default" size="sm">
               <Link to="/admin/metrics">
                 <BarChart3 className="h-4 w-4 mr-2" />
-                Metrics
+                Dashboard
               </Link>
             </Button>
             <Button onClick={logout} variant="outline" size="sm">
