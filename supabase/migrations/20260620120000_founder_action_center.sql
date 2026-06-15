@@ -53,6 +53,13 @@ DECLARE
   v_doctor_apps INT;
   v_ratio NUMERIC;
   v_leak JSONB;
+  v_steps JSONB;
+  v_i INT;
+  v_prev_step JSONB;
+  v_step JSONB;
+  v_from_count INT;
+  v_to_count INT;
+  v_lost INT;
   v_high_intent INT;
   v_lead_cat TEXT;
   v_lag_cat TEXT;
@@ -272,32 +279,52 @@ BEGIN
     );
   END IF;
 
-  -- 6) Biggest application funnel leak (7d)
-  SELECT public._analytics_biggest_leak(
-    public._analytics_funnel_steps(
-      now() - interval '7 days',
-      now(),
-      '[
-        ["job_viewed"],
-        ["apply_clicked"],
-        ["auth_started"],
-        ["auth_completed"],
-        ["profile_started"],
-        ["profile_completed"],
-        ["application_started", "application_dialog_opened"],
-        ["application_submitted"]
-      ]'::jsonb
-    )
-  )
-  INTO v_leak;
+  -- 6) Biggest application funnel leak (7d, minimum volume)
+  v_steps := public._analytics_funnel_steps(
+    now() - interval '7 days',
+    now(),
+    '[
+      ["job_viewed"],
+      ["apply_clicked"],
+      ["auth_started"],
+      ["auth_completed"],
+      ["profile_started"],
+      ["profile_completed"],
+      ["application_started", "application_dialog_opened"],
+      ["application_submitted"]
+    ]'::jsonb
+  );
+  v_leak := public._analytics_biggest_leak(v_steps);
+  v_from_count := NULL;
+  v_to_count := NULL;
 
-  IF v_leak IS NOT NULL AND (v_leak ->> 'dropOffPct')::numeric >= 35 THEN
+  IF v_leak IS NOT NULL AND jsonb_array_length(v_steps) >= 2 THEN
+    FOR v_i IN 1 .. jsonb_array_length(v_steps) - 1 LOOP
+      v_prev_step := v_steps -> (v_i - 1);
+      v_step := v_steps -> v_i;
+      IF (v_prev_step ->> 'label') = (v_leak ->> 'from')
+         AND (v_step ->> 'label') = (v_leak ->> 'to') THEN
+        v_from_count := (v_prev_step ->> 'count')::int;
+        v_to_count := (v_step ->> 'count')::int;
+        EXIT;
+      END IF;
+    END LOOP;
+  END IF;
+
+  v_lost := GREATEST(COALESCE(v_from_count, 0) - COALESCE(v_to_count, 0), 0);
+
+  IF v_leak IS NOT NULL
+     AND (v_leak ->> 'dropOffPct')::numeric >= 35
+     AND COALESCE(v_from_count, 0) >= 5
+     AND v_lost >= 2
+  THEN
     v_actions := v_actions || public._founder_action_row(
       'funnel_leak_7d',
       CASE WHEN (v_leak ->> 'dropOffPct')::numeric >= 55 THEN 'high' ELSE 'medium' END,
       'funnel',
-      'Biggest funnel leak: ' || (v_leak ->> 'from') || ' → ' || (v_leak ->> 'to')
-        || ' (' || (v_leak ->> 'dropOffPct') || '% drop-off)',
+      v_lost || ' user' || CASE WHEN v_lost = 1 THEN '' ELSE 's' END
+        || ' dropped between ' || (v_leak ->> 'from') || ' and ' || (v_leak ->> 'to')
+        || ' (' || (v_leak ->> 'dropOffPct') || '% of ' || v_from_count || ')',
       'This step loses the most applicants over the last 7 days.',
       'Investigate drop-off at this step',
       '/admin/analytics/funnels',
