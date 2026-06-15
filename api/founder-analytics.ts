@@ -10,6 +10,9 @@ const SECTIONS = new Set<FounderAnalyticsSection>([
   "acquisition",
   "journeys",
   "timeline",
+  "recovery",
+  "recovery_detail",
+  "actions",
 ]);
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

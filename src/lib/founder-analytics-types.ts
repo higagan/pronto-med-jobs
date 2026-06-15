@@ -71,10 +71,94 @@ export type TimelinePayload = {
   events: TimelineEvent[];
 };
 
+export type RecoveryUser = {
+  session_id: string;
+  user_id: string | null;
+  anonymous_id: string | null;
+  name: string;
+  user_role?: string | null;
+  phone_masked: string | null;
+  has_phone: boolean;
+  email: string | null;
+  has_email: boolean;
+  source: string;
+  dropoff_stage: string;
+  last_activity: string;
+  seconds_since_activity: number;
+  high_intent: boolean;
+  primary_job_id: string | null;
+  primary_job_views: number;
+};
+
+export type RecoverySegment = {
+  segment: string;
+  key: string;
+  count: number;
+};
+
+export type RecoveryPayload = {
+  periodDays: number;
+  segment: string;
+  segments: RecoverySegment[];
+  highIntent: RecoveryUser[];
+  users: RecoveryUser[];
+};
+
+export type RecoveryDetailPayload = {
+  sessionId: string | null;
+  userId: string | null;
+  anonymousId: string | null;
+  contact: {
+    name: string;
+    phone: string | null;
+    phoneMasked: string | null;
+    email: string | null;
+  };
+  context: {
+    jobsViewed: string[];
+    hospitalsViewed: string[];
+    searchTerms: string[];
+    filtersApplied: number;
+    applicationSubmitted: boolean;
+    dropoffStage: string | null;
+  };
+  events: TimelineEvent[];
+};
+
+export type FounderActionSeverity = "high" | "medium" | "low";
+
+export type FounderActionCategory = "funnel" | "recovery" | "marketplace";
+
+export type FounderAction = {
+  id: string;
+  severity: FounderActionSeverity;
+  category: FounderActionCategory;
+  title: string;
+  impact: string;
+  suggestedAction: string;
+  investigateHref: string;
+  priority: number;
+};
+
+export type ActionsPayload = {
+  generatedAt: string;
+  periodHours: number;
+  summary: {
+    high: number;
+    medium: number;
+    low: number;
+    total: number;
+  };
+  actions: FounderAction[];
+};
+
 export type FounderAnalyticsSection =
   | "funnels"
   | "hospital"
   | "dropoffs"
   | "acquisition"
   | "journeys"
-  | "timeline";
+  | "timeline"
+  | "recovery"
+  | "recovery_detail"
+  | "actions";

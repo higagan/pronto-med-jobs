@@ -1,10 +1,13 @@
 import { getServiceSupabase } from "./admin-auth.js";
 import type {
   AcquisitionPayload,
+  ActionsPayload,
   DropoffPayload,
   FunnelPayload,
   FounderAnalyticsSection,
   JourneysPayload,
+  RecoveryDetailPayload,
+  RecoveryPayload,
   TimelinePayload,
 } from "../../src/lib/founder-analytics-types.js";
 
@@ -18,6 +21,12 @@ function parseLimit(raw: unknown, fallback = 50): number {
   const n = Number(raw);
   if (!Number.isFinite(n) || n < 1) return fallback;
   return Math.min(200, Math.floor(n));
+}
+
+function parseHours(raw: unknown, fallback = 24): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 1) return fallback;
+  return Math.min(168, Math.floor(n));
 }
 
 export async function fetchFounderAnalytics(
@@ -65,6 +74,36 @@ export async function fetchFounderAnalytics(
       });
       if (error) throw new Error(error.message);
       return data as TimelinePayload;
+    }
+    case "recovery": {
+      const limit = parseLimit(query.limit, 100);
+      const segment = typeof query.segment === "string" ? query.segment : "all";
+      const { data, error } = await supabase.rpc("admin_get_founder_recovery", {
+        p_days: days,
+        p_segment: segment,
+        p_limit: limit,
+      });
+      if (error) throw new Error(error.message);
+      return data as RecoveryPayload;
+    }
+    case "recovery_detail": {
+      const sessionId = typeof query.sessionId === "string" ? query.sessionId.trim() : null;
+      const userId = typeof query.userId === "string" ? query.userId.trim() : null;
+      if (!sessionId && !userId) throw new Error("sessionId or userId required");
+      const { data, error } = await supabase.rpc("admin_get_recovery_detail", {
+        p_session_id: sessionId || null,
+        p_user_id: userId || null,
+      });
+      if (error) throw new Error(error.message);
+      return data as RecoveryDetailPayload;
+    }
+    case "actions": {
+      const hours = parseHours(query.hours);
+      const { data, error } = await supabase.rpc("admin_get_founder_actions", {
+        p_hours: hours,
+      });
+      if (error) throw new Error(error.message);
+      return data as ActionsPayload;
     }
     default:
       throw new Error("Invalid section");

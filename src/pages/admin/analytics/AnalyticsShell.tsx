@@ -13,6 +13,7 @@ import {
   Shield,
   UserCheck,
   Users,
+  Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -26,8 +27,15 @@ import AnalyticsJourneysPage from "./JourneysPage";
 import RecoveryPage from "./RecoveryPage";
 import TrustPage from "./TrustPage";
 import AnalyticsAcquisitionPage from "./AcquisitionPage";
+import ActionsPage from "./ActionsPage";
 
 const TABS = [
+  {
+    path: "actions",
+    label: "Action Center",
+    question: "What should I work on today?",
+    icon: Zap,
+  },
   {
     path: "marketplace",
     label: "Marketplace Health",
@@ -60,7 +68,7 @@ const TABS = [
   },
   {
     path: "recovery",
-    label: "Recovery Queue",
+    label: "Recovery",
     question: "Who should I contact today?",
     icon: UserCheck,
   },
@@ -75,9 +83,11 @@ const TABS = [
 export function useAnalyticsFetch<T>(
   section: string,
   days: number,
-  options?: { limit?: string },
+  options?: { limit?: string; segment?: string; hours?: string },
 ) {
   const limit = options?.limit;
+  const segment = options?.segment;
+  const hours = options?.hours;
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -90,6 +100,8 @@ export function useAnalyticsFetch<T>(
       if (!token) throw new Error("Not authenticated");
       const params = new URLSearchParams({ section, days: String(days) });
       if (limit) params.set("limit", limit);
+      if (segment) params.set("segment", segment);
+      if (hours) params.set("hours", hours);
       const res = await fetch(`/api/founder-analytics?${params}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -103,7 +115,7 @@ export function useAnalyticsFetch<T>(
     } finally {
       setLoading(false);
     }
-  }, [section, days, limit]);
+  }, [section, days, limit, segment, hours]);
 
   useEffect(() => {
     void fetchData();
@@ -278,7 +290,8 @@ export function AnalyticsShell() {
       <AnalyticsNav onLogout={logout} />
       <main className="mx-auto max-w-6xl px-4 py-6">
         <Routes>
-          <Route index element={<Navigate to="marketplace" replace />} />
+          <Route index element={<Navigate to="actions" replace />} />
+          <Route path="actions" element={<ActionsPage />} />
           <Route path="marketplace" element={<MarketplacePage />} />
           <Route path="overview" element={<OverviewPage />} />
           <Route path="trust" element={<TrustPage />} />
@@ -288,7 +301,7 @@ export function AnalyticsShell() {
           <Route path="acquisition" element={<AnalyticsAcquisitionPage />} />
           <Route path="dropoffs" element={<Navigate to="/admin/analytics/funnels" replace />} />
           <Route path="hospital" element={<Navigate to="/admin/analytics/funnels" replace />} />
-          <Route path="*" element={<Navigate to="/admin/analytics/marketplace" replace />} />
+          <Route path="*" element={<Navigate to="/admin/analytics/actions" replace />} />
         </Routes>
       </main>
     </div>

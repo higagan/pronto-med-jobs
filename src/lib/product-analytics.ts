@@ -10,6 +10,21 @@ export type TrackContext = {
 };
 
 const SESSION_KEY = "mb_analytics_session_id";
+const ANONYMOUS_KEY = "mb_anonymous_id";
+
+function getAnonymousId(): string {
+  if (typeof window !== "undefined") {
+    const existing = localStorage.getItem(ANONYMOUS_KEY);
+    if (existing) return existing;
+    const id =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem(ANONYMOUS_KEY, id);
+    return id;
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
 function getSessionId(): string {
   if (typeof window !== "undefined") {
@@ -61,6 +76,7 @@ export function trackProductEvent(
     event_name: eventName,
     properties: clean,
     session_id: getSessionId(),
+    anonymous_id: getAnonymousId(),
     page: getPage(),
     job_id: jobId,
     hospital_id: hospitalId,

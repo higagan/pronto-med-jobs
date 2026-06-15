@@ -8,6 +8,18 @@ function asNullableString(v: unknown): string | null {
   return t.length ? t.slice(0, 500) : null;
 }
 
+async function stitchAnonymousIdentity(
+  supabase: ReturnType<typeof getServiceSupabase>,
+  anonymousId: string | null,
+  userId: string | null,
+) {
+  if (!anonymousId || !userId) return;
+  await supabase.rpc("link_anonymous_to_user", {
+    p_anonymous_id: anonymousId,
+    p_user_id: userId,
+  });
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -18,6 +30,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       event_name?: string;
       properties?: Record<string, unknown>;
       session_id?: string;
+      anonymous_id?: string;
       page?: string;
       job_id?: string;
       hospital_id?: string;
@@ -44,20 +57,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     let userId: string | null = null;
     const token = getBearerToken(req);
+    const supabase = getServiceSupabase();
     if (token) {
-      const supabase = getServiceSupabase();
       const {
         data: { user },
       } = await supabase.auth.getUser(token);
       userId = user?.id ?? null;
     }
 
-    const supabase = getServiceSupabase();
+    const anonymousId = asNullableString(body.anonymous_id);
+
     const { error } = await supabase.from("product_events").insert({
       event_name: eventName,
       properties: sanitized,
       user_id: userId,
       session_id: asNullableString(body.session_id),
+      anonymous_id: anonymousId,
       page: asNullableString(body.page),
       job_id: asNullableString(body.job_id),
       hospital_id: asNullableString(body.hospital_id),
@@ -67,6 +82,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (error) {
       console.error("[product-events]", error.message);
       return res.status(500).json({ error: "Failed to record event" });
+    }
+
+    if (userId && anonymousId) {
+      await stitchAnonymousIdentity(supabase, anonymousId, userId);
     }
 
     return res.status(204).end();

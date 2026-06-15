@@ -54,8 +54,8 @@ const App = () => (
           <Route path="/profile" element={<ProfessionalProfile />} />
           <Route path="/profile/:id" element={<ProfessionalProfile />} />
           <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/admin" element={<Navigate to="/admin/analytics/marketplace" replace />} />
-          <Route path="/admin/metrics" element={<Navigate to="/admin/analytics/marketplace" replace />} />
+          <Route path="/admin" element={<Navigate to="/admin/analytics/actions" replace />} />
+          <Route path="/admin/metrics" element={<Navigate to="/admin/analytics/actions" replace />} />
           <Route path="/admin/manage" element={<Admin />} />
           <Route path="/admin/analytics/*" element={<AnalyticsShell />} />
           <Route path="/nearby" element={<NearbyJobs />} />
