@@ -99,8 +99,6 @@ DECLARE
   fill_rate NUMERIC;
   fill_rate_prev NUMERIC;
   avg_hours_to_fill NUMERIC;
-  returning_now INT;
-  returning_prev INT;
   j_marketplace JSON;
   j_retention JSON;
   j_quality JSON;
@@ -184,15 +182,10 @@ BEGIN
       ROUND(AVG(job_count)::numeric, 1) AS jobs_per_hospital
     FROM hospital_jobs
   )
-  SELECT
-    (SELECT cnt FROM returning_hospitals),
-    (SELECT cnt FROM returning_prev_month)
-  INTO returning_now, returning_prev;
-
   SELECT json_build_object(
     'hospitalsPostedThisMonth', (SELECT cnt FROM posted_this_month),
-    'returningHospitals', returning_now,
-    'returningHospitalsPrevMonth', returning_prev,
+    'returningHospitals', (SELECT cnt FROM returning_hospitals),
+    'returningHospitalsPrevMonth', (SELECT cnt FROM returning_prev_month),
     'repeatPostingRatePct', CASE
       WHEN (SELECT total_posting_hospitals FROM repeat_stats) = 0 THEN NULL
       ELSE ROUND(
