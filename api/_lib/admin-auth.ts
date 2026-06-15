@@ -1,12 +1,9 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { VercelRequest } from "@vercel/node";
+import { requireServiceRoleConfig } from "./supabase-env.js";
 
 export function getServiceSupabase(): SupabaseClient {
-  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
-    throw new Error("Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY");
-  }
+  const { url, key } = requireServiceRoleConfig();
   return createClient(url, key, { auth: { persistSession: false } });
 }
 

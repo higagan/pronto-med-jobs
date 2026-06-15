@@ -149,8 +149,10 @@ export default function AdminMetrics() {
           <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
             {error}
             <p className="mt-2 text-xs text-muted-foreground">
-              Ensure migration <code>20260616120000_add_founder_metrics.sql</code> is applied and{" "}
-              <code>SUPABASE_SERVICE_ROLE_KEY</code> is set in Vercel.
+              Server needs <code>SUPABASE_SERVICE_ROLE_KEY</code> and{" "}
+              <code>SUPABASE_URL</code> in Vercel → Production (exact names). Redeploy after saving.
+              Also ensure migration{" "}
+              <code>20260616120000_add_founder_metrics.sql</code> is applied in Supabase.
             </p>
           </div>
         )}
