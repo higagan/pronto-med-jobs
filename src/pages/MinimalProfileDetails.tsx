@@ -28,6 +28,8 @@ export default function MinimalProfileDetails() {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session) {
         navigate("/auth");
+      } else {
+        track("profile_started", { path: "/complete-profile" });
       }
     });
   }, [navigate]);

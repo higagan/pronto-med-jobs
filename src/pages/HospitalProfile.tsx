@@ -96,17 +96,20 @@ function ContactPill({
   icon,
   label,
   external,
+  onClick,
 }: {
   href: string;
   icon: React.ReactNode;
   label: string;
   external?: boolean;
+  onClick?: () => void;
 }) {
   return (
     <a
       href={href}
       target={external ? "_blank" : undefined}
       rel={external ? "noopener noreferrer" : undefined}
+      onClick={onClick}
       className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 lg:px-4 lg:py-2 text-xs lg:text-sm font-medium text-muted-foreground hover:text-foreground hover:border-primary/30 transition-colors"
     >
       {icon}
@@ -276,8 +279,14 @@ export default function HospitalProfile() {
       setReviews(hospitalReviews);
       setStats(await computeStats(hp.id, hospitalReviews, openJobs.length));
 
+      const hospitalSlug = hp.slug || hp.id;
       track("hospital_viewed", {
-        hospitalSlug: hp.slug || hp.id,
+        hospitalSlug,
+        hospitalName: hp.hospital_name,
+        openJobs: openJobs.length,
+      });
+      track("hospital_profile_viewed", {
+        hospitalSlug,
         hospitalName: hp.hospital_name,
         openJobs: openJobs.length,
       });
@@ -292,6 +301,7 @@ export default function HospitalProfile() {
   function scrollToShifts() {
     document.getElementById("open-shifts")?.scrollIntoView({ behavior: "smooth" });
     track("hospital_view_shifts_clicked", { hospitalSlug: slug || "" });
+    track("hospital_jobs_viewed", { hospitalSlug: slug || "" });
   }
 
   if (loading) {
@@ -322,6 +332,9 @@ export default function HospitalProfile() {
   }
 
   const pageSlug = hospital.slug || hospital.id;
+  const trackMapsOpened = () => {
+    track("maps_opened", { hospitalSlug: pageSlug });
+  };
   const seo = buildHospitalSEO(hospital, stats, reviews);
   const locationParts = [hospital.city, hospital.state].filter(Boolean).join(", ");
   const faqItems = getHospitalFaqItems(hospital.hospital_name);
@@ -440,6 +453,7 @@ export default function HospitalProfile() {
                   icon={<MapPin className="h-3 w-3" />}
                   label="Directions"
                   external
+                  onClick={trackMapsOpened}
                 />
               )}
               {hospital.phone && (
@@ -633,6 +647,7 @@ export default function HospitalProfile() {
                 href={mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={trackMapsOpened}
                 className="inline-flex items-center gap-1.5 text-sm lg:text-base font-medium text-primary hover:text-primary/80 transition-colors"
               >
                 Open in Google Maps

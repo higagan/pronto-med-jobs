@@ -153,13 +153,26 @@ export function DataTable({
   );
 }
 
-export function BarRow({ label, value, max }: { label: string; value: number; max: number }) {
+export function BarRow({
+  label,
+  value,
+  max,
+  suffix,
+}: {
+  label: string;
+  value: number;
+  max: number;
+  suffix?: string;
+}) {
   const pct = max > 0 ? Math.round((value / max) * 100) : 0;
   return (
     <div className="space-y-1">
-      <div className="flex justify-between text-sm">
+      <div className="flex justify-between text-sm gap-2">
         <span className="font-medium">{label}</span>
-        <span className="text-muted-foreground tabular-nums">{value}</span>
+        <span className="text-muted-foreground tabular-nums shrink-0">
+          {value}
+          {suffix ? ` · ${suffix}` : ""}
+        </span>
       </div>
       <div className="h-2 rounded-full bg-muted overflow-hidden">
         <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${pct}%` }} />

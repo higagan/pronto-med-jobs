@@ -8,6 +8,7 @@ import {
   Loader2,
   LogOut,
   RefreshCw,
+  Route as RouteIcon,
   Settings,
   Shield,
 } from "lucide-react";
@@ -107,6 +108,12 @@ export default function AdminMetrics() {
             </p>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-auto">
+            <Button asChild variant="default" size="sm" className="gap-2">
+              <Link to="/admin/analytics/funnels">
+                <RouteIcon className="h-4 w-4" />
+                Journeys
+              </Link>
+            </Button>
             <Button asChild variant="outline" size="sm" className="gap-2">
               <Link to="/admin/manage">
                 <Settings className="h-4 w-4" />

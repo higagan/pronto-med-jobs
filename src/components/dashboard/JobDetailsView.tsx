@@ -168,6 +168,10 @@ export default function JobDetailsView({
         jobSlug: job.slug || job.id,
         profileCompletion,
       });
+      track("application_started", {
+        jobSlug: job.slug || job.id,
+        profileCompletion,
+      });
       setShowApplyDialog(true);
     }
   };
@@ -407,6 +411,10 @@ export default function JobDetailsView({
                 className="w-full gap-2"
                 onClick={() => {
                   const url = `https://maps.google.com/?q=${job.hospital_profiles.latitude},${job.hospital_profiles.longitude}`;
+                  track("maps_opened", {
+                    jobSlug: job.slug || job.id,
+                    hospital: job.hospital_profiles?.hospital_name || "",
+                  });
                   window.open(url, "_blank");
                 }}
               >

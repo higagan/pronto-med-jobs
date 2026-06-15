@@ -113,7 +113,7 @@ BEGIN
     FROM job_posts
     WHERE is_seed_data = FALSE AND created_at >= month_start
   ),
-  returning AS (
+  returning_hospitals AS (
     SELECT COUNT(*)::int AS cnt
     FROM hospital_jobs hj
     WHERE hj.jobs_this_month > 0 AND hj.first_post < month_start
@@ -127,7 +127,7 @@ BEGIN
   )
   SELECT json_build_object(
     'hospitalsPostedThisMonth', (SELECT cnt FROM posted_this_month),
-    'returningHospitals', (SELECT cnt FROM returning),
+    'returningHospitals', (SELECT cnt FROM returning_hospitals),
     'repeatPostingRatePct', CASE
       WHEN (SELECT total_posting_hospitals FROM repeat_stats) = 0 THEN NULL
       ELSE ROUND(

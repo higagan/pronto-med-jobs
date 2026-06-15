@@ -1,19 +1,25 @@
 /** Allowed product analytics events (whitelist for /api/product-events). */
 export const ALLOWED_PRODUCT_EVENTS = new Set([
+  "page_view",
   "job_viewed",
   "apply_clicked",
   "application_dialog_opened",
   "application_dialog_cancelled",
+  "application_started",
   "application_submitted",
   "search_performed",
   "filter_applied",
   "back_to_list_clicked",
   "job_shared",
   "hospital_shared",
+  "maps_opened",
   "hospital_viewed",
+  "hospital_profile_viewed",
+  "hospital_jobs_viewed",
   "hospital_view_shifts_clicked",
   "auth_started",
   "auth_completed",
+  "profile_started",
   "profile_completed",
   "hospital_signup_started",
   "hospital_signup_completed",
@@ -32,8 +38,11 @@ export const ALLOWED_PRODUCT_EVENTS = new Set([
 export const FUNNEL_EVENTS = [
   "job_viewed",
   "apply_clicked",
+  "auth_started",
   "auth_completed",
+  "profile_started",
   "profile_completed",
+  "application_started",
   "application_submitted",
 ] as const;
 
