@@ -15,6 +15,9 @@ const SECTIONS = new Set<FounderAnalyticsSection>([
   "actions",
   "debug",
   "debug_records",
+  "reconciliation",
+  "confidence",
+  "test_suite",
 ]);
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

@@ -164,6 +164,47 @@ export type VerificationMetric = {
   calculatedAt: string;
   tracked: boolean;
   note: string | null;
+  category?: string;
+};
+
+export type ReconciliationComparison = {
+  key: string;
+  label: string;
+  sourceA: { label: string; value: number | null };
+  sourceB: { label: string; value: number | null };
+  difference: number;
+  status: "OK" | "WARNING" | "ERROR";
+};
+
+export type ReconciliationPayload = {
+  generatedAt: string;
+  comparisons: ReconciliationComparison[];
+};
+
+export type ConfidenceDeduction = {
+  reason: string;
+  points: number;
+  detail: string | null;
+};
+
+export type ConfidencePayload = {
+  generatedAt: string;
+  score: number;
+  label: string;
+  deductions: ConfidenceDeduction[];
+};
+
+export type TestSuiteItem = {
+  id: string;
+  name: string;
+  status: "PASS" | "WARNING" | "FAIL";
+  detail: string;
+};
+
+export type TestSuitePayload = {
+  generatedAt: string;
+  summary: { pass: number; warning: number; fail: number; total: number };
+  tests: TestSuiteItem[];
 };
 
 export type VerificationPayload = {
@@ -191,4 +232,7 @@ export type FounderAnalyticsSection =
   | "recovery_detail"
   | "actions"
   | "debug"
-  | "debug_records";
+  | "debug_records"
+  | "reconciliation"
+  | "confidence"
+  | "test_suite";

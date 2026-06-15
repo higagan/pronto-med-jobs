@@ -6,12 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getFounderGateToken } from "@/lib/founder-gate";
 import type {
+  ConfidencePayload,
   VerificationMetric,
   VerificationPayload,
   VerificationRecordsPayload,
 } from "@/lib/founder-analytics-types";
 import { useAnalyticsFetch } from "./AnalyticsShell";
 import { Panel, TabPageHeader } from "./TabChrome";
+import { ConfidenceBanner } from "./IntegrityShared";
 
 function formatCell(value: unknown): string {
   if (value === null || value === undefined) return "—";
@@ -239,12 +241,39 @@ export default function DebugPage() {
   const [expandedKey, setExpandedKey] = useState<string | null>(
     () => searchParams.get("metric") ?? null,
   );
+  const [confidence, setConfidence] = useState<ConfidencePayload | null>(null);
   const { data, loading, error, refresh } = useAnalyticsFetch<VerificationPayload>("debug", 7);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const token = getFounderGateToken();
+        if (!token) return;
+        const res = await fetch("/api/founder-analytics?section=confidence", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) setConfidence(await res.json());
+      } catch {
+        /* ignore */
+      }
+    })();
+  }, [data?.generatedAt]);
 
   useEffect(() => {
     const metric = searchParams.get("metric");
     if (metric) setExpandedKey(metric);
   }, [searchParams]);
+
+  const grouped = useMemo(() => {
+    if (!data) return [];
+    const map = new Map<string, VerificationMetric[]>();
+    for (const m of data.metrics) {
+      const cat = m.category ?? "Executive Summary";
+      if (!map.has(cat)) map.set(cat, []);
+      map.get(cat)!.push(m);
+    }
+    return Array.from(map.entries());
+  }, [data]);
 
   const toggle = (key: string) => {
     const next = expandedKey === key ? null : key;
@@ -267,6 +296,8 @@ export default function DebugPage() {
         </Button>
       </TabPageHeader>
 
+      <ConfidenceBanner data={confidence} />
+
       <Panel className="border-primary/20 bg-primary/5">
         <div className="flex items-start gap-3 text-sm">
           <Database className="h-5 w-5 shrink-0 text-primary mt-0.5" />
@@ -288,16 +319,25 @@ export default function DebugPage() {
         <>
           <p className="text-xs text-muted-foreground">
             Snapshot {formatDistanceToNow(new Date(data.generatedAt), { addSuffix: true })} ·{" "}
-            {data.metrics.length} metrics
+            {data.metrics.length} metrics across {grouped.length} categories
           </p>
-          <div className="space-y-3">
-            {data.metrics.map((metric) => (
-              <MetricVerificationCard
-                key={metric.key}
-                metric={metric}
-                expanded={expandedKey === metric.key}
-                onToggle={() => toggle(metric.key)}
-              />
+          <div className="space-y-8">
+            {grouped.map(([category, metrics]) => (
+              <section key={category}>
+                <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">
+                  {category}
+                </h3>
+                <div className="space-y-3">
+                  {metrics.map((metric) => (
+                    <MetricVerificationCard
+                      key={metric.key}
+                      metric={metric}
+                      expanded={expandedKey === metric.key}
+                      onToggle={() => toggle(metric.key)}
+                    />
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
         </>

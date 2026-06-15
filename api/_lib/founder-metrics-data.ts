@@ -345,7 +345,7 @@ export async function fetchFounderMetrics(): Promise<FounderMetricsPayload> {
   const appsPrev7d = appsLastWeek.count ?? 0;
   const openJobs = mh.openShifts ?? bm?.open_jobs ?? 0;
   const fillRate = mh.fillRatePct ?? null;
-  const fillRatePrev = null; // RPC snapshot only; week-over-week fill rate needs history table
+  const fillRatePrev = mh.fillRatePctPrev ?? null;
 
   const topGeo = geography[0];
   const topSpec = specialty.find((s) => s.category !== "other") ?? specialty[0];
@@ -371,7 +371,7 @@ export async function fetchFounderMetrics(): Promise<FounderMetricsPayload> {
       fillRatePct: withTrend(fillRate ?? 0, fillRatePrev ?? 0),
       noShowRatePct: noShowMetric,
       applications7d: withTrend(apps7d, appsPrev7d),
-      repeatHospitals: withTrend(hr.returningHospitals ?? 0, 0),
+      repeatHospitals: withTrend(hr.returningHospitals ?? 0, hr.returningHospitalsPrevMonth ?? 0),
       applicationsPerJob: {
         value: pq.applicationsPerJob ?? bm?.applications_per_open_job ?? 0,
         label: String(pq.applicationsPerJob ?? bm?.applications_per_open_job ?? "—"),

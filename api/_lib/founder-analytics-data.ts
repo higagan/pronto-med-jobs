@@ -2,12 +2,15 @@ import { getServiceSupabase } from "./admin-auth.js";
 import type {
   AcquisitionPayload,
   ActionsPayload,
+  ConfidencePayload,
   DropoffPayload,
   FunnelPayload,
   FounderAnalyticsSection,
   JourneysPayload,
   RecoveryDetailPayload,
   RecoveryPayload,
+  ReconciliationPayload,
+  TestSuitePayload,
   TimelinePayload,
   VerificationPayload,
   VerificationRecordsPayload,
@@ -130,6 +133,21 @@ export async function fetchFounderAnalytics(
       });
       if (error) throw new Error(error.message);
       return data as VerificationRecordsPayload;
+    }
+    case "reconciliation": {
+      const { data, error } = await supabase.rpc("admin_get_founder_reconciliation");
+      if (error) throw new Error(error.message);
+      return data as ReconciliationPayload;
+    }
+    case "confidence": {
+      const { data, error } = await supabase.rpc("admin_get_analytics_confidence");
+      if (error) throw new Error(error.message);
+      return data as ConfidencePayload;
+    }
+    case "test_suite": {
+      const { data, error } = await supabase.rpc("admin_get_analytics_test_suite");
+      if (error) throw new Error(error.message);
+      return data as TestSuitePayload;
     }
     default:
       throw new Error("Invalid section");

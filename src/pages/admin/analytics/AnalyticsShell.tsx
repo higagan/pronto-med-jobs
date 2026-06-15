@@ -5,6 +5,8 @@ import {
   Activity,
   BarChart3,
   Filter,
+  FlaskConical,
+  GitCompare,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -30,6 +32,8 @@ import TrustPage from "./TrustPage";
 import AnalyticsAcquisitionPage from "./AcquisitionPage";
 import ActionsPage from "./ActionsPage";
 import DebugPage from "./DebugPage";
+import ReconciliationPage from "./ReconciliationPage";
+import TestSuitePage from "./TestSuitePage";
 
 const TABS = [
   {
@@ -79,6 +83,18 @@ const TABS = [
     label: "Acquisition",
     question: "Where are users coming from?",
     icon: Users,
+  },
+  {
+    path: "reconciliation",
+    label: "Reconciliation",
+    question: "Do independent sources agree?",
+    icon: GitCompare,
+  },
+  {
+    path: "test-suite",
+    label: "Test Suite",
+    question: "Are automated checks passing?",
+    icon: FlaskConical,
   },
   {
     path: "debug",
@@ -307,6 +323,8 @@ export function AnalyticsShell() {
           <Route path="journeys" element={<AnalyticsJourneysPage />} />
           <Route path="recovery" element={<RecoveryPage />} />
           <Route path="acquisition" element={<AnalyticsAcquisitionPage />} />
+          <Route path="reconciliation" element={<ReconciliationPage />} />
+          <Route path="test-suite" element={<TestSuitePage />} />
           <Route path="debug" element={<DebugPage />} />
           <Route path="dropoffs" element={<Navigate to="/admin/analytics/funnels" replace />} />
           <Route path="hospital" element={<Navigate to="/admin/analytics/funnels" replace />} />
