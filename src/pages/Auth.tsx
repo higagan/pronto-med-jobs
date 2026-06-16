@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { track } from "@/lib/product-analytics";
 import { supabase } from "@/integrations/supabase/client";
 import { setSentryUser, clearSentryUser, captureSupabaseError } from "@/lib/sentry";
-import { hasPendingApply, getJobApplyContext, buildPostAuthReturnUrl, getAuthRedirect, clearAuthRedirect } from "@/lib/auth-redirect";
+import { hasPendingApply, getJobApplyContext, buildPostAuthReturnUrl, getAuthRedirect, clearAuthRedirect, resolveReturnPath } from "@/lib/auth-redirect";
 import { JobApplySummaryCard } from "@/components/auth/JobApplySummaryCard";
 import type { JobApplyContext } from "@/lib/job-apply-context";
 
@@ -79,14 +79,79 @@ export default function Auth() {
   const [forgotSent, setForgotSent] = useState(false);
   const verifyOtpInFlight = useRef(false);
   const redirectHandledRef = useRef(false);
+  const redirectInFlightRef = useRef<Promise<void> | null>(null);
   const [jobApplyContext] = useState(() => getJobApplyContext());
 
-  const fromJobApply = !!jobApplyContext;
+  const checkProfileAndRedirect = useCallback(async (userId: string, options?: { force?: boolean }) => {
+    if (!options?.force && redirectHandledRef.current) return;
+    if (redirectInFlightRef.current) {
+      await redirectInFlightRef.current;
+      return;
+    }
+
+    redirectInFlightRef.current = (async () => {
+      if (!options?.force && redirectHandledRef.current) return;
+      redirectHandledRef.current = true;
+
+      const pendingRedirect = resolveReturnPath();
+
+      try {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("full_name")
+          .eq("id", userId)
+          .maybeSingle();
+
+        const { data: role } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", userId)
+          .maybeSingle();
+
+        trackAuthCompleted(authMethodRef.current, {
+          profileExists: !!(profile?.full_name && role),
+          hasRedirect: !!pendingRedirect,
+        });
+
+        setSentryUser({
+          id: userId,
+          role: (role?.role as "professional" | "hospital" | "admin") ?? null,
+        });
+
+        if (!profile || !profile.full_name || !role) {
+          track("profile_started", { path: "/complete-profile", source: "auth_redirect" });
+          navigate("/complete-profile", { replace: true });
+        } else {
+          const destination = buildPostAuthReturnUrl(pendingRedirect);
+          clearAuthRedirect();
+          navigate(destination, { replace: true });
+        }
+      } catch (error: unknown) {
+        const err = error as { message?: string; code?: string };
+        captureSupabaseError(
+          { message: err?.message || "Unknown error", code: err?.code },
+          { fn: "checkProfileAndRedirect", userId }
+        );
+        navigate("/complete-profile", { replace: true });
+      }
+    })();
+
+    try {
+      await redirectInFlightRef.current;
+    } finally {
+      redirectInFlightRef.current = null;
+    }
+  }, [navigate]);
+
+  const ensureAuthRedirect = useCallback(async (userId: string) => {
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    if (!redirectHandledRef.current) {
+      await checkProfileAndRedirect(userId, { force: true });
+    }
+  }, [checkProfileAndRedirect]);
 
   useEffect(() => {
     const finishAuthRedirect = async (userId: string) => {
-      if (redirectHandledRef.current) return;
-      redirectHandledRef.current = true;
       await checkProfileAndRedirect(userId);
     };
 
@@ -138,7 +203,7 @@ export default function Auth() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event !== "SIGNED_IN" || !session?.user) return;
       if (window.location.pathname !== "/auth") return;
-      if (!hasPendingApply() && !getAuthRedirect()) return;
+      if (!hasPendingApply() && !resolveReturnPath()) return;
       void finishAuthRedirect(session.user.id);
     });
 
@@ -149,7 +214,7 @@ export default function Auth() {
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session) return;
-      if (hasPendingApply() || getAuthRedirect()) {
+      if (hasPendingApply() || resolveReturnPath()) {
         void finishAuthRedirect(session.user.id);
         return;
       }
@@ -157,56 +222,16 @@ export default function Auth() {
     });
 
     return () => subscription.unsubscribe();
-  }, [navigate]);
+  }, [navigate, checkProfileAndRedirect]);
 
-  const checkProfileAndRedirect = async (userId: string) => {
-    const pendingRedirect = getAuthRedirect();
-
-    try {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("full_name")
-        .eq("id", userId)
-        .maybeSingle();
-
-      const { data: role } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", userId)
-        .maybeSingle();
-
-      trackAuthCompleted(authMethodRef.current, {
-        profileExists: !!(profile?.full_name && role),
-        hasRedirect: !!pendingRedirect,
-      });
-
-      setSentryUser({
-        id: userId,
-        role: (role?.role as "professional" | "hospital" | "admin") ?? null,
-      });
-
-      if (!profile || !profile.full_name || !role) {
-        track("profile_started", { path: "/complete-profile", source: "auth_redirect" });
-        navigate("/complete-profile", { replace: true });
-      } else {
-        const destination = buildPostAuthReturnUrl(pendingRedirect);
-        clearAuthRedirect();
-        navigate(destination, { replace: true });
-      }
-    } catch (error: any) {
-      captureSupabaseError(
-        { message: error?.message || "Unknown error", code: error?.code },
-        { fn: "checkProfileAndRedirect", userId }
-      );
-      navigate("/complete-profile", { replace: true });
-    }
-  };
+  const fromJobApply = !!jobApplyContext;
 
   const handleContinueExistingSession = async () => {
     if (!existingUserId) return;
     setLoading(true);
     try {
-      await checkProfileAndRedirect(existingUserId);
+      redirectHandledRef.current = false;
+      await checkProfileAndRedirect(existingUserId, { force: true });
     } finally {
       setLoading(false);
     }
@@ -269,6 +294,7 @@ export default function Auth() {
     setLoading(true);
     authMethodRef.current = "email_login";
     trackAuthStarted("email_login");
+    sessionStorage.setItem("mb_auth_method", "email_login");
 
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -283,7 +309,7 @@ export default function Auth() {
           title: "Welcome back!",
           description: "You've been successfully logged in. Ready to continue your healthcare journey.",
         });
-        checkProfileAndRedirect(data.user.id);
+        await ensureAuthRedirect(data.user.id);
       }
     } catch (error: any) {
       toast({
@@ -301,6 +327,7 @@ export default function Auth() {
     setLoading(true);
     authMethodRef.current = "email_signup";
     trackAuthStarted("email_signup");
+    sessionStorage.setItem("mb_auth_method", "email_signup");
 
     if (signupPassword.length < 8) {
       toast({
@@ -346,13 +373,19 @@ export default function Auth() {
       if (authData.user) {
         trackAuthCompleted("email_signup", {
           profileExists: false,
-          hasRedirect: !!getAuthRedirect(),
+          hasRedirect: !!resolveReturnPath(),
         });
         toast({
           title: "Account created!",
-          description: "Please check your email to verify your account. You're one step closer to connecting with healthcare opportunities.",
+          description: authData.session
+            ? "Let's finish your profile so you can apply."
+            : "Please check your email to verify your account. You're one step closer to connecting with healthcare opportunities.",
         });
-        navigate("/complete-profile");
+        if (authData.session) {
+          await ensureAuthRedirect(authData.user.id);
+        } else {
+          navigate("/complete-profile");
+        }
       }
     } catch (error: any) {
       toast({
@@ -404,6 +437,7 @@ export default function Auth() {
     setLoading(true);
     authMethodRef.current = "otp";
     trackAuthStarted("otp");
+    sessionStorage.setItem("mb_auth_method", "otp");
 
     try {
       const normalized = normalizePhoneNumber(phoneNumber);
@@ -465,7 +499,7 @@ export default function Auth() {
           title: "Welcome!",
           description: "You've been successfully logged in. Ready to find your next opportunity.",
         });
-        await checkProfileAndRedirect(data.user.id);
+        await ensureAuthRedirect(data.user.id);
       }
     } catch (error: any) {
       toast({

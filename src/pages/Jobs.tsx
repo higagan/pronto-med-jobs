@@ -21,7 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { PublicJobPost, PUBLIC_JOB_SELECT, PUBLIC_MARKETPLACE_ONLY } from "@/lib/job-types";
-import { buildPostAuthReturnUrl, getAuthRedirect, getApplyIntent, hasPendingApply } from "@/lib/auth-redirect";
+import { buildPostAuthReturnUrl, hasPendingApply, resolveReturnPath } from "@/lib/auth-redirect";
 import { buildJobDetailSEO, buildJobsListSEO } from "@/lib/job-seo";
 import { setSentryUser, captureSupabaseError } from "@/lib/sentry";
 
@@ -82,7 +82,7 @@ export default function Jobs() {
   // Safety net: if auth completed on another route but user lands on /jobs list, restore job detail.
   useEffect(() => {
     if (!hasPendingApply()) return;
-    const redirect = getAuthRedirect() ?? getApplyIntent()?.returnUrl ?? null;
+    const redirect = resolveReturnPath();
     if (!redirect) return;
     const destination = buildPostAuthReturnUrl(redirect);
     const targetPath = destination.split("?")[0];

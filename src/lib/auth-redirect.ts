@@ -65,6 +65,11 @@ export function getAuthRedirect(): string | null {
   return getPersisted(AUTH_REDIRECT_KEY);
 }
 
+/** Canonical post-auth path: redirect key, then structured apply intent. */
+export function resolveReturnPath(): string | null {
+  return getAuthRedirect() ?? getApplyIntent()?.returnUrl ?? null;
+}
+
 export function clearAuthRedirect() {
   removePersisted(AUTH_REDIRECT_KEY);
 }
@@ -128,8 +133,8 @@ export function clearPendingApply() {
 }
 
 /** Append query flag so job detail can reopen apply after auth navigation. */
-export function buildPostAuthReturnUrl(path: string | null): string {
-  const safe = safeRedirect(path ?? getAuthRedirect());
+export function buildPostAuthReturnUrl(path?: string | null): string {
+  const safe = safeRedirect(path ?? resolveReturnPath());
   if (!peekPendingApplyJobId()) return safe;
 
   const url = new URL(safe, window.location.origin);
