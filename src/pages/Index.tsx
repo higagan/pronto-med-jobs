@@ -85,37 +85,37 @@ export default function Index() {
 
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-semibold font-heading leading-[1.15] tracking-tight">
               <span className="bg-gradient-to-r from-primary via-primary to-secondary bg-clip-text text-transparent">
-                Fill Healthcare Shifts Faster
+                The Trusted Marketplace
               </span>{" "}
               <span className="bg-gradient-to-r from-secondary to-primary bg-clip-text text-transparent">
-                with Verified Medical Professionals
+                for Healthcare Shifts
               </span>
             </h1>
 
             <p className="text-base md:text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-              MediBricks is the two-sided marketplace where hospitals post shifts, verified
-              healthcare professionals apply, and credential checks plus two-way ratings build
-              the trust both sides need.
+              MediBrick connects hospitals and verified healthcare professionals — doctors,
+              nurses, AYUSH practitioners, and technicians — with credential checks and
+              two-way ratings on every shift.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center pt-2">
               <Button
                 size="lg"
-                onClick={() => navigate("/auth")}
+                onClick={() => navigate("/jobs")}
                 className="group shadow-lg hover:shadow-xl bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary"
               >
-                <Building2 className="mr-2 h-5 w-5" />
-                Post a Shift
+                <Search className="mr-2 h-5 w-5" />
+                Find Shifts
                 <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
               </Button>
               <Button
                 size="lg"
                 variant="outline"
-                onClick={() => navigate("/jobs")}
+                onClick={() => navigate("/for-hospitals")}
                 className="group border-2 border-primary/20 hover:border-primary/40 hover:bg-primary/5"
               >
-                <UserCircle className="mr-2 h-5 w-5" />
-                Find Opportunities
+                <Building2 className="mr-2 h-5 w-5" />
+                For Hospitals
                 <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
               </Button>
             </div>
