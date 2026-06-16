@@ -1,6 +1,8 @@
 import { format } from "date-fns";
+import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { calculateDistance, formatDistance, extractLocality } from "@/lib/distance";
+import { hospitalProfilePath } from "@/lib/hospital-types";
 import { ChevronRight, Clock, MapPin, Zap } from "lucide-react";
 
 interface JobListItemProps {
@@ -14,6 +16,7 @@ interface JobListItemProps {
 }
 
 export default function JobListItem({ job, isSelected, onClick, userLocation }: JobListItemProps) {
+  const navigate = useNavigate();
   // Calculate distance if user location is available
   const distance = userLocation && job.hospital_profiles?.latitude && job.hospital_profiles?.longitude
     ? calculateDistance(
@@ -63,9 +66,25 @@ export default function JobListItem({ job, isSelected, onClick, userLocation }: 
               </h3>
               {/* Facility */}
               <div className="mt-1 flex items-center gap-2 min-w-0">
-                <span className="text-sm lg:text-base text-foreground/80 font-medium truncate">
-                  {job.hospital_profiles?.hospital_name || "Hospital"}
-                </span>
+                {job.hospital_profiles ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(hospitalProfilePath({
+                        slug: job.hospital_profiles.slug,
+                        id: job.hospital_profiles.id || job.hospital_id || job.id,
+                      }));
+                    }}
+                    className="text-sm lg:text-base text-primary font-medium truncate hover:underline text-left"
+                  >
+                    {job.hospital_profiles.hospital_name || "Hospital"}
+                  </button>
+                ) : (
+                  <span className="text-sm lg:text-base text-foreground/80 font-medium truncate">
+                    Hospital
+                  </span>
+                )}
               </div>
             </div>
 

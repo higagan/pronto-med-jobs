@@ -17,6 +17,7 @@ import {
   Users,
   Zap,
   Bug,
+  Building2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +30,7 @@ import AnalyticsFunnelsPage from "./FunnelsPage";
 import AnalyticsJourneysPage from "./JourneysPage";
 import RecoveryPage from "./RecoveryPage";
 import TrustPage from "./TrustPage";
+import HospitalsLeaderboardPage from "./HospitalsLeaderboardPage";
 import AnalyticsAcquisitionPage from "./AcquisitionPage";
 import ActionsPage from "./ActionsPage";
 import DebugPage from "./DebugPage";
@@ -59,6 +61,12 @@ const TABS = [
     label: "Trust",
     question: "Is Medibrick earning marketplace trust?",
     icon: Shield,
+  },
+  {
+    path: "hospitals",
+    label: "Hospital Profiles",
+    question: "Which hospitals earn discovery and trust?",
+    icon: Building2,
   },
   {
     path: "funnels",
@@ -319,6 +327,7 @@ export function AnalyticsShell() {
           <Route path="marketplace" element={<MarketplacePage />} />
           <Route path="overview" element={<OverviewPage />} />
           <Route path="trust" element={<TrustPage />} />
+          <Route path="hospitals" element={<HospitalsLeaderboardPage />} />
           <Route path="funnels" element={<AnalyticsFunnelsPage />} />
           <Route path="journeys" element={<AnalyticsJourneysPage />} />
           <Route path="recovery" element={<RecoveryPage />} />

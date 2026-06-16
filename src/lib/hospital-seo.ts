@@ -161,6 +161,27 @@ export function buildHospitalSEO(
   const jsonLd: object[] = [medicalOrg, localBusiness, faqPage];
   jsonLd.push(...buildReviewJsonLd(reviews));
 
+  const breadcrumb = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: "Jobs", item: `${SITE_URL}/jobs` },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: city,
+        item: `${SITE_URL}/jobs?city=${encodeURIComponent(city)}`,
+      },
+      { "@type": "ListItem", position: 4, name: hospital.hospital_name, item: url },
+    ],
+  };
+  jsonLd.unshift(breadcrumb);
+
+  if (hospital.bed_count) {
+    medicalOrg.numberOfBeds = hospital.bed_count;
+  }
+
   return {
     title,
     description,

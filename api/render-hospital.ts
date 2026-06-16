@@ -2,10 +2,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import {
-  fetchHospitalBySlug,
-  fetchHospitalOpenJobs,
-  fetchHospitalReviews,
-  fetchHospitalStats,
+  fetchHospitalProfileBySlug,
 } from "./_lib/hospital-data.js";
 import { buildHospitalSEO } from "../src/lib/hospital-seo.js";
 
@@ -96,21 +93,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const slug = decodeURIComponent(match[1]);
-    const hospital = await fetchHospitalBySlug(slug);
+    const payload = await fetchHospitalProfileBySlug(slug);
 
-    if (!hospital) {
+    if (!payload) {
       res.status(404).send("Hospital not found");
       return;
     }
 
-    const [jobs, reviews] = await Promise.all([
-      fetchHospitalOpenJobs(hospital.id),
-      fetchHospitalReviews(hospital.id),
-    ]);
-    const stats = await fetchHospitalStats(hospital.id, reviews);
-    stats.openJobs = jobs.length;
-
-    const seo = buildHospitalSEO(hospital, stats, reviews);
+    const { profile: hospital, openJobs: jobs, reviews, stats } = payload;
+    const seo = buildHospitalSEO(hospital, { ...stats, openJobs: jobs.length }, reviews);
     const meta: HeadMeta = {
       title: seo.title,
       description: seo.description,

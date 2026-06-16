@@ -13,6 +13,7 @@ import {
 import ShareJobButton from "@/components/ShareJobButton";
 import { format } from "date-fns";
 import { calculateDistance, formatDistance, extractLocality } from "@/lib/distance";
+import { hospitalProfilePath } from "@/lib/hospital-types";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -281,18 +282,23 @@ export default function JobDetailsView({
 
               {/* Facility */}
               <div className="flex flex-wrap items-center gap-2 mb-2">
-                {job.hospital_profiles?.slug ? (
+                {job.hospital_profiles ? (
                   <button
                     type="button"
-                    onClick={() => navigate(`/hospitals/${job.hospital_profiles.slug}`)}
+                    onClick={() =>
+                      navigate(
+                        hospitalProfilePath({
+                          slug: job.hospital_profiles?.slug,
+                          id: job.hospital_profiles?.id || job.hospital_id || job.id,
+                        })
+                      )
+                    }
                     className="text-lg lg:text-xl font-semibold text-primary hover:text-primary/80 transition-colors text-left underline-offset-2 hover:underline"
                   >
                     {job.hospital_profiles.hospital_name || "Hospital"}
                   </button>
                 ) : (
-                  <span className="text-lg lg:text-xl font-semibold text-foreground">
-                    {job.hospital_profiles?.hospital_name || "Hospital"}
-                  </span>
+                  <span className="text-lg lg:text-xl font-semibold text-foreground">Hospital</span>
                 )}
               </div>
 

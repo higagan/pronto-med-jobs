@@ -350,6 +350,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_hospital_public_profile: {
+        Args: { p_slug: string }
+        Returns: Json
+      }
+      admin_get_hospital_leaderboards: {
+        Args: { p_days?: number }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

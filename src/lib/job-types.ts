@@ -1,4 +1,5 @@
 export interface HospitalProfileSummary {
+  id?: string;
   hospital_name: string;
   city: string;
   address: string;
@@ -40,6 +41,7 @@ export const PUBLIC_JOB_SELECT = `
   status,
   created_at,
   hospital_profiles (
+    id,
     hospital_name,
     city,
     address,

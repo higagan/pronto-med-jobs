@@ -10,6 +10,7 @@ import { Calendar, Clock, DollarSign, MapPin, Loader2, Users, Building2, Stethos
 import ApplicationsList from "./ApplicationsList";
 import { format } from "date-fns";
 import { calculateDistance, formatDistance, extractLocality } from "@/lib/distance";
+import { hospitalProfilePath } from "@/lib/hospital-types";
 import {
   Dialog,
   DialogContent,
@@ -269,9 +270,24 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
                 <div className="flex items-center gap-2 flex-wrap">
                   <div className="flex items-center gap-2 text-sm">
                     <Building2 className="h-4 w-4 flex-shrink-0 text-muted-foreground" strokeWidth={2} />
-                    <span className="font-semibold text-foreground">
-                      {!isHospital && job.hospital_profiles ? job.hospital_profiles.hospital_name : "Hospital"}
-                    </span>
+                    {!isHospital && job.hospital_profiles ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(
+                            hospitalProfilePath({
+                              slug: job.hospital_profiles.slug,
+                              id: job.hospital_profiles.id || job.hospital_id || job.id,
+                            })
+                          )
+                        }
+                        className="font-semibold text-primary hover:underline text-left"
+                      >
+                        {job.hospital_profiles.hospital_name}
+                      </button>
+                    ) : (
+                      <span className="font-semibold text-foreground">Hospital</span>
+                    )}
                   </div>
                   
                   <Badge variant="verified" className="font-semibold">

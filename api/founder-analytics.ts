@@ -18,6 +18,7 @@ const SECTIONS = new Set<FounderAnalyticsSection>([
   "reconciliation",
   "confidence",
   "test_suite",
+  "hospital_leaderboards",
 ]);
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

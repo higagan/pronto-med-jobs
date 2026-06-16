@@ -10,6 +10,7 @@ import type {
   RecoveryDetailPayload,
   RecoveryPayload,
   ReconciliationPayload,
+  HospitalLeaderboardsPayload,
   TestSuitePayload,
   TimelinePayload,
   VerificationPayload,
@@ -148,6 +149,11 @@ export async function fetchFounderAnalytics(
       const { data, error } = await supabase.rpc("admin_get_analytics_test_suite");
       if (error) throw new Error(error.message);
       return data as TestSuitePayload;
+    }
+    case "hospital_leaderboards": {
+      const { data, error } = await supabase.rpc("admin_get_hospital_leaderboards", { p_days: days });
+      if (error) throw new Error(error.message);
+      return data as HospitalLeaderboardsPayload;
     }
     default:
       throw new Error("Invalid section");

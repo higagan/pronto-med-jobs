@@ -221,6 +221,25 @@ export type VerificationRecordsPayload = {
   records: Record<string, unknown>[];
 };
 
+export type HospitalLeaderboardRow = {
+  slug: string;
+  name: string;
+  views?: number;
+  rating?: number;
+  review_count?: number;
+  applies?: number;
+  conversion_pct?: number | null;
+  repeat_rate?: number | null;
+};
+
+export type HospitalLeaderboardsPayload = {
+  periodDays: number;
+  mostViewed: HospitalLeaderboardRow[];
+  bestRated: HospitalLeaderboardRow[];
+  highestConversion: HospitalLeaderboardRow[];
+  highestRepeat: HospitalLeaderboardRow[];
+};
+
 export type FounderAnalyticsSection =
   | "funnels"
   | "hospital"
@@ -235,4 +254,5 @@ export type FounderAnalyticsSection =
   | "debug_records"
   | "reconciliation"
   | "confidence"
-  | "test_suite";
+  | "test_suite"
+  | "hospital_leaderboards";
