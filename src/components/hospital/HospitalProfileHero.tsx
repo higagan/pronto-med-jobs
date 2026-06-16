@@ -35,31 +35,31 @@ export function HospitalProfileHero({
   return (
     <header className="border-b border-border bg-card">
       <div
-        className="h-28 sm:h-36 lg:h-44 bg-gradient-to-br from-primary/90 to-primary/60 relative"
+        className="h-28 sm:h-32 lg:h-36 bg-gradient-to-br from-primary/90 to-primary/60 relative overflow-hidden"
         style={
           hospital.cover_image_url
             ? { backgroundImage: `url(${hospital.cover_image_url})`, backgroundSize: "cover", backgroundPosition: "center" }
             : undefined
         }
       >
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-card" />
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 lg:px-8 pb-5 lg:pb-7 -mt-10 relative">
-        <div className="flex items-end gap-3.5 lg:gap-5">
+      <div className="max-w-5xl mx-auto px-4 lg:px-8 pb-5 lg:pb-7">
+        <div className="flex gap-3.5 lg:gap-5 -mt-12 sm:-mt-14 relative z-10">
           {hospital.logo_url ? (
             <img
               src={hospital.logo_url}
               alt=""
-              className="w-16 h-16 lg:w-20 lg:h-20 rounded-xl object-cover border-4 border-card shadow-md flex-shrink-0"
+              className="w-16 h-16 lg:w-20 lg:h-20 rounded-xl object-cover border-4 border-card shadow-md flex-shrink-0 self-start"
             />
           ) : (
-            <div className="w-16 h-16 lg:w-20 lg:h-20 rounded-xl bg-card border-4 border-card shadow-md flex items-center justify-center flex-shrink-0">
+            <div className="w-16 h-16 lg:w-20 lg:h-20 rounded-xl bg-card border-4 border-card shadow-md flex items-center justify-center flex-shrink-0 self-start">
               <Building2 className="h-8 w-8 text-primary/70" />
             </div>
           )}
 
-          <div className="flex-1 min-w-0 pb-1">
+          <div className="flex-1 min-w-0 pt-10 sm:pt-12 lg:pt-14">
             <h1 className="text-xl lg:text-3xl font-bold text-foreground leading-tight tracking-tight">
               {hospital.hospital_name}
             </h1>
