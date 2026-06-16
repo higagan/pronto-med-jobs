@@ -3,7 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { track } from "@/lib/product-analytics";
 import { supabase } from "@/integrations/supabase/client";
 import { setSentryUser, clearSentryUser, captureSupabaseError } from "@/lib/sentry";
-import { safeRedirect, hasPendingApply } from "@/lib/auth-redirect";
+import { safeRedirect, hasPendingApply, getJobApplyContext } from "@/lib/auth-redirect";
+import { JobApplySummaryCard } from "@/components/auth/JobApplySummaryCard";
+import type { JobApplyContext } from "@/lib/job-apply-context";
 
 /**
  * Validates a redirect path from sessionStorage before navigating.
@@ -17,6 +19,33 @@ import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Phone, Chrome, Mail, Eye, EyeOff, AtSign, Key, ArrowLeft } from "lucide-react";
 import Navigation from "@/components/Navigation";
+
+function jobAnalyticsProps(ctx: JobApplyContext) {
+  return {
+    jobId: ctx.id,
+    jobSlug: ctx.slug || ctx.id,
+    jobTitle: ctx.title,
+    hospital: ctx.hospitalName,
+    compensation: ctx.compensation ?? undefined,
+    shiftDate: ctx.shiftDate,
+  };
+}
+
+function trackAuthStarted(method: string) {
+  track("auth_started", { method });
+  const ctx = getJobApplyContext();
+  if (ctx) {
+    track("auth_started_from_job", { method, ...jobAnalyticsProps(ctx) });
+  }
+}
+
+function trackAuthCompleted(method: string, extras: Record<string, string | boolean> = {}) {
+  track("auth_completed", { method, ...extras });
+  const ctx = getJobApplyContext();
+  if (ctx) {
+    track("auth_completed_from_job", { method, ...jobAnalyticsProps(ctx), ...extras });
+  }
+}
 
 export default function Auth() {
   const navigate = useNavigate();
@@ -49,9 +78,11 @@ export default function Auth() {
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotSent, setForgotSent] = useState(false);
   const verifyOtpInFlight = useRef(false);
+  const [jobApplyContext] = useState(() => getJobApplyContext());
+
+  const fromJobApply = !!jobApplyContext;
 
   useEffect(() => {
-    // Handle OAuth callback (hash-based redirect from Supabase)
     const handleAuthCallback = async () => {
       const hashParams = new URLSearchParams(window.location.hash.substring(1));
       const accessToken = hashParams.get('access_token');
@@ -134,8 +165,7 @@ export default function Auth() {
         .eq("user_id", userId)
         .maybeSingle();
 
-      track("auth_completed", {
-        method: authMethodRef.current,
+      trackAuthCompleted(authMethodRef.current, {
         profileExists: !!(profile?.full_name && role),
         hasRedirect: !!pendingRedirect,
       });
@@ -146,6 +176,7 @@ export default function Auth() {
       });
 
       if (!profile || !profile.full_name || !role) {
+        track("profile_started", { path: "/complete-profile", source: "auth_redirect" });
         // Keep pendingRedirect in sessionStorage — MinimalProfileDetails will consume it
         navigate("/complete-profile", { replace: true });
       } else {
@@ -221,7 +252,7 @@ export default function Auth() {
     e.preventDefault();
     setLoading(true);
     authMethodRef.current = "email_login";
-    track("auth_started", { method: "email_login" });
+    trackAuthStarted("email_login");
 
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -253,7 +284,7 @@ export default function Auth() {
     e.preventDefault();
     setLoading(true);
     authMethodRef.current = "email_signup";
-    track("auth_started", { method: "email_signup" });
+    trackAuthStarted("email_signup");
 
     if (signupPassword.length < 8) {
       toast({
@@ -297,8 +328,7 @@ export default function Auth() {
       if (authError) throw authError;
 
       if (authData.user) {
-        track("auth_completed", {
-          method: "email_signup",
+        trackAuthCompleted("email_signup", {
           profileExists: false,
           hasRedirect: !!sessionStorage.getItem("mb_auth_redirect"),
         });
@@ -322,7 +352,7 @@ export default function Auth() {
   const handleGoogleLogin = async () => {
     setLoading(true);
     authMethodRef.current = "google";
-    track("auth_started", { method: "google" });
+    trackAuthStarted("google");
     // Persist method across the full-page OAuth redirect (authMethodRef resets on remount)
     sessionStorage.setItem("mb_auth_method", "google");
     try {
@@ -357,7 +387,7 @@ export default function Auth() {
     e.preventDefault();
     setLoading(true);
     authMethodRef.current = "otp";
-    track("auth_started", { method: "otp" });
+    trackAuthStarted("otp");
 
     try {
       const normalized = normalizePhoneNumber(phoneNumber);
@@ -478,10 +508,20 @@ export default function Auth() {
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,hsl(224_76%_33%/.06),transparent_70%)] pointer-events-none"></div>
       <div className="w-full max-w-lg relative z-10">
         {/* Header */}
-        <div className="text-center mb-12">
-          <h1 className="font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mb-4 font-heading">Join the Future of Healthcare Workforce Management</h1>
-          <p className="text-lg text-foreground/80 font-medium leading-relaxed">Trust, Efficiency, and Care. Connect with pre-vetted medical professionals or find flexible, high-paying shifts.</p>
+        <div className={fromJobApply ? "text-center mb-6" : "text-center mb-12"}>
+          <h1 className="font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mb-4 font-heading">
+            {fromJobApply ? "Continue your application" : "Join the Future of Healthcare Workforce Management"}
+          </h1>
+          <p className="text-lg text-foreground/80 font-medium leading-relaxed">
+            {fromJobApply
+              ? "Sign in or create an account to finish applying for this shift."
+              : "Trust, Efficiency, and Care. Connect with pre-vetted medical professionals or find flexible, high-paying shifts."}
+          </p>
         </div>
+
+        {jobApplyContext && (
+          <JobApplySummaryCard job={jobApplyContext} className="mb-6" />
+        )}
 
         {/* Back Button - Show when any form is active */}
         {!showMainButtons && (

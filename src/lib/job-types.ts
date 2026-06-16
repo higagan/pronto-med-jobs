@@ -23,6 +23,9 @@ export interface PublicJobPost {
   hospital_profiles: HospitalProfileSummary;
 }
 
+/** Exclude demo/seed listings from the public marketplace. */
+export const PUBLIC_MARKETPLACE_ONLY = { is_seed_data: false } as const;
+
 export const PUBLIC_JOB_SELECT = `
   id,
   slug,

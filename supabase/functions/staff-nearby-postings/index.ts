@@ -66,6 +66,7 @@ serve(async (req) => {
         )
       `)
       .eq('status', 'open')
+      .eq('is_seed_data', false)
       .gte('shift_date', new Date().toISOString().split('T')[0]);
 
     if (jobsError) {

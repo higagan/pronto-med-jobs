@@ -23,7 +23,7 @@ export async function fetchHospitalBySlug(
     query = query.eq("slug", slug);
   }
 
-  const { data, error } = await query.maybeSingle();
+  const { data, error } = await query.eq("is_seed_data", false).maybeSingle();
 
   if (error) throw error;
   return (data as unknown as PublicHospitalProfile | null) ?? null;
@@ -38,6 +38,7 @@ export async function fetchHospitalOpenJobs(
     .select(HOSPITAL_JOB_SELECT)
     .eq("hospital_id", hospitalId)
     .eq("status", "open")
+    .eq("is_seed_data", false)
     .order("shift_date", { ascending: true });
 
   if (error) throw error;

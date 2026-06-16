@@ -264,6 +264,7 @@ export default function HospitalProfile() {
           .select(HOSPITAL_JOB_SELECT)
           .eq("hospital_id", hp.id)
           .eq("status", "open")
+          .eq("is_seed_data", false)
           .order("shift_date", { ascending: true }),
         supabase
           .from("hospital_reviews")

@@ -20,7 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { PublicJobPost, PUBLIC_JOB_SELECT } from "@/lib/job-types";
+import { PublicJobPost, PUBLIC_JOB_SELECT, PUBLIC_MARKETPLACE_ONLY } from "@/lib/job-types";
 import { buildJobDetailSEO, buildJobsListSEO } from "@/lib/job-seo";
 import { setSentryUser, captureSupabaseError } from "@/lib/sentry";
 
@@ -331,6 +331,7 @@ export default function Jobs() {
         .from("job_posts")
         .select(PUBLIC_JOB_SELECT)
         .eq("status", "open")
+        .eq("is_seed_data", PUBLIC_MARKETPLACE_ONLY.is_seed_data)
         .order("created_at", { ascending: false });
 
       if (error) throw error;

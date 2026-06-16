@@ -1,3 +1,12 @@
+import {
+  clearJobApplyContext,
+  jobToApplyContext,
+  saveJobApplyContext,
+} from "./job-apply-context";
+
+export type { JobApplyContext } from "./job-apply-context";
+export { getJobApplyContext, hasJobApplyContext, clearJobApplyContext } from "./job-apply-context";
+
 const PENDING_APPLY_KEY = "mb_pending_apply";
 
 /** Validates post-auth redirect paths. Prevents open redirects. */
@@ -14,11 +23,19 @@ export function saveAuthRedirect(path?: string) {
 }
 
 /** Remember return path by job slug so auth lands back on the same shift. */
-export function saveJobApplyRedirect(job: { slug?: string | null; id: string }) {
+export function saveJobApplyRedirect(job: {
+  slug?: string | null;
+  id: string;
+  title: string;
+  hospital_profiles?: { hospital_name?: string } | null;
+  compensation?: number | null;
+  shift_date: string;
+}) {
   const query = window.location.search;
   const path = job.slug ? `/jobs/${job.slug}${query}` : `/jobs/${job.id}${query}`;
   sessionStorage.setItem("mb_auth_redirect", path);
   sessionStorage.setItem(PENDING_APPLY_KEY, job.id);
+  saveJobApplyContext(jobToApplyContext(job));
 }
 
 export function hasPendingApply(): boolean {
@@ -30,5 +47,6 @@ export function consumePendingApply(jobId: string): boolean {
   const pending = sessionStorage.getItem(PENDING_APPLY_KEY);
   if (pending !== jobId) return false;
   sessionStorage.removeItem(PENDING_APPLY_KEY);
+  clearJobApplyContext();
   return true;
 }

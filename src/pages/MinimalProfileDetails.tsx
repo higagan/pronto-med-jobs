@@ -103,6 +103,7 @@ export default function MinimalProfileDetails() {
         if (professionalError) throw professionalError;
       }
 
+      track("profile_started", { path: "/complete-profile", source: "submit" });
       track("profile_completed", {
         role: selectedRole,
         hasLicense: !!licenseId,

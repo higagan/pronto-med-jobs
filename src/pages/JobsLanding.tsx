@@ -7,7 +7,7 @@ import SEO from "@/components/SEO";
 import JobListItem from "@/components/dashboard/JobListItem";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Briefcase } from "lucide-react";
-import { PUBLIC_JOB_SELECT, PublicJobPost } from "@/lib/job-types";
+import { PUBLIC_JOB_SELECT, PUBLIC_MARKETPLACE_ONLY, PublicJobPost } from "@/lib/job-types";
 import {
   getLandingMeta,
   isLandingSlug,
@@ -37,6 +37,7 @@ export default function JobsLanding() {
         .from("job_posts")
         .select(PUBLIC_JOB_SELECT)
         .eq("status", "open")
+        .eq("is_seed_data", PUBLIC_MARKETPLACE_ONLY.is_seed_data)
         .order("created_at", { ascending: false });
 
       if (error) {

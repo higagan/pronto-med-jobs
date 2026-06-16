@@ -1,5 +1,5 @@
 import { getSupabase } from "./supabase.js";
-import { PUBLIC_JOB_SELECT, PublicJobPost } from "../../src/lib/job-types.js";
+import { PUBLIC_JOB_SELECT, PUBLIC_MARKETPLACE_ONLY, PublicJobPost } from "../../src/lib/job-types.js";
 import { filterJobsByLanding, resolveLandingSlug } from "../../src/lib/job-filters.js";
 import { LandingSlug } from "../../src/lib/job-constants.js";
 
@@ -9,6 +9,7 @@ export async function fetchOpenJobs(): Promise<PublicJobPost[]> {
     .from("job_posts")
     .select(PUBLIC_JOB_SELECT)
     .eq("status", "open")
+    .eq("is_seed_data", PUBLIC_MARKETPLACE_ONLY.is_seed_data)
     .order("created_at", { ascending: false });
 
   if (error) throw error;
@@ -22,6 +23,7 @@ export async function fetchJobBySlug(slug: string): Promise<PublicJobPost | null
     .select(PUBLIC_JOB_SELECT)
     .eq("slug", slug)
     .eq("status", "open")
+    .eq("is_seed_data", PUBLIC_MARKETPLACE_ONLY.is_seed_data)
     .maybeSingle();
 
   if (error) throw error;

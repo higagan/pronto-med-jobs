@@ -101,6 +101,7 @@ export default function FacilityProfile() {
       .select("*")
       .eq("hospital_id", hospitalId)
       .eq("status", "open")
+      .eq("is_seed_data", false)
       .order("shift_date", { ascending: true });
     setJobs(data || []);
     setLoading(false);

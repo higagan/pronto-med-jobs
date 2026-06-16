@@ -16,6 +16,8 @@ export const ANALYTICS_EVENTS = {
   apply_clicked: "apply_clicked",
   auth_started: "auth_started",
   auth_completed: "auth_completed",
+  auth_started_from_job: "auth_started_from_job",
+  auth_completed_from_job: "auth_completed_from_job",
   profile_started: "profile_started",
   profile_completed: "profile_completed",
   application_started: "application_started",

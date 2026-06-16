@@ -148,6 +148,11 @@ export default function JobDetailsView({
       });
       navigate("/auth");
     } else if (profileCompletion < 70) {
+      track("profile_started", {
+        path: "/profile",
+        source: "apply_gate",
+        jobSlug: job.slug || job.id,
+      });
       toast({
         title: "Complete your profile",
         description:
