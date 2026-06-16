@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { LogOut, Plus, Briefcase, CheckCircle2, Clock, Settings, ExternalLink } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import PostJobDialog from "./PostJobDialog";
 import JobCard from "./JobCard";
 import EditHospitalProfileDialog from "./EditHospitalProfileDialog";
@@ -32,6 +32,8 @@ interface JobPost {
 export default function HospitalDashboard({ user }: HospitalDashboardProps) {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab");
   const [jobs, setJobs] = useState<JobPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [showPostDialog, setShowPostDialog] = useState(false);
@@ -42,6 +44,20 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
     fetchHospitalProfile();
     fetchJobs();
   }, [user]);
+
+  useEffect(() => {
+    const action = searchParams.get("action");
+    if (action === "post-shift") {
+      setShowPostDialog(true);
+    }
+    if (action === "settings") {
+      setShowEditProfileDialog(true);
+    }
+    const tab = searchParams.get("tab");
+    if (tab === "shifts" || tab === "candidates") {
+      document.getElementById("hospital-shifts")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [searchParams]);
 
   const fetchHospitalProfile = async () => {
     try {
@@ -219,8 +235,17 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
         </div>
 
         {/* Actions */}
-        <div className="flex justify-between items-center mb-5">
-          <h2 className="text-lg font-semibold">Active Shifts</h2>
+        <div id="hospital-shifts" className="flex justify-between items-center mb-5 scroll-mt-24">
+          <div>
+            <h2 className="text-lg font-semibold">
+              {activeTab === "candidates" ? "Review Candidates" : "Active Shifts"}
+            </h2>
+            {activeTab === "candidates" && (
+              <p className="text-sm text-muted-foreground mt-0.5">
+                Open each shift below to review and manage applicants.
+              </p>
+            )}
+          </div>
           <Button
             onClick={() => {
               if (!isProfileComplete()) {

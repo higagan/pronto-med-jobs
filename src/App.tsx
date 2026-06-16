@@ -27,6 +27,7 @@ import ForProfessionals from "./pages/ForProfessionals";
 import HowItWorks from "./pages/HowItWorks";
 import VerificationProcess from "./pages/VerificationProcess";
 import JobsLanding from "./pages/JobsLanding";
+import NavigationReview from "./pages/dev/NavigationReview";
 
 const queryClient = new QueryClient();
 
@@ -70,6 +71,9 @@ const App = () => (
           <Route path="/for-professionals" element={<ForProfessionals />} />
           <Route path="/how-it-works" element={<HowItWorks />} />
           <Route path="/verification-process" element={<VerificationProcess />} />
+          {import.meta.env.DEV ? (
+            <Route path="/dev/navigation-review" element={<NavigationReview />} />
+          ) : null}
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

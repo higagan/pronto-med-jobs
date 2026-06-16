@@ -2,6 +2,10 @@ import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { saveJobApplyRedirect, consumePendingApply, shouldResumeApply } from "@/lib/auth-redirect";
+import {
+  canOpenApplyDialog,
+  clearApplyOnboardingReady,
+} from "@/lib/apply-readiness";
 import { track } from "@/lib/product-analytics";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -89,7 +93,7 @@ export default function JobDetailsView({
       });
     }
 
-    if (completion < 70) {
+    if (!canOpenApplyDialog(completion, job.id, resumeApplyParam)) {
       saveJobApplyRedirect(job);
       track("profile_started", {
         path: "/profile",
@@ -172,7 +176,7 @@ export default function JobDetailsView({
       jobSlug: job.slug || job.id,
       jobTitle: job.title,
       loggedIn: !showLoginPrompt,
-      profileComplete: profileCompletion >= 70,
+      profileComplete: canOpenApplyDialog(profileCompletion, job.id, resumeApplyParam),
       via: referralSource || "direct",
     });
 
@@ -199,7 +203,7 @@ export default function JobDetailsView({
         description: "Please sign in to apply for this position.",
       });
       navigate("/auth");
-    } else if (profileCompletion < 70) {
+    } else if (!canOpenApplyDialog(profileCompletion, job.id, resumeApplyParam)) {
       track("profile_started", {
         path: "/profile",
         source: "apply_gate",
@@ -238,20 +242,32 @@ export default function JobDetailsView({
     setLoading(true);
 
     try {
-      const { error } = await supabase.from("applications").insert({
-        job_id: job.id,
-        professional_id: professionalId,
-        cover_letter: coverLetter,
-        ...(referralSource ? { referral_source: referralSource } : {}),
-      });
+      const { data: inserted, error } = await supabase
+        .from("applications")
+        .insert({
+          job_id: job.id,
+          professional_id: professionalId,
+          cover_letter: coverLetter,
+          ...(referralSource ? { referral_source: referralSource } : {}),
+        })
+        .select("id")
+        .single();
 
       if (error) throw error;
 
       // Fire only after a confirmed successful insert
-      track("application_submitted", {
-        jobSlug: job.slug || job.id,
-        via: referralSource || "direct",
-      });
+      track(
+        "application_submitted",
+        {
+          jobSlug: job.slug || job.id,
+          jobId: job.id,
+          applicationId: inserted.id,
+          via: referralSource || "direct",
+        },
+        { jobId: job.slug || job.id },
+      );
+
+      clearApplyOnboardingReady();
 
       toast({
         title: "Application submitted!",
@@ -507,7 +523,8 @@ export default function JobDetailsView({
       {job.status === "open" && (
         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
           <div className="max-w-3xl mx-auto px-4 py-3">
-            {!showLoginPrompt && profileCompletion < 70 ? (
+            {!showLoginPrompt &&
+            !canOpenApplyDialog(profileCompletion, job.id, resumeApplyParam) ? (
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-foreground truncate">

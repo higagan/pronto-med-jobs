@@ -92,14 +92,19 @@ export function trackProductEvent(
       if (session?.access_token) {
         headers.Authorization = `Bearer ${session.access_token}`;
       }
-      await fetch("/api/product-events", {
+      const res = await fetch("/api/product-events", {
         method: "POST",
         headers,
         body: payload,
         keepalive: true,
       });
-    } catch {
-      // Non-blocking — Vercel Analytics still captured
+      if (!res.ok && import.meta.env.DEV) {
+        console.warn(`[analytics] ${eventName} failed: HTTP ${res.status}`);
+      }
+    } catch (err) {
+      if (import.meta.env.DEV) {
+        console.warn(`[analytics] ${eventName} failed:`, err);
+      }
     }
   })();
 }

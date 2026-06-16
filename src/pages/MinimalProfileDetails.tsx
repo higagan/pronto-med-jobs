@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { track } from "@/lib/product-analytics";
 import { supabase } from "@/integrations/supabase/client";
-import { buildPostAuthReturnUrl, clearAuthRedirect, resolveReturnPath } from "@/lib/auth-redirect";
+import { buildPostAuthReturnUrl, clearAuthRedirect, hasPendingApply, resolveReturnPath } from "@/lib/auth-redirect";
+import { markApplyOnboardingReady } from "@/lib/apply-readiness";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -109,6 +110,10 @@ export default function MinimalProfileDetails() {
         hasLicense: !!licenseId,
         hasExperience: !!experienceYears,
       });
+
+      if (selectedRole === "professional" && hasPendingApply()) {
+        markApplyOnboardingReady();
+      }
 
       toast({
         title: "Profile completed!",
