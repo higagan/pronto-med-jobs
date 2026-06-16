@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { saveJobApplyRedirect, consumePendingApply } from "@/lib/auth-redirect";
+import { saveJobApplyRedirect, consumePendingApply, shouldResumeApply } from "@/lib/auth-redirect";
 import { track } from "@/lib/product-analytics";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -46,8 +46,9 @@ export default function JobDetailsView({
 }: JobDetailsViewProps) {
   const { toast } = useToast();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const referralSource = searchParams.get("via");
+  const resumeApplyParam = searchParams.get("apply");
   const [loading, setLoading] = useState(false);
 
   // Analytics: fire job_viewed once per job change
@@ -66,6 +67,57 @@ export default function JobDetailsView({
   const [coverLetter, setCoverLetter] = useState("");
   const [hasApplied, setHasApplied] = useState(false);
   const [profileCompletion, setProfileCompletion] = useState(100);
+
+  const clearResumeParam = () => {
+    if (resumeApplyParam !== "resume") return;
+    const next = new URLSearchParams(searchParams);
+    next.delete("apply");
+    setSearchParams(next, { replace: true });
+  };
+
+  const tryResumeApplyFlow = async (completion: number, alreadyApplied: boolean) => {
+    if (!professionalId || !job?.id || alreadyApplied) return;
+    if (!shouldResumeApply(job.id, resumeApplyParam)) return;
+
+    const consumed = consumePendingApply(job.id);
+    if (resumeApplyParam === "resume" || consumed) {
+      track("apply_resumed_after_auth", {
+        jobSlug: job.slug || job.id,
+        jobTitle: job.title,
+        profileCompletion: completion,
+        via: referralSource || "direct",
+      });
+    }
+
+    if (completion < 70) {
+      saveJobApplyRedirect(job);
+      track("profile_started", {
+        path: "/profile",
+        source: "apply_resume",
+        jobSlug: job.slug || job.id,
+      });
+      toast({
+        title: "Complete your profile",
+        description: "Finish your profile to submit this application.",
+      });
+      navigate("/profile");
+      clearResumeParam();
+      return;
+    }
+
+    track("application_dialog_opened", {
+      jobSlug: job.slug || job.id,
+      profileCompletion: completion,
+      source: "auth_resume",
+    });
+    track("application_started", {
+      jobSlug: job.slug || job.id,
+      profileCompletion: completion,
+      source: "auth_resume",
+    });
+    setShowApplyDialog(true);
+    clearResumeParam();
+  };
 
   // Check if user has already applied and profile completion
   useEffect(() => {
@@ -107,19 +159,13 @@ export default function JobDetailsView({
           const completion = Math.round((filledFields / fields.length) * 100);
           setProfileCompletion(completion);
 
-          if (
-            !appData &&
-            completion >= 70 &&
-            consumePendingApply(job.id)
-          ) {
-            setShowApplyDialog(true);
-          }
+          await tryResumeApplyFlow(completion, !!appData);
         }
       }
     };
 
     checkProfileAndApplication();
-  }, [professionalId, job.id]);
+  }, [professionalId, job.id, resumeApplyParam]);
 
   const handleApplyClick = async () => {
     track("apply_clicked", {
@@ -132,6 +178,11 @@ export default function JobDetailsView({
 
     if (showLoginPrompt) {
       saveJobApplyRedirect(job);
+      track("apply_requires_auth", {
+        jobSlug: job.slug || job.id,
+        jobTitle: job.title,
+        via: referralSource || "direct",
+      });
 
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {

@@ -11,6 +11,32 @@ export type JobApplyContext = {
 
 const JOB_APPLY_CONTEXT_KEY = "mb_job_apply_context";
 
+function setPersisted(value: string) {
+  try {
+    localStorage.setItem(JOB_APPLY_CONTEXT_KEY, value);
+  } catch {
+    /* private mode */
+  }
+  sessionStorage.setItem(JOB_APPLY_CONTEXT_KEY, value);
+}
+
+function getPersisted(): string | null {
+  try {
+    return localStorage.getItem(JOB_APPLY_CONTEXT_KEY) ?? sessionStorage.getItem(JOB_APPLY_CONTEXT_KEY);
+  } catch {
+    return sessionStorage.getItem(JOB_APPLY_CONTEXT_KEY);
+  }
+}
+
+function removePersisted() {
+  try {
+    localStorage.removeItem(JOB_APPLY_CONTEXT_KEY);
+  } catch {
+    /* ignore */
+  }
+  sessionStorage.removeItem(JOB_APPLY_CONTEXT_KEY);
+}
+
 export function jobToApplyContext(job: {
   id: string;
   slug?: string | null;
@@ -30,12 +56,12 @@ export function jobToApplyContext(job: {
 }
 
 export function saveJobApplyContext(job: JobApplyContext) {
-  sessionStorage.setItem(JOB_APPLY_CONTEXT_KEY, JSON.stringify(job));
+  setPersisted(JSON.stringify(job));
 }
 
 export function getJobApplyContext(): JobApplyContext | null {
   try {
-    const raw = sessionStorage.getItem(JOB_APPLY_CONTEXT_KEY);
+    const raw = getPersisted();
     if (!raw) return null;
     const parsed = JSON.parse(raw) as JobApplyContext;
     if (!parsed?.id || !parsed?.title) return null;
@@ -46,7 +72,7 @@ export function getJobApplyContext(): JobApplyContext | null {
 }
 
 export function clearJobApplyContext() {
-  sessionStorage.removeItem(JOB_APPLY_CONTEXT_KEY);
+  removePersisted();
 }
 
 export function hasJobApplyContext(): boolean {

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { track } from "@/lib/product-analytics";
 import { supabase } from "@/integrations/supabase/client";
-import { safeRedirect } from "@/lib/auth-redirect";
+import { buildPostAuthReturnUrl, getAuthRedirect, clearAuthRedirect } from "@/lib/auth-redirect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -116,9 +116,10 @@ export default function MinimalProfileDetails() {
       });
 
       // Return to the original job page if the user came via a job link
-      const pendingRedirect = sessionStorage.getItem("mb_auth_redirect");
-      sessionStorage.removeItem("mb_auth_redirect");
-      navigate(safeRedirect(pendingRedirect));
+      const pendingRedirect = getAuthRedirect();
+      const destination = buildPostAuthReturnUrl(pendingRedirect);
+      clearAuthRedirect();
+      navigate(destination);
     } catch (error: any) {
       toast({
         title: "Error",

@@ -21,6 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { PublicJobPost, PUBLIC_JOB_SELECT, PUBLIC_MARKETPLACE_ONLY } from "@/lib/job-types";
+import { buildPostAuthReturnUrl, getAuthRedirect, getApplyIntent, hasPendingApply } from "@/lib/auth-redirect";
 import { buildJobDetailSEO, buildJobsListSEO } from "@/lib/job-seo";
 import { setSentryUser, captureSupabaseError } from "@/lib/sentry";
 
@@ -77,6 +78,19 @@ export default function Jobs() {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  // Safety net: if auth completed on another route but user lands on /jobs list, restore job detail.
+  useEffect(() => {
+    if (!hasPendingApply()) return;
+    const redirect = getAuthRedirect() ?? getApplyIntent()?.returnUrl ?? null;
+    if (!redirect) return;
+    const destination = buildPostAuthReturnUrl(redirect);
+    const targetPath = destination.split("?")[0];
+    if (window.location.pathname === targetPath) return;
+    if (slug && (targetPath.endsWith(`/${slug}`) || targetPath.endsWith(`/${slug}/`))) return;
+    navigate(destination, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug]);
 
   // Auto-select first job only when no slug is in the URL.
   // On mobile (<lg) the list is full-screen so we never auto-select — doing so

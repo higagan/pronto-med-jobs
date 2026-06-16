@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { track } from "@/lib/product-analytics";
 import { supabase } from "@/integrations/supabase/client";
 import { setSentryUser, clearSentryUser, captureSupabaseError } from "@/lib/sentry";
-import { safeRedirect, hasPendingApply, getJobApplyContext } from "@/lib/auth-redirect";
+import { hasPendingApply, getJobApplyContext, buildPostAuthReturnUrl, getAuthRedirect, clearAuthRedirect } from "@/lib/auth-redirect";
 import { JobApplySummaryCard } from "@/components/auth/JobApplySummaryCard";
 import type { JobApplyContext } from "@/lib/job-apply-context";
 
@@ -78,11 +78,18 @@ export default function Auth() {
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotSent, setForgotSent] = useState(false);
   const verifyOtpInFlight = useRef(false);
+  const redirectHandledRef = useRef(false);
   const [jobApplyContext] = useState(() => getJobApplyContext());
 
   const fromJobApply = !!jobApplyContext;
 
   useEffect(() => {
+    const finishAuthRedirect = async (userId: string) => {
+      if (redirectHandledRef.current) return;
+      redirectHandledRef.current = true;
+      await checkProfileAndRedirect(userId);
+    };
+
     const handleAuthCallback = async () => {
       const hashParams = new URLSearchParams(window.location.hash.substring(1));
       const accessToken = hashParams.get('access_token');
@@ -90,18 +97,21 @@ export default function Auth() {
       const errorDescription = hashParams.get('error_description');
 
       if (error) {
+        track("auth_abandoned", {
+          method: sessionStorage.getItem("mb_auth_method") || "oauth",
+          reason: error,
+          fromJobApply: !!getJobApplyContext(),
+        });
         toast({
           title: "Authentication failed",
           description: errorDescription || error,
           variant: "destructive",
         });
-        // Clean up the URL
         window.history.replaceState({}, document.title, window.location.pathname);
         return;
       }
 
       if (accessToken) {
-        // Exchange the hash for a session
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
         
         if (sessionError) {
@@ -114,43 +124,43 @@ export default function Auth() {
         }
 
         if (session?.user) {
-          // Restore the auth method that was stored before the OAuth page redirect
           const storedMethod = sessionStorage.getItem("mb_auth_method");
           if (storedMethod) {
             authMethodRef.current = storedMethod;
             sessionStorage.removeItem("mb_auth_method");
           }
-          // Clean up the URL hash
           window.history.replaceState({}, document.title, window.location.pathname);
-          // Redirect based on profile completion
-          await checkProfileAndRedirect(session.user.id);
+          await finishAuthRedirect(session.user.id);
         }
       }
     };
 
-    // Check if this is an OAuth callback
-    if (window.location.hash.includes('access_token')) {
-      handleAuthCallback();
-      return;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event !== "SIGNED_IN" || !session?.user) return;
+      if (window.location.pathname !== "/auth") return;
+      if (!hasPendingApply() && !getAuthRedirect()) return;
+      void finishAuthRedirect(session.user.id);
+    });
+
+    if (window.location.hash.includes('access_token') || window.location.hash.includes('error=')) {
+      void handleAuthCallback();
+      return () => subscription.unsubscribe();
     }
 
-    // Check if user is already logged in.
-    // IMPORTANT: Don't auto-redirect from /auth in general — it creates a confusing loop
-    // where refreshing/back navigation keeps sending users to /complete-profile.
-    // Exception: user tapped Apply while already signed in — skip the extra Continue tap.
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session) return;
-      if (hasPendingApply()) {
-        void checkProfileAndRedirect(session.user.id);
+      if (hasPendingApply() || getAuthRedirect()) {
+        void finishAuthRedirect(session.user.id);
         return;
       }
       setExistingUserId(session.user.id);
     });
+
+    return () => subscription.unsubscribe();
   }, [navigate]);
 
   const checkProfileAndRedirect = async (userId: string) => {
-    // Retrieve any pending redirect saved before auth was triggered
-    const pendingRedirect = sessionStorage.getItem("mb_auth_redirect");
+    const pendingRedirect = getAuthRedirect();
 
     try {
       const { data: profile } = await supabase
@@ -177,12 +187,11 @@ export default function Auth() {
 
       if (!profile || !profile.full_name || !role) {
         track("profile_started", { path: "/complete-profile", source: "auth_redirect" });
-        // Keep pendingRedirect in sessionStorage — MinimalProfileDetails will consume it
         navigate("/complete-profile", { replace: true });
       } else {
-        // Profile is complete: clear storage and go to the original job (or dashboard)
-        sessionStorage.removeItem("mb_auth_redirect");
-        navigate(safeRedirect(pendingRedirect), { replace: true });
+        const destination = buildPostAuthReturnUrl(pendingRedirect);
+        clearAuthRedirect();
+        navigate(destination, { replace: true });
       }
     } catch (error: any) {
       captureSupabaseError(
@@ -204,6 +213,13 @@ export default function Auth() {
   };
 
   const handleSignOut = async () => {
+    if (hasPendingApply()) {
+      track("auth_abandoned", {
+        method: authMethodRef.current,
+        reason: "signed_out_before_complete",
+        fromJobApply: !!getJobApplyContext(),
+      });
+    }
     setLoading(true);
     try {
       await supabase.auth.signOut();
@@ -330,7 +346,7 @@ export default function Auth() {
       if (authData.user) {
         trackAuthCompleted("email_signup", {
           profileExists: false,
-          hasRedirect: !!sessionStorage.getItem("mb_auth_redirect"),
+          hasRedirect: !!getAuthRedirect(),
         });
         toast({
           title: "Account created!",

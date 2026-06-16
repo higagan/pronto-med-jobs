@@ -21,8 +21,11 @@ export const ANALYTICS_EVENTS = {
   nearby_shift_clicked: "nearby_shift_clicked",
   // Application funnel
   apply_clicked: "apply_clicked",
+  apply_requires_auth: "apply_requires_auth",
+  apply_resumed_after_auth: "apply_resumed_after_auth",
   auth_started: "auth_started",
   auth_completed: "auth_completed",
+  auth_abandoned: "auth_abandoned",
   auth_started_from_job: "auth_started_from_job",
   auth_completed_from_job: "auth_completed_from_job",
   profile_started: "profile_started",
