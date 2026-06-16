@@ -12,6 +12,9 @@ export const ANALYTICS_EVENTS = {
   job_shared: "job_shared",
   hospital_shared: "hospital_shared",
   maps_opened: "maps_opened",
+  nearby_page_viewed: "nearby_page_viewed",
+  location_permission_granted: "location_permission_granted",
+  nearby_shift_clicked: "nearby_shift_clicked",
   // Application funnel
   apply_clicked: "apply_clicked",
   auth_started: "auth_started",

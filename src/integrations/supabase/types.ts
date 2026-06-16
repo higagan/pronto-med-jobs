@@ -346,6 +346,10 @@ export type Database = {
         Args: { hospital_id: string; name: string }
         Returns: string
       }
+      get_nearby_discovery: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

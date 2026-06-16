@@ -46,6 +46,7 @@ serve(async (req) => {
       .from('job_posts')
       .select(`
         id,
+        slug,
         title,
         department,
         description,
@@ -58,6 +59,7 @@ serve(async (req) => {
         hospital_profiles (
           id,
           hospital_name,
+          slug,
           address,
           city,
           state,
