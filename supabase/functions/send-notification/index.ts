@@ -44,7 +44,7 @@ const logoSVG = `
       </svg>
     </td>
     <td style="vertical-align:middle;">
-      <span style="font-family:'Montserrat',Arial,sans-serif;font-size:26px;font-weight:800;color:#FFFFFF;letter-spacing:-0.5px;">ediBricks</span>
+      <span style="font-family:'Montserrat',Arial,sans-serif;font-size:26px;font-weight:800;color:#FFFFFF;letter-spacing:-0.5px;">ediBrick</span>
     </td>
   </tr>
 </table>

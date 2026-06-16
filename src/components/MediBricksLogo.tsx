@@ -87,7 +87,7 @@ export default function MediBricksLogo({
             className={`font-extrabold font-heading ${current.text} leading-none select-none`}
             style={{ color: wordColor, letterSpacing: current.letterSpacing }}
           >
-            Medi<span style={{ color: heartFill }}>Bricks</span>
+            Medi<span style={{ color: heartFill }}>Brick</span>
           </span>
 
           {/* Gold ECG underline — matches email & brand accent */}
