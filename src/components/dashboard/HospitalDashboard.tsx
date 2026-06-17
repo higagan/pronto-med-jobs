@@ -1,62 +1,64 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { LogOut, Plus, Briefcase, CheckCircle2, Clock, Settings, ExternalLink } from "lucide-react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Settings } from "lucide-react";
+import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
+import { format } from "date-fns";
 import PostJobDialog from "./PostJobDialog";
-import JobCard from "./JobCard";
-import Navigation from "@/components/Navigation";
+import { HospitalProfileMissingFields } from "./HospitalProfileMissingFields";
+import {
+  getPostingBlockerLabels,
+  isHospitalProfileReadyForPosting,
+} from "@/lib/hospital-profile-readiness";
+import { HospitalDashboardShell } from "./hospital/HospitalDashboardShell";
+import { HospitalKpiCards } from "./hospital/HospitalKpiCards";
+import { HospitalShiftsTable, type HospitalShiftRow } from "./hospital/HospitalShiftsTable";
 
 interface HospitalDashboardProps {
   user: User;
 }
 
-interface JobPost {
-  id: string;
-  title: string;
-  department: string;
-  description: string;
-  shift_date: string;
-  shift_start_time: string;
-  shift_end_time: string;
-  required_specialization: string;
-  compensation: number;
-  status: string;
-  created_at: string;
-}
-
 export default function HospitalDashboard({ user }: HospitalDashboardProps) {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
-  const activeTab = searchParams.get("tab");
-  const [jobs, setJobs] = useState<JobPost[]>([]);
+  const tab = searchParams.get("tab");
+  const [jobs, setJobs] = useState<HospitalShiftRow[]>([]);
+  const [applicantStats, setApplicantStats] = useState<
+    Record<string, { total: number; pending: number }>
+  >({});
   const [loading, setLoading] = useState(true);
   const [showPostDialog, setShowPostDialog] = useState(false);
   const [hospitalProfile, setHospitalProfile] = useState<any>(null);
 
   useEffect(() => {
-    fetchHospitalProfile();
-    fetchJobs();
+    void fetchHospitalProfile();
+    void fetchJobs();
+  }, [user, location.pathname]);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        void fetchHospitalProfile();
+        void fetchJobs();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
   }, [user]);
 
   useEffect(() => {
     const action = searchParams.get("action");
     if (action === "post-shift") {
-      setShowPostDialog(true);
+      tryOpenPostDialog();
     }
     if (action === "settings") {
       navigate("/dashboard/settings", { replace: true });
-      return;
     }
-    const tab = searchParams.get("tab");
-    if (tab === "shifts" || tab === "candidates") {
-      document.getElementById("hospital-shifts")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }, [searchParams, navigate]);
+  }, [searchParams]);
 
   const fetchHospitalProfile = async () => {
     try {
@@ -73,6 +75,31 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
     }
   };
 
+  const fetchApplicantStats = async (jobIds: string[]) => {
+    if (jobIds.length === 0) {
+      setApplicantStats({});
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from("applications")
+      .select("job_id, status")
+      .in("job_id", jobIds);
+
+    if (error) {
+      console.error("Error fetching applicant stats:", error);
+      return;
+    }
+
+    const stats: Record<string, { total: number; pending: number }> = {};
+    for (const row of data ?? []) {
+      if (!stats[row.job_id]) stats[row.job_id] = { total: 0, pending: 0 };
+      stats[row.job_id].total += 1;
+      if (row.status === "pending") stats[row.job_id].pending += 1;
+    }
+    setApplicantStats(stats);
+  };
+
   const fetchJobs = async () => {
     try {
       const { data: hospitalData } = await supabase
@@ -85,12 +112,16 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
 
       const { data, error } = await supabase
         .from("job_posts")
-        .select("*")
+        .select(
+          "id, title, department, shift_date, shift_start_time, shift_end_time, compensation, status, created_at"
+        )
         .eq("hospital_id", hospitalData.id)
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      setJobs(data || []);
+      const rows = (data ?? []) as HospitalShiftRow[];
+      setJobs(rows);
+      await fetchApplicantStats(rows.map((j) => j.id));
     } catch (error) {
       console.error("Error fetching jobs:", error);
     } finally {
@@ -98,21 +129,12 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
     }
   };
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    toast({
-      title: "Logged out",
-      description: "You've been successfully logged out.",
-    });
-    navigate("/");
-  };
-
   const handleJobPosted = () => {
     setShowPostDialog(false);
-    fetchJobs();
+    void fetchJobs();
     toast({
-      title: "Job posted!",
-      description: "Your job posting is now live.",
+      title: "Shift posted!",
+      description: "Your shift is now live on MediBrick.",
     });
   };
 
@@ -120,73 +142,82 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
     navigate(edit ? "/dashboard/settings?edit=1" : "/dashboard/settings");
   };
 
-  const isProfileComplete = () => {
-    return (
-      hospitalProfile?.hospital_name &&
-      hospitalProfile?.latitude &&
-      hospitalProfile?.longitude &&
-      hospitalProfile?.address
-    );
+  const profileReady = isHospitalProfileReadyForPosting(hospitalProfile);
+
+  const blockPostShift = () => {
+    const blockers = getPostingBlockerLabels(hospitalProfile);
+    toast({
+      title: "Complete your hospital profile",
+      description: blockers.length
+        ? `Missing: ${blockers.join(", ")}`
+        : "Please add your hospital address before posting shifts.",
+      variant: "destructive",
+    });
+    openSettings(true);
+  };
+
+  const tryOpenPostDialog = () => {
+    if (!profileReady) {
+      blockPostShift();
+      return;
+    }
+    setShowPostDialog(true);
   };
 
   const openJobs = jobs.filter((j) => j.status === "open").length;
   const filledJobs = jobs.filter((j) => j.status === "filled").length;
+  const totalApplicants = useMemo(
+    () => Object.values(applicantStats).reduce((sum, s) => sum + s.total, 0),
+    [applicantStats]
+  );
+  const pendingApplicants = useMemo(
+    () => Object.values(applicantStats).reduce((sum, s) => sum + s.pending, 0),
+    [applicantStats]
+  );
+
+  const hospitalName = hospitalProfile?.hospital_name || "Hospital";
+  const tableTab =
+    tab === "candidates" || tab === "shifts" || tab === "drafts" || tab === "shortlisted"
+      ? tab
+      : "all";
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navigation />
-
-      {/* Header */}
-      <header className="border-b bg-card shadow-sm">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center gap-4">
-          <div className="min-w-0">
-            <h1 className="text-xl font-bold text-foreground truncate">
-              {hospitalProfile?.hospital_name || "Hospital Dashboard"}
+    <HospitalDashboardShell
+      hospitalName={hospitalName}
+      onPostShift={tryOpenPostDialog}
+      pendingApplicants={pendingApplicants}
+    >
+      <div className="max-w-6xl mx-auto space-y-6">
+        {/* Welcome row */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-foreground">
+              Welcome back, {hospitalName} 👋
             </h1>
-            {hospitalProfile?.address && (
-              <p className="text-sm text-muted-foreground truncate">{hospitalProfile.address}</p>
-            )}
+            <p className="text-sm text-muted-foreground mt-0.5">
+              Manage shifts and review applicants from your dashboard.
+            </p>
           </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => hospitalProfile?.slug && navigate(`/hospitals/${hospitalProfile.slug}`)}
-              className="hidden sm:flex items-center gap-1.5 text-xs"
-              title="See how your profile looks to professionals"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              Public view
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => hospitalProfile?.slug && navigate(`/hospitals/${hospitalProfile.slug}`)}
-              className="sm:hidden"
-              title="Public view"
-            >
-              <ExternalLink className="h-4 w-4" />
-            </Button>
-            <Button variant="ghost" size="icon" onClick={() => openSettings()} title="Edit Profile">
-              <Settings className="h-4 w-4" />
-            </Button>
-            <Button variant="ghost" size="icon" onClick={handleLogout} title="Logout">
-              <LogOut className="h-4 w-4" />
-            </Button>
+          <div className="inline-flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm text-muted-foreground shadow-sm w-fit">
+            <span className="font-medium text-foreground">
+              Today, {format(new Date(), "d MMM yyyy")}
+            </span>
           </div>
         </div>
-      </header>
 
-      {/* Main Content */}
-      <main className="container mx-auto px-4 py-8 max-w-4xl">
-
-        {/* Profile Completion Banner */}
-        {!isProfileComplete() && (
-          <div className="mb-6 rounded-xl border border-warning/40 bg-warning/10 p-4 flex items-start gap-3">
+        {!profileReady && (
+          <div className="rounded-xl border border-warning/40 bg-warning/10 p-4 flex flex-col sm:flex-row sm:items-start gap-3">
             <Settings className="h-5 w-5 text-warning flex-shrink-0 mt-0.5" />
-            <div className="flex-1 min-w-0">
-              <p className="font-medium text-foreground text-sm">Complete your profile to start posting shifts</p>
-              <p className="text-sm text-muted-foreground mt-0.5">Add your hospital name and verified address so professionals can find you.</p>
+            <div className="flex-1 min-w-0 space-y-3">
+              <div>
+                <p className="font-medium text-foreground text-sm">
+                  Complete your profile to start posting shifts
+                </p>
+                <p className="text-sm text-muted-foreground mt-0.5">
+                  Add your hospital name and pick a verified address from the dropdown.
+                </p>
+              </div>
+              <HospitalProfileMissingFields profile={hospitalProfile} postingOnly />
             </div>
             <Button size="sm" onClick={() => openSettings(true)} className="flex-shrink-0">
               Complete now
@@ -194,98 +225,31 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
           </div>
         )}
 
-        {/* Stats */}
-        <div className="grid grid-cols-3 gap-4 mb-8">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Total</CardTitle>
-              <Briefcase className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">{jobs.length}</div>
-              <p className="text-xs text-muted-foreground mt-1">shifts posted</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Open</CardTitle>
-              <Clock className="h-4 w-4 text-warning" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-warning">{openJobs}</div>
-              <p className="text-xs text-muted-foreground mt-1">seeking staff</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Filled</CardTitle>
-              <CheckCircle2 className="h-4 w-4 text-success" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-success">{filledJobs}</div>
-              <p className="text-xs text-muted-foreground mt-1">shifts covered</p>
-            </CardContent>
-          </Card>
-        </div>
+        <HospitalKpiCards
+          totalShifts={jobs.length}
+          openShifts={openJobs}
+          filledShifts={filledJobs}
+          totalApplicants={totalApplicants}
+        />
 
-        {/* Actions */}
-        <div id="hospital-shifts" className="flex justify-between items-center mb-5 scroll-mt-24">
-          <div>
-            <h2 className="text-lg font-semibold">
-              {activeTab === "candidates" ? "Review Candidates" : "Active Shifts"}
-            </h2>
-            {activeTab === "candidates" && (
-              <p className="text-sm text-muted-foreground mt-0.5">
-                Open each shift below to review and manage applicants.
-              </p>
-            )}
-          </div>
-          <Button
-            onClick={() => {
-              if (!isProfileComplete()) {
-                toast({
-                  title: "Complete Your Profile",
-                  description: "Please add your hospital address before posting shifts.",
-                  variant: "destructive",
-                });
-                openSettings(true);
-                return;
-              }
-              setShowPostDialog(true);
-            }}
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Post a Shift
-          </Button>
-        </div>
-
-        {/* Job Listings */}
-        {loading ? (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">Loading shifts...</p>
-          </div>
-        ) : jobs.length === 0 ? (
-          <Card className="border-dashed">
-            <CardContent className="pt-6 text-center py-16">
-              <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
-                <Briefcase className="h-7 w-7 text-muted-foreground" />
-              </div>
-              <p className="font-medium text-foreground mb-1">No shifts posted yet</p>
-              <p className="text-sm text-muted-foreground mb-6">Post your first shift and get matched with verified professionals.</p>
-              <Button onClick={() => setShowPostDialog(true)}>
-                <Plus className="mr-2 h-4 w-4" />
-                Post your first shift
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid grid-cols-1 gap-4">
-            {jobs.map((job) => (
-              <JobCard key={job.id} job={job} isHospital={true} onUpdate={fetchJobs} />
-            ))}
+        {tab === "candidates" && (
+          <div className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
+            Review applicants per shift below. Pending applications are marked as{" "}
+            <span className="text-primary font-medium">new</span>.
           </div>
         )}
-      </main>
+
+        <div id="hospital-shifts" className="scroll-mt-6">
+          <HospitalShiftsTable
+            jobs={jobs}
+            applicantStats={applicantStats}
+            loading={loading}
+            initialTab={tableTab}
+            onUpdate={fetchJobs}
+            onPostShift={tryOpenPostDialog}
+          />
+        </div>
+      </div>
 
       <PostJobDialog
         open={showPostDialog}
@@ -293,6 +257,6 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
         onSuccess={handleJobPosted}
         hospitalId={hospitalProfile?.id}
       />
-    </div>
+    </HospitalDashboardShell>
   );
 }

@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { clearSentryUser } from "@/lib/sentry";
 import { supabase } from "@/integrations/supabase/client";
 import { getInitials, type AppRole } from "@/lib/nav-config";
-import { Building2, ChevronDown, LogOut, Settings, ShieldCheck, User } from "lucide-react";
+import { Building2, ChevronDown, HelpCircle, LogOut, Settings, ShieldCheck, User } from "lucide-react";
 
 export function UserMenu({
   displayName,
@@ -89,6 +89,10 @@ export function UserMenu({
             <DropdownMenuItem onClick={() => navigate("/dashboard/settings")}>
               <Settings className="mr-2 h-4 w-4" />
               Settings
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => window.open("mailto:support@medibrick.com", "_blank")}>
+              <HelpCircle className="mr-2 h-4 w-4" />
+              Help & Support
             </DropdownMenuItem>
           </>
         )}

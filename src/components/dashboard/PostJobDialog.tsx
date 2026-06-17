@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { isHospitalProfileReadyForPosting } from "@/lib/hospital-profile-readiness";
 
 const DEPARTMENTS = [
   "Emergency",
@@ -83,7 +84,8 @@ export default function PostJobDialog({
     address: string;
     latitude: number | null;
     longitude: number | null;
-  }>({ address: "", latitude: null, longitude: null });
+    hospital_name: string;
+  }>({ address: "", latitude: null, longitude: null, hospital_name: "" });
 
   const [formData, setFormData] = useState({
     title: "",
@@ -104,7 +106,7 @@ export default function PostJobDialog({
     try {
       const { data, error } = await supabase
         .from("hospital_profiles")
-        .select("address, city, state, latitude, longitude")
+        .select("hospital_name, address, city, state, latitude, longitude")
         .eq("id", hospitalId)
         .single();
 
@@ -118,6 +120,7 @@ export default function PostJobDialog({
           address: addressParts || "",
           latitude: data.latitude,
           longitude: data.longitude,
+          hospital_name: data.hospital_name || "",
         });
       }
     } catch (error) {
@@ -138,10 +141,10 @@ export default function PostJobDialog({
       return;
     }
 
-    if (!location.latitude || !location.longitude) {
+    if (!isHospitalProfileReadyForPosting(location)) {
       toast({
         title: "Location required",
-        description: "Please add your hospital address in your profile before posting shifts.",
+        description: "Add your hospital address in Settings and pick a location from the dropdown.",
         variant: "destructive",
       });
       return;

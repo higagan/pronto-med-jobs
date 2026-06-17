@@ -17,46 +17,23 @@ import {
   MapPin,
   Save,
 } from "lucide-react";
-import Navigation from "@/components/Navigation";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import GoogleLocationAutocomplete from "@/components/ui/google-location-autocomplete";
+import { HospitalProfileMissingFields } from "@/components/dashboard/HospitalProfileMissingFields";
+import { HospitalDashboardShell } from "@/components/dashboard/hospital/HospitalDashboardShell";
+import {
+  getHospitalProfileCompletionPercent,
+  getPostingBlockerLabels,
+  isHospitalProfileReadyForPosting,
+  type HospitalProfileRecord,
+} from "@/lib/hospital-profile-readiness";
 
-type HospitalProfile = {
+type HospitalProfile = HospitalProfileRecord & {
   id: string;
-  hospital_name: string;
-  address: string | null;
-  city: string | null;
-  state: string | null;
-  description: string | null;
-  latitude: number | null;
-  longitude: number | null;
   slug: string | null;
 };
-
-function calculateCompletion(profile: HospitalProfile | null): number {
-  if (!profile) return 0;
-  const fields = [
-    profile.hospital_name,
-    profile.address,
-    profile.latitude,
-    profile.longitude,
-    profile.city,
-    profile.description,
-  ];
-  const filled = fields.filter((f) => f != null && String(f).trim() !== "").length;
-  return Math.round((filled / fields.length) * 100);
-}
-
-function isProfileComplete(profile: HospitalProfile | null): boolean {
-  return !!(
-    profile?.hospital_name &&
-    profile?.address &&
-    profile?.latitude &&
-    profile?.longitude
-  );
-}
 
 export default function HospitalSettings() {
   const navigate = useNavigate();
@@ -78,7 +55,8 @@ export default function HospitalSettings() {
     description: "",
   });
 
-  const profileCompletion = calculateCompletion(profile);
+  const profileCompletion = getHospitalProfileCompletionPercent(profile);
+  const profileReady = isHospitalProfileReadyForPosting(profile);
   const completionColor =
     profileCompletion >= 100
       ? "text-success"
@@ -130,7 +108,7 @@ export default function HospitalSettings() {
 
       const addressParts = [data.address, data.city, data.state].filter(Boolean).join(", ");
       setLocation({
-        address: addressParts || data.address || "",
+        address: data.address || addressParts || "",
         latitude: data.latitude,
         longitude: data.longitude,
       });
@@ -159,9 +137,9 @@ export default function HospitalSettings() {
       .filter(Boolean)
       .join(", ");
     setLocation({
-      address: addressParts || profile.address || "",
-      latitude: profile.latitude,
-      longitude: profile.longitude,
+      address: profile.address || addressParts || "",
+      latitude: profile.latitude ?? null,
+      longitude: profile.longitude ?? null,
     });
   };
 
@@ -188,27 +166,53 @@ export default function HospitalSettings() {
 
     setSaving(true);
     try {
-      const { error } = await supabase
+      const { data: updated, error } = await supabase
         .from("hospital_profiles")
         .update({
           hospital_name: formData.hospital_name.trim(),
-          address: location.address,
+          address: location.address.trim(),
           city: formData.city.trim() || null,
           state: formData.state.trim() || null,
           description: formData.description.trim() || null,
           latitude: location.latitude,
           longitude: location.longitude,
         })
-        .eq("id", profile.id);
+        .eq("id", profile.id)
+        .select("*")
+        .single();
 
       if (error) throw error;
+      if (!updated) {
+        throw new Error("Profile update did not save. Please sign in again and retry.");
+      }
 
-      toast({
-        title: "Profile saved",
-        description: "Your hospital profile has been updated.",
-      });
+      if (!isHospitalProfileReadyForPosting(updated)) {
+        const blockers = getPostingBlockerLabels(updated);
+        toast({
+          title: "Saved, but profile still incomplete",
+          description: blockers.join(" · "),
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Profile saved",
+          description: "Your hospital profile is ready — you can post shifts.",
+        });
+      }
+
       setIsEditing(false);
-      await fetchProfile();
+      setProfile(updated);
+      setFormData({
+        hospital_name: updated.hospital_name || "",
+        city: updated.city || "",
+        state: updated.state || "",
+        description: updated.description || "",
+      });
+      setLocation({
+        address: updated.address || "",
+        latitude: updated.latitude,
+        longitude: updated.longitude,
+      });
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Failed to update profile";
       toast({
@@ -230,78 +234,75 @@ export default function HospitalSettings() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navigation />
-
-      <header className="border-b bg-card shadow-sm">
-        <div className="container mx-auto px-4 py-4 max-w-3xl">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <button
-                type="button"
-                onClick={() => navigate("/dashboard")}
-                className="text-muted-foreground hover:text-foreground transition-colors flex-shrink-0"
-                aria-label="Back to dashboard"
-              >
-                <ArrowLeft className="h-5 w-5" />
-              </button>
-              <div className="min-w-0">
-                <h1 className="text-lg font-bold text-foreground truncate">
-                  Hospital Settings
-                </h1>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <Progress value={profileCompletion} className="w-28 h-1.5" />
-                  <span className={`text-xs font-medium ${completionColor}`}>
-                    {profileCompletion}%
-                  </span>
-                </div>
+    <HospitalDashboardShell
+      hospitalName={profile?.hospital_name || "Hospital"}
+      onPostShift={() => navigate("/dashboard?action=post-shift")}
+    >
+      <div className="max-w-3xl mx-auto space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard")}
+              className="text-muted-foreground hover:text-foreground transition-colors flex-shrink-0"
+              aria-label="Back to dashboard"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-xl font-bold text-foreground truncate">Hospital Settings</h1>
+              <div className="flex items-center gap-2 mt-0.5">
+                <Progress value={profileCompletion} className="w-28 h-1.5" />
+                <span className={`text-xs font-medium ${completionColor}`}>
+                  {profileCompletion}%
+                </span>
               </div>
             </div>
-            <div className="flex gap-2 flex-shrink-0">
-              {isEditing ? (
-                <>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      resetForm();
-                      setIsEditing(false);
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                  <Button size="sm" onClick={() => void handleSave()} disabled={saving}>
-                    {saving ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Save className="h-4 w-4" />
-                    )}
-                    Save
-                  </Button>
-                </>
-              ) : (
-                <Button size="sm" onClick={() => setIsEditing(true)}>
-                  <Edit className="h-4 w-4" />
-                  Edit Profile
+          </div>
+          <div className="flex gap-2 flex-shrink-0">
+            {isEditing ? (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    resetForm();
+                    setIsEditing(false);
+                  }}
+                >
+                  Cancel
                 </Button>
-              )}
-            </div>
+                <Button size="sm" onClick={() => void handleSave()} disabled={saving}>
+                  {saving ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  Save
+                </Button>
+              </>
+            ) : (
+              <Button size="sm" onClick={() => setIsEditing(true)}>
+                <Edit className="h-4 w-4" />
+                Edit Profile
+              </Button>
+            )}
           </div>
         </div>
-      </header>
-
-      <main className="container mx-auto px-4 py-8 max-w-3xl space-y-6">
-        {!isProfileComplete(profile) && (
-          <div className="rounded-xl border border-warning/40 bg-warning/10 p-4 flex items-start gap-3">
+        {!profileReady && (
+          <div className="rounded-xl border border-warning/40 bg-warning/10 p-4 flex flex-col sm:flex-row sm:items-start gap-3">
             <CheckCircle2 className="h-5 w-5 text-warning flex-shrink-0 mt-0.5" />
-            <div className="flex-1 min-w-0">
-              <p className="font-medium text-foreground text-sm">
-                Complete your profile to post shifts
-              </p>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                Add your hospital name and verified address so professionals can find and trust
-                you.
-              </p>
+            <div className="flex-1 min-w-0 space-y-3">
+              <div>
+                <p className="font-medium text-foreground text-sm">
+                  Complete your profile to post shifts
+                </p>
+                <p className="text-sm text-muted-foreground mt-0.5">
+                  Finish the required fields below. Pick your address from the Google dropdown so
+                  we can capture map coordinates.
+                </p>
+              </div>
+              <HospitalProfileMissingFields profile={profile} postingOnly />
             </div>
             {!isEditing && (
               <Button size="sm" onClick={() => setIsEditing(true)} className="flex-shrink-0">
@@ -470,24 +471,27 @@ export default function HospitalSettings() {
             {!isEditing && profileCompletion < 100 && (
               <>
                 <Separator />
-                <div className="flex items-center justify-between gap-4">
+                <div className="space-y-3">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <CheckCircle2 className="h-4 w-4 text-warning" />
                     <span>
                       Profile is{" "}
                       <strong className={completionColor}>{profileCompletion}%</strong> complete —
-                      complete profiles get more applicants
+                      optional fields help you attract more applicants
                     </span>
                   </div>
-                  <Button size="sm" variant="outline" onClick={() => setIsEditing(true)}>
-                    Complete now
-                  </Button>
+                  <HospitalProfileMissingFields profile={profile} postingOnly={false} />
+                  <div className="flex justify-end">
+                    <Button size="sm" variant="outline" onClick={() => setIsEditing(true)}>
+                      Complete now
+                    </Button>
+                  </div>
                 </div>
               </>
             )}
           </CardContent>
         </Card>
-      </main>
-    </div>
+      </div>
+    </HospitalDashboardShell>
   );
 }

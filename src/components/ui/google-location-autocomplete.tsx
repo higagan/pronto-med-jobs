@@ -149,7 +149,15 @@ export default function GoogleLocationAutocomplete({
           ref={inputRef}
           id="location"
           value={address}
-          onChange={(e) => setAddress(e.target.value)}
+          onChange={(e) => {
+              const next = e.target.value;
+              setAddress(next);
+              onChange({
+                address: next,
+                latitude: null,
+                longitude: null,
+              });
+            }}
           placeholder={placeholder}
           required={required}
           className="pl-10"
