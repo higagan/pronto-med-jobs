@@ -86,7 +86,7 @@ export function UserMenu({
               <Building2 className="mr-2 h-4 w-4" />
               Hospital Profile
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => navigate("/dashboard?action=settings")}>
+            <DropdownMenuItem onClick={() => navigate("/dashboard/settings")}>
               <Settings className="mr-2 h-4 w-4" />
               Settings
             </DropdownMenuItem>

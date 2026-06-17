@@ -8,7 +8,6 @@ import { LogOut, Plus, Briefcase, CheckCircle2, Clock, Settings, ExternalLink } 
 import { useNavigate, useSearchParams } from "react-router-dom";
 import PostJobDialog from "./PostJobDialog";
 import JobCard from "./JobCard";
-import EditHospitalProfileDialog from "./EditHospitalProfileDialog";
 import Navigation from "@/components/Navigation";
 
 interface HospitalDashboardProps {
@@ -37,7 +36,6 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
   const [jobs, setJobs] = useState<JobPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [showPostDialog, setShowPostDialog] = useState(false);
-  const [showEditProfileDialog, setShowEditProfileDialog] = useState(false);
   const [hospitalProfile, setHospitalProfile] = useState<any>(null);
 
   useEffect(() => {
@@ -51,13 +49,14 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
       setShowPostDialog(true);
     }
     if (action === "settings") {
-      setShowEditProfileDialog(true);
+      navigate("/dashboard/settings", { replace: true });
+      return;
     }
     const tab = searchParams.get("tab");
     if (tab === "shifts" || tab === "candidates") {
       document.getElementById("hospital-shifts")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-  }, [searchParams]);
+  }, [searchParams, navigate]);
 
   const fetchHospitalProfile = async () => {
     try {
@@ -117,13 +116,8 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
     });
   };
 
-  const handleProfileUpdated = () => {
-    setShowEditProfileDialog(false);
-    fetchHospitalProfile();
-    toast({
-      title: "Profile Updated",
-      description: "Your hospital profile has been successfully updated.",
-    });
+  const openSettings = (edit = false) => {
+    navigate(edit ? "/dashboard/settings?edit=1" : "/dashboard/settings");
   };
 
   const isProfileComplete = () => {
@@ -173,7 +167,7 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
             >
               <ExternalLink className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={() => setShowEditProfileDialog(true)} title="Edit Profile">
+            <Button variant="ghost" size="icon" onClick={() => openSettings()} title="Edit Profile">
               <Settings className="h-4 w-4" />
             </Button>
             <Button variant="ghost" size="icon" onClick={handleLogout} title="Logout">
@@ -194,7 +188,7 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
               <p className="font-medium text-foreground text-sm">Complete your profile to start posting shifts</p>
               <p className="text-sm text-muted-foreground mt-0.5">Add your hospital name and verified address so professionals can find you.</p>
             </div>
-            <Button size="sm" onClick={() => setShowEditProfileDialog(true)} className="flex-shrink-0">
+            <Button size="sm" onClick={() => openSettings(true)} className="flex-shrink-0">
               Complete now
             </Button>
           </div>
@@ -254,7 +248,7 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
                   description: "Please add your hospital address before posting shifts.",
                   variant: "destructive",
                 });
-                setShowEditProfileDialog(true);
+                openSettings(true);
                 return;
               }
               setShowPostDialog(true);
@@ -298,13 +292,6 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
         onOpenChange={setShowPostDialog}
         onSuccess={handleJobPosted}
         hospitalId={hospitalProfile?.id}
-      />
-
-      <EditHospitalProfileDialog
-        open={showEditProfileDialog}
-        onOpenChange={setShowEditProfileDialog}
-        onSuccess={handleProfileUpdated}
-        hospitalProfile={hospitalProfile}
       />
     </div>
   );

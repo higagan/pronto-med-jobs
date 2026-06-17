@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
+import HospitalSettings from "./pages/HospitalSettings";
 import SelectRole from "./pages/SelectRole";
 import MinimalProfileDetails from "./pages/MinimalProfileDetails";
 import Jobs from "./pages/Jobs";
@@ -47,6 +48,7 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/dashboard/settings" element={<HospitalSettings />} />
           <Route path="/select-role" element={<SelectRole />} />
           <Route path="/complete-profile" element={<MinimalProfileDetails />} />
           <Route path="/jobs" element={<Jobs />} />
