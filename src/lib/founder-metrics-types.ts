@@ -19,6 +19,7 @@ export interface FounderMetricsPayload {
   /** Phase 15 — 10-second founder health check */
   executiveSummary: {
     openJobs: MetricWithTrend;
+    newShiftPosts7d: MetricWithTrend;
     fillRatePct: MetricWithTrend;
     noShowRatePct: TrackedMetric;
     applications7d: MetricWithTrend;

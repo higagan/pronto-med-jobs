@@ -40,9 +40,15 @@ export default function OverviewPage() {
             <KpiDrillCard
               label="Open Jobs"
               value={metrics.executiveSummary.openJobs.value}
-              trend={metrics.executiveSummary.openJobs.trend}
-              previous={metrics.executiveSummary.openJobs.previous}
               to="/admin/analytics/debug?metric=open_jobs"
+            />
+            <KpiDrillCard
+              label="New Shifts (7d)"
+              value={metrics.executiveSummary.newShiftPosts7d.value}
+              trend={metrics.executiveSummary.newShiftPosts7d.trend}
+              previous={metrics.executiveSummary.newShiftPosts7d.previous}
+              sublabel="Posted this week vs prior week"
+              to="/admin/analytics/debug?metric=new_shifts_7d"
             />
             <KpiDrillCard
               label="Fill Rate"

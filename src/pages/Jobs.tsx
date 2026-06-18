@@ -39,6 +39,7 @@ export default function Jobs() {
   const [showFilters, setShowFilters] = useState(false);
   const [selectedJob, setSelectedJob] = useState<JobPost | null>(null);
   const [professionalId, setProfessionalId] = useState<string | undefined>(undefined);
+  const [isHospitalAccount, setIsHospitalAccount] = useState(false);
   const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locationState, setLocationState] = useState<LocationState>("idle");
   const [filters, setFilters] = useState<JobFilters>({
@@ -73,6 +74,7 @@ export default function Jobs() {
         void checkAuthAndFetchProfile();
       } else if (event === "SIGNED_OUT") {
         setProfessionalId(undefined);
+        setIsHospitalAccount(false);
       }
     });
 
@@ -123,16 +125,27 @@ export default function Jobs() {
   const checkAuthAndFetchProfile = async () => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user) {
-        const { data: profData } = await supabase
-          .from("professional_profiles")
-          .select("id")
-          .eq("user_id", session.user.id)
-          .maybeSingle();
-        if (profData) {
-          setProfessionalId(profData.id);
-          setSentryUser({ id: session.user.id, role: "professional", profileId: profData.id });
-        }
+      if (!session?.user) {
+        setIsHospitalAccount(false);
+        return;
+      }
+
+      const [{ data: roleRow }, { data: profData }] = await Promise.all([
+        supabase.from("user_roles").select("role").eq("user_id", session.user.id).maybeSingle(),
+        supabase.from("professional_profiles").select("id").eq("user_id", session.user.id).maybeSingle(),
+      ]);
+
+      if (roleRow?.role === "hospital") {
+        setIsHospitalAccount(true);
+        setProfessionalId(undefined);
+        setSentryUser({ id: session.user.id, role: "hospital" });
+        return;
+      }
+
+      setIsHospitalAccount(false);
+      if (profData) {
+        setProfessionalId(profData.id);
+        setSentryUser({ id: session.user.id, role: "professional", profileId: profData.id });
       }
     } catch (error) {
       console.error("Error fetching professional profile:", error);
@@ -620,7 +633,8 @@ export default function Jobs() {
                   job={selectedJob}
                   professionalId={professionalId}
                   onUpdate={handleJobApplied}
-                  showLoginPrompt={!professionalId}
+                  showLoginPrompt={!professionalId && !isHospitalAccount}
+                  isHospitalAccount={isHospitalAccount}
                   userLocation={userLocation}
                 />
               ) : (
@@ -656,7 +670,8 @@ export default function Jobs() {
                       job={selectedJob}
                       professionalId={professionalId}
                       onUpdate={handleJobApplied}
-                      showLoginPrompt={!professionalId}
+                      showLoginPrompt={!professionalId && !isHospitalAccount}
+                      isHospitalAccount={isHospitalAccount}
                       userLocation={userLocation}
                     />
                   ) : (

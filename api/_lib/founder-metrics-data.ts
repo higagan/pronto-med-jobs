@@ -20,6 +20,7 @@ export interface FounderMetricsPayload {
   fetchedAt: string;
   executiveSummary: {
     openJobs: MetricWithTrend;
+    newShiftPosts7d: MetricWithTrend;
     fillRatePct: MetricWithTrend;
     noShowRatePct: TrackedMetric;
     applications7d: MetricWithTrend;
@@ -169,6 +170,21 @@ const SPECIALTY_LABELS: Record<string, string> = {
   other: "Other",
 };
 
+async function getNewShiftPostsCount(
+  supabase: ReturnType<typeof getServiceSupabase>,
+  since: string,
+  until: string
+): Promise<number> {
+  const { count, error } = await supabase
+    .from("job_posts")
+    .select("id", { count: "exact", head: true })
+    .eq("is_seed_data", false)
+    .gte("created_at", since)
+    .lt("created_at", until);
+  if (error) return 0;
+  return count ?? 0;
+}
+
 async function getEventCount(
   supabase: ReturnType<typeof getServiceSupabase>,
   eventName: string,
@@ -277,7 +293,8 @@ export async function fetchFounderMetrics(): Promise<FounderMetricsPayload> {
     jobViewsWeek,
     appsWeek,
     appsLastWeek,
-    openJobsLastWeek,
+    newShiftsThisWeek,
+    newShiftsLastWeek,
   ] = await Promise.all([
     supabase.rpc("admin_get_founder_dashboard"),
     getEventCount(supabase, "job_viewed", today.since, today.until),
@@ -315,7 +332,8 @@ export async function fetchFounderMetrics(): Promise<FounderMetricsPayload> {
     getEventCount(supabase, "job_viewed", thisWeek.since, thisWeek.until),
     supabase.from("applications").select("id, job_posts!inner(is_seed_data)", { count: "exact", head: true }).eq("is_seed_data", false).eq("job_posts.is_seed_data", false).gte("created_at", thisWeek.since),
     supabase.from("applications").select("id, job_posts!inner(is_seed_data)", { count: "exact", head: true }).eq("is_seed_data", false).eq("job_posts.is_seed_data", false).gte("created_at", lastWeek.since).lt("created_at", lastWeek.until),
-    supabase.from("job_posts").select("id", { count: "exact", head: true }).eq("status", "open").eq("is_seed_data", false),
+    getNewShiftPostsCount(supabase, thisWeek.since, thisWeek.until),
+    getNewShiftPostsCount(supabase, lastWeek.since, lastWeek.until),
   ]);
 
   const dash = dashboardRes.error
@@ -358,6 +376,7 @@ export async function fetchFounderMetrics(): Promise<FounderMetricsPayload> {
     apps7d > appsPrev7d,
     (pq.applicationsLast7d ?? apps7d) > (pq.applicationsPrev7d ?? appsPrev7d),
     jobsSharedWeek > jobsSharedLastWeek,
+    newShiftsThisWeek > newShiftsLastWeek,
   ];
   const healthierThanLastWeek =
     healthierSignals.filter(Boolean).length >= 2 ? true : healthierSignals.filter((x) => !x).length >= 2 ? false : null;
@@ -367,7 +386,8 @@ export async function fetchFounderMetrics(): Promise<FounderMetricsPayload> {
   return {
     fetchedAt: new Date().toISOString(),
     executiveSummary: {
-      openJobs: withTrend(openJobs, openJobsLastWeek.count ?? openJobs),
+      openJobs: { value: openJobs, previous: openJobs, trend: null },
+      newShiftPosts7d: withTrend(newShiftsThisWeek, newShiftsLastWeek),
       fillRatePct: withTrend(fillRate ?? 0, fillRatePrev ?? 0),
       noShowRatePct: noShowMetric,
       applications7d: withTrend(apps7d, appsPrev7d),

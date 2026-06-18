@@ -384,7 +384,12 @@ export default function Auth() {
         if (authData.session) {
           await ensureAuthRedirect(authData.user.id);
         } else {
-          navigate("/complete-profile");
+          toast({
+            title: "Verify your email to continue",
+            description: hasPendingApply()
+              ? "We saved your application. Open the link in your email, then finish your profile to apply."
+              : "Open the verification link in your email, then sign in to finish setup.",
+          });
         }
       }
     } catch (error: any) {

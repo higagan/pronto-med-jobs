@@ -153,17 +153,6 @@ export default function PostJobDialog({
     setLoading(true);
 
     try {
-      const { error: profileError } = await supabase
-        .from("hospital_profiles")
-        .update({
-          address: location.address,
-          latitude: location.latitude,
-          longitude: location.longitude,
-        })
-        .eq("id", hospitalId);
-
-      if (profileError) throw profileError;
-
       const { error } = await supabase.from("job_posts").insert({
         hospital_id: hospitalId,
         title: formData.title,

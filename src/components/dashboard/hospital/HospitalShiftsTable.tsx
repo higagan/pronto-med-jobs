@@ -18,7 +18,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MoreHorizontal, Search } from "lucide-react";
 import ApplicationsList from "@/components/dashboard/ApplicationsList";
 import { cn } from "@/lib/utils";
@@ -136,15 +135,16 @@ export function HospitalShiftsTable({
 
   return (
     <>
-      <Card className="border shadow-sm">
-        <CardHeader className="pb-3 flex flex-row items-center justify-between gap-4 space-y-0">
-          <CardTitle className="text-lg font-semibold">Recent Shifts</CardTitle>
-          <Button variant="link" className="text-primary px-0" onClick={() => setTab("all")}>
+      <div className="rounded-2xl border border-border/60 bg-card shadow-sm overflow-hidden">
+        <div className="flex flex-row items-center justify-between gap-4 px-5 py-5 md:px-6 md:py-5 border-b border-border/50">
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">Recent Shifts</h2>
+          <Button variant="link" className="text-primary px-0 h-auto font-medium" onClick={() => setTab("all")}>
             View all shifts →
           </Button>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap gap-1 border-b pb-1">
+        </div>
+
+        <div className="px-5 md:px-6 pb-6 space-y-4">
+          <div className="flex flex-wrap gap-1 border-b border-border/50 pb-0.5">
             {tabs.map((t) => (
               <button
                 key={t.id}
@@ -154,10 +154,10 @@ export function HospitalShiftsTable({
                   setPage(1);
                 }}
                 className={cn(
-                  "px-3 py-2 text-sm font-medium rounded-t-md border-b-2 -mb-px transition-colors",
+                  "px-3.5 py-2.5 text-sm font-medium rounded-t-lg border-b-2 -mb-px transition-colors",
                   tab === t.id
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
+                    ? "border-primary text-primary bg-primary/5"
+                    : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
                 )}
               >
                 {t.label}
@@ -176,11 +176,11 @@ export function HospitalShiftsTable({
                   setPage(1);
                 }}
                 placeholder="Search shifts by title, department..."
-                className="pl-9"
+                className="pl-9 h-10 rounded-xl bg-muted/30 border-border/60"
               />
             </div>
             <Select value={department} onValueChange={(v) => { setDepartment(v); setPage(1); }}>
-              <SelectTrigger className="w-full lg:w-[180px]">
+              <SelectTrigger className="w-full lg:w-[180px] h-10 rounded-xl bg-muted/30 border-border/60">
                 <SelectValue placeholder="Department" />
               </SelectTrigger>
               <SelectContent>
@@ -191,7 +191,7 @@ export function HospitalShiftsTable({
               </SelectContent>
             </Select>
             <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
-              <SelectTrigger className="w-full lg:w-[150px]">
+              <SelectTrigger className="w-full lg:w-[150px] h-10 rounded-xl bg-muted/30 border-border/60">
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
@@ -216,24 +216,24 @@ export function HospitalShiftsTable({
               <Button onClick={onPostShift}>Post a Shift</Button>
             </div>
           ) : (
-            <div className="rounded-lg border overflow-hidden">
+            <div className="rounded-xl border border-border/60 overflow-hidden">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-muted/40 hover:bg-muted/40">
-                    <TableHead>Shift Details</TableHead>
-                    <TableHead className="hidden md:table-cell">Department</TableHead>
-                    <TableHead>Date & Time</TableHead>
-                    <TableHead className="hidden sm:table-cell">Rate</TableHead>
-                    <TableHead>Applicants</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                  <TableRow className="bg-muted/30 hover:bg-muted/30 border-border/50">
+                    <TableHead className="text-xs font-semibold uppercase tracking-wide h-11">Shift Details</TableHead>
+                    <TableHead className="hidden md:table-cell text-xs font-semibold uppercase tracking-wide">Department</TableHead>
+                    <TableHead className="text-xs font-semibold uppercase tracking-wide">Date & Time</TableHead>
+                    <TableHead className="hidden sm:table-cell text-xs font-semibold uppercase tracking-wide">Rate</TableHead>
+                    <TableHead className="text-xs font-semibold uppercase tracking-wide">Applicants</TableHead>
+                    <TableHead className="text-xs font-semibold uppercase tracking-wide">Status</TableHead>
+                    <TableHead className="text-right text-xs font-semibold uppercase tracking-wide">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {pageItems.map((job) => {
                     const stats = applicantStats[job.id] ?? { total: 0, pending: 0 };
                     return (
-                      <TableRow key={job.id}>
+                      <TableRow key={job.id} className="hover:bg-muted/20 border-border/40">
                         <TableCell>
                           <div>
                             <p className="font-semibold text-foreground">{job.title}</p>
@@ -266,6 +266,7 @@ export function HospitalShiftsTable({
                             <Button
                               size="sm"
                               variant="outline"
+                              className="rounded-lg h-8"
                               onClick={() => setApplicationsJob(job)}
                             >
                               View
@@ -316,8 +317,8 @@ export function HospitalShiftsTable({
               </Select>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {applicationsJob && (
         <ApplicationsList

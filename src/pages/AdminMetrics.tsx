@@ -157,7 +157,8 @@ export default function AdminMetrics() {
             <Section title="Executive Summary" subtitle="Is MediBricks healthier this week? (10-second view)">
               <HealthBanner healthier={metrics.executiveSummary.healthierThanLastWeek} />
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <MetricCard label="Open Jobs" value={metrics.executiveSummary.openJobs.value} trend={metrics.executiveSummary.openJobs.trend} previous={metrics.executiveSummary.openJobs.previous} />
+                <MetricCard label="Open Jobs" value={metrics.executiveSummary.openJobs.value} />
+                <MetricCard label="New Shifts (7d)" value={metrics.executiveSummary.newShiftPosts7d.value} trend={metrics.executiveSummary.newShiftPosts7d.trend} previous={metrics.executiveSummary.newShiftPosts7d.previous} sublabel="Posted this week vs prior week" />
                 <MetricCard label="Fill Rate" value={formatPct(metrics.marketplaceHealth.fillRatePct)} sublabel="filled ÷ all shifts" />
                 <TrackedMetricCard label="No-Show Rate" metric={metrics.executiveSummary.noShowRatePct} />
                 <MetricCard label="Applications (7d)" value={metrics.executiveSummary.applications7d.value} trend={metrics.executiveSummary.applications7d.trend} previous={metrics.executiveSummary.applications7d.previous} />

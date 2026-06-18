@@ -82,11 +82,11 @@ function SidebarNav({
                     disabled={item.disabled}
                     onClick={() => handleClick(item)}
                     className={cn(
-                      "w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors text-left",
+                      "w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all text-left",
                       item.active
-                        ? "bg-primary/10 text-primary"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                      item.disabled && "opacity-50 cursor-not-allowed"
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "text-muted-foreground hover:bg-muted/80 hover:text-foreground",
+                      item.disabled && "opacity-45 cursor-not-allowed hover:bg-transparent"
                     )}
                   >
                     <Icon className="h-4 w-4 flex-shrink-0" />
@@ -200,7 +200,7 @@ export function HospitalDashboardShell({
   ];
 
   const sidebarFooter = (
-    <div className="rounded-xl border bg-card p-4 shadow-sm">
+    <div className="rounded-2xl border border-border/60 bg-gradient-to-br from-primary/5 to-transparent p-4">
       <p className="text-sm font-semibold text-foreground">Need help?</p>
       <p className="text-xs text-muted-foreground mt-1 mb-3">
         Our team can help you post shifts and review applicants.
@@ -219,7 +219,7 @@ export function HospitalDashboardShell({
 
   const sidebarContent = (
     <div className="flex h-full flex-col">
-      <div className="px-4 py-5 border-b">
+      <div className="px-5 py-5 border-b border-border/60">
         <button type="button" onClick={() => navigate("/dashboard")} className="flex items-center">
           <MediBricksLogo variant="default" size="sm" />
         </button>
@@ -234,16 +234,16 @@ export function HospitalDashboardShell({
   const accountName = hospitalName || displayName || "Hospital";
 
   return (
-    <div className="min-h-screen bg-muted/30 flex">
+    <div className="min-h-screen bg-[#f4f6fa] dark:bg-background flex">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex w-64 flex-col border-r bg-card flex-shrink-0 sticky top-0 h-screen">
+      <aside className="hidden lg:flex w-[260px] flex-col border-r border-border/60 bg-card flex-shrink-0 sticky top-0 h-screen shadow-sm">
         {sidebarContent}
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top bar */}
-        <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
-          <div className="flex items-center justify-between gap-3 px-4 lg:px-6 py-3">
+        <header className="sticky top-0 z-40 border-b border-border/60 bg-card/90 backdrop-blur-md shadow-sm">
+          <div className="flex items-center justify-between gap-3 px-4 lg:px-8 h-[60px]">
             <div className="flex items-center gap-2 lg:hidden">
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                 <SheetTrigger asChild>
@@ -261,7 +261,7 @@ export function HospitalDashboardShell({
             <div className="hidden lg:block flex-1" />
 
             <Button
-              className="bg-primary hover:bg-primary/90 font-semibold shadow-sm px-5"
+              className="bg-primary hover:bg-primary/90 font-semibold shadow-md hover:shadow-lg transition-shadow rounded-xl px-5 h-9"
               onClick={onPostShift}
             >
               <Plus className="mr-2 h-4 w-4" />
@@ -284,7 +284,7 @@ export function HospitalDashboardShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-8">{children}</main>
+        <main className="flex-1 px-4 py-6 lg:px-8 lg:py-8">{children}</main>
       </div>
     </div>
   );

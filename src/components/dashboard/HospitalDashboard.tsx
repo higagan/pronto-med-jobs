@@ -3,7 +3,7 @@ import { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Settings } from "lucide-react";
+import { Settings, CalendarDays } from "lucide-react";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { format } from "date-fns";
 import PostJobDialog from "./PostJobDialog";
@@ -187,26 +187,28 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
       onPostShift={tryOpenPostDialog}
       pendingApplicants={pendingApplicants}
     >
-      <div className="max-w-6xl mx-auto space-y-6">
+      <div className="max-w-6xl mx-auto space-y-7">
         {/* Welcome row */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pt-1">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">
-              Welcome back, {hospitalName} 👋
+            <p className="text-sm font-medium text-muted-foreground mb-1">Dashboard</p>
+            <h1 className="text-2xl md:text-[1.75rem] font-bold text-foreground tracking-tight">
+              Welcome back, {hospitalName}
             </h1>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              Manage shifts and review applicants from your dashboard.
+            <p className="text-sm text-muted-foreground mt-1.5 max-w-lg">
+              Manage shifts, track applicants, and fill coverage faster.
             </p>
           </div>
-          <div className="inline-flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm text-muted-foreground shadow-sm w-fit">
+          <div className="inline-flex items-center gap-2 rounded-xl border border-border/60 bg-card px-4 py-2.5 text-sm shadow-sm w-fit">
+            <CalendarDays className="h-4 w-4 text-primary" />
             <span className="font-medium text-foreground">
-              Today, {format(new Date(), "d MMM yyyy")}
+              {format(new Date(), "EEEE, d MMM yyyy")}
             </span>
           </div>
         </div>
 
         {!profileReady && (
-          <div className="rounded-xl border border-warning/40 bg-warning/10 p-4 flex flex-col sm:flex-row sm:items-start gap-3">
+          <div className="rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50 to-amber-50/40 dark:from-amber-950/20 dark:to-transparent dark:border-amber-900/40 p-5 flex flex-col sm:flex-row sm:items-start gap-4">
             <Settings className="h-5 w-5 text-warning flex-shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0 space-y-3">
               <div>
@@ -233,7 +235,7 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
         />
 
         {tab === "candidates" && (
-          <div className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
+          <div className="rounded-xl border border-primary/15 bg-primary/5 px-4 py-3 text-sm text-muted-foreground">
             Review applicants per shift below. Pending applications are marked as{" "}
             <span className="text-primary font-medium">new</span>.
           </div>

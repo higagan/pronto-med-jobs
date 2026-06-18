@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { saveJobApplyRedirect, consumePendingApply, shouldResumeApply } from "@/lib/auth-redirect";
+import { saveJobApplyRedirect, consumePendingApply, shouldResumeApply, clearJobApplyContext } from "@/lib/auth-redirect";
 import {
   canOpenApplyDialog,
   clearApplyOnboardingReady,
@@ -35,6 +35,7 @@ interface JobDetailsViewProps {
   professionalId?: string;
   onUpdate: () => void;
   showLoginPrompt?: boolean;
+  isHospitalAccount?: boolean;
   userLocation?: {
     latitude: number;
     longitude: number;
@@ -46,6 +47,7 @@ export default function JobDetailsView({
   professionalId,
   onUpdate,
   showLoginPrompt = false,
+  isHospitalAccount = false,
   userLocation,
 }: JobDetailsViewProps) {
   const { toast } = useToast();
@@ -172,6 +174,11 @@ export default function JobDetailsView({
   }, [professionalId, job.id, resumeApplyParam]);
 
   const handleApplyClick = async () => {
+    if (isHospitalAccount) {
+      navigate("/dashboard");
+      return;
+    }
+
     track("apply_clicked", {
       jobSlug: job.slug || job.id,
       jobTitle: job.title,
@@ -255,19 +262,10 @@ export default function JobDetailsView({
 
       if (error) throw error;
 
-      // Fire only after a confirmed successful insert
-      track(
-        "application_submitted",
-        {
-          jobSlug: job.slug || job.id,
-          jobId: job.id,
-          applicationId: inserted.id,
-          via: referralSource || "direct",
-        },
-        { jobId: job.slug || job.id },
-      );
+      // application_submitted is recorded by DB trigger (trg_application_submitted_analytics)
 
       clearApplyOnboardingReady();
+      clearJobApplyContext();
 
       toast({
         title: "Application submitted!",
@@ -390,16 +388,19 @@ export default function JobDetailsView({
               {job.status === "open" && (
                 <Button
                   onClick={handleApplyClick}
-                  disabled={loading || hasApplied}
+                  disabled={!isHospitalAccount && (loading || hasApplied)}
+                  variant={isHospitalAccount ? "outline" : "default"}
                   className="font-semibold px-6 py-2.5 lg:px-8 lg:py-3 h-auto lg:h-12 min-w-[120px] lg:min-w-[140px] text-base"
                 >
-                  {loading ? (
+                  {!isHospitalAccount && loading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       Applying...
                     </>
-                  ) : hasApplied ? (
+                  ) : !isHospitalAccount && hasApplied ? (
                     "Applied"
+                  ) : isHospitalAccount ? (
+                    "Your dashboard"
                   ) : (
                     "Apply now"
                   )}
@@ -523,7 +524,21 @@ export default function JobDetailsView({
       {job.status === "open" && (
         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
           <div className="max-w-3xl mx-auto px-4 py-3">
-            {!showLoginPrompt &&
+            {isHospitalAccount ? (
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-foreground truncate">
+                    Hospital account
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Post and manage shifts from your dashboard.
+                  </div>
+                </div>
+                <Button onClick={() => navigate("/dashboard")} className="h-11 px-5 font-semibold">
+                  Dashboard
+                </Button>
+              </div>
+            ) : !showLoginPrompt &&
             !canOpenApplyDialog(profileCompletion, job.id, resumeApplyParam) ? (
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">

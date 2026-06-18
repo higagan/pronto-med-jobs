@@ -83,6 +83,7 @@ export default function MinimalProfileDetails() {
 
       // Create or update role-specific profile
       if (selectedRole === "hospital") {
+        track("hospital_signup_started", { source: "complete_profile" });
         const { error: hospitalError } = await supabase
           .from("hospital_profiles")
           .upsert({
@@ -91,6 +92,7 @@ export default function MinimalProfileDetails() {
           });
 
         if (hospitalError) throw hospitalError;
+        track("hospital_signup_completed", { source: "complete_profile" });
       } else {
         const { error: professionalError } = await supabase
           .from("professional_profiles")
