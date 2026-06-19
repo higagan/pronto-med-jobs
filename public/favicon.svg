@@ -1,14 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 40" width="48" height="40">
-  <defs>
-    <linearGradient id="brick" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#C44B2A"/>
-      <stop offset="100%" stop-color="#A33D22"/>
-    </linearGradient>
-  </defs>
-  <g fill="url(#brick)">
-    <rect x="4" y="26" width="14" height="9" rx="2"/>
-    <rect x="30" y="26" width="14" height="9" rx="2"/>
-    <rect x="16" y="10" width="16" height="10" rx="2.2"/>
-  </g>
-  <rect x="18" y="26" width="12" height="9" rx="1.5" fill="#8B331F" opacity="0.45"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 28" width="32" height="28">
+  <path
+    d="M11,23 C11,23 3,16 3,9.5 C3,4.5 6.5,1 11,1 C12.8,1 14,1.8 14.5,3.2 C15,1.8 16.2,1 18,1 C22.5,1 26,4.5 26,9.5 C26,16 18,23 18,23 C17,24 15,25.5 14.5,25.5 C14,25.5 12,24 11,23 Z"
+    fill="#E63946"
+  />
+  <path
+    d="M10,18 L10,8 L14.5,14 L19,8 L19,18"
+    stroke="#FFFFFF"
+    stroke-width="2.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="none"
+  />
+  <path
+    d="M19,18 L20.5,18 L21.5,15.5 L22.5,18 L23.5,15.5 L24.5,18 L26,17.5 L27.5,18"
+    stroke="#FFFFFF"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    fill="none"
+  />
 </svg>

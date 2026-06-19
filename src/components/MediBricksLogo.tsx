@@ -4,9 +4,9 @@ interface MediBricksLogoProps {
   className?: string;
   variant?: "default" | "icon-only" | "text-only";
   size?: "sm" | "md" | "lg";
-  /** Override mark color */
+  /** @deprecated */
   heartColor?: string;
-  /** Override text color */
+  /** @deprecated */
   textColor?: string;
   /** @deprecated */
   showText?: boolean;
@@ -14,67 +14,97 @@ interface MediBricksLogoProps {
   ecgColor?: "auto" | "white" | "text";
 }
 
+const RED = "#E63946";
+const NAVY = "#1D4ED8";
+const GOLD = "#F4B942";
+
+const HEIGHT = { sm: 30, md: 38, lg: 46 };
+const TEXT = { sm: "text-base", md: "text-lg", lg: "text-xl" };
+
+function HeartIcon({ size }: { size: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 32 28"
+      className="flex-shrink-0"
+      aria-hidden="true"
+    >
+      <path
+        d="M11,23 C11,23 3,16 3,9.5 C3,4.5 6.5,1 11,1 C12.8,1 14,1.8 14.5,3.2 C15,1.8 16.2,1 18,1 C22.5,1 26,4.5 26,9.5 C26,16 18,23 18,23 C17,24 15,25.5 14.5,25.5 C14,25.5 12,24 11,23 Z"
+        fill={RED}
+      />
+      <path
+        d="M10,18 L10,8 L14.5,14 L19,8 L19,18"
+        stroke="#FFFFFF"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+      <path
+        d="M19,18 L20.5,18 L21.5,15.5 L22.5,18 L23.5,15.5 L24.5,18 L26,17.5 L27.5,18"
+        stroke="#FFFFFF"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </svg>
+  );
+}
+
+function SplitWordmark({ textClass }: { textClass: string }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className={`font-heading font-semibold ${textClass} leading-none tracking-tight`}>
+        <span style={{ color: NAVY }}>Medi</span>
+        <span style={{ color: RED }}>Brick</span>
+      </span>
+      <svg width={120} height={5} viewBox="0 0 120 5" className="ml-0.5" aria-hidden="true">
+        <path
+          d="M0,2.5 Q7,0.5 14,2.5 T28,2.5 T42,2 T56,2.8 T70,1.8 T84,2.6 T98,2 T112,2.5 L120,2.5"
+          stroke={GOLD}
+          strokeWidth="2.2"
+          fill="none"
+          strokeLinecap="round"
+        />
+      </svg>
+    </div>
+  );
+}
+
 export default function MediBricksLogo({
   className = "",
   variant = "default",
   size = "md",
-  heartColor,
-  textColor,
   showText = true,
 }: MediBricksLogoProps) {
-  const sizeMap = {
-    sm: { icon: 28, text: "text-base", gap: "gap-2", letterSpacing: "-0.03em" },
-    md: { icon: 34, text: "text-lg", gap: "gap-2.5", letterSpacing: "-0.035em" },
-    lg: { icon: 42, text: "text-xl", gap: "gap-3", letterSpacing: "-0.04em" },
-  };
+  const h = HEIGHT[size];
+  const textClass = TEXT[size];
+  const iconSize = Math.round(h * 0.78);
 
-  const current = sizeMap[size];
-  const brand = heartColor || "hsl(14 65% 47%)";
-  const brandDeep = "hsl(13 66% 39%)";
-  const wordColor = textColor || "currentColor";
+  if (variant === "icon-only") {
+    return (
+      <div className={className}>
+        <HeartIcon size={iconSize} />
+      </div>
+    );
+  }
 
-  const uid = React.useId().replace(/[:]/g, "");
-  const gradId = `mb-keystone-${uid}`;
-
-  const shouldShowIcon = variant === "default" || variant === "icon-only";
-  const shouldShowText = (variant === "default" || variant === "text-only") && showText;
+  if (variant === "text-only" && showText) {
+    return (
+      <div className={className}>
+        <SplitWordmark textClass={textClass} />
+      </div>
+    );
+  }
 
   return (
-    <div className={`flex items-center ${current.gap} ${className}`}>
-      {shouldShowIcon && (
-        <svg
-          width={current.icon}
-          height={current.icon * 0.85}
-          viewBox="0 0 48 40"
-          className="flex-shrink-0"
-          aria-hidden="true"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <defs>
-            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={brand} />
-              <stop offset="100%" stopColor={brandDeep} />
-            </linearGradient>
-          </defs>
-
-          {/* Keystone — wall with open slot; lifted brick completes the course */}
-          <g fill={`url(#${gradId})`}>
-            <rect x="4" y="26" width="14" height="9" rx="2" />
-            <rect x="30" y="26" width="14" height="9" rx="2" />
-            <rect x="16" y="10" width="16" height="10" rx="2.2" />
-          </g>
-          <rect x="18" y="26" width="12" height="9" rx="1.5" fill={brandDeep} opacity="0.45" />
-        </svg>
-      )}
-
-      {shouldShowText && (
-        <span
-          className={`font-heading font-semibold ${current.text} leading-none select-none tracking-tight`}
-          style={{ color: wordColor, letterSpacing: current.letterSpacing }}
-        >
-          MediBrick
-        </span>
-      )}
-    </div>
+    <img
+      src="/brand/founder-logo.png"
+      alt="MediBrick"
+      className={`object-contain object-left ${className}`}
+      style={{ height: h }}
+    />
   );
 }

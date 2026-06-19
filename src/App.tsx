@@ -28,6 +28,7 @@ import HowItWorks from "./pages/HowItWorks";
 import VerificationProcess from "./pages/VerificationProcess";
 import JobsLanding from "./pages/JobsLanding";
 import NavigationReview from "./pages/dev/NavigationReview";
+import LogoComparison from "./pages/dev/LogoComparison";
 
 const queryClient = new QueryClient();
 
@@ -73,7 +74,10 @@ const App = () => (
           <Route path="/how-it-works" element={<HowItWorks />} />
           <Route path="/verification-process" element={<VerificationProcess />} />
           {import.meta.env.DEV ? (
-            <Route path="/dev/navigation-review" element={<NavigationReview />} />
+            <>
+              <Route path="/dev/navigation-review" element={<NavigationReview />} />
+              <Route path="/dev/logo-comparison" element={<LogoComparison />} />
+            </>
           ) : null}
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />

@@ -82,9 +82,9 @@ export default function HowItWorks() {
       />
       <Navigation />
 
-      <section className="border-b border-border">
+      <section className="border-b border-border hero-marketplace">
         <div className="container mx-auto px-6 py-16 md:py-24 max-w-3xl">
-          <p className="text-xs font-mono-data font-medium uppercase tracking-widest text-muted-foreground mb-4">
+          <p className="text-xs font-semibold uppercase tracking-widest text-secondary mb-4">
             How it works
           </p>
           <h1 className="font-heading font-extrabold text-foreground leading-tight mb-5">

@@ -65,19 +65,19 @@ export default function Index() {
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title="MediBrick — Staffing Infrastructure for Indian Healthcare"
+        title="MediBrick — Healthcare Staffing Marketplace for India"
         description="MediBrick connects hospitals and clinics with verified doctors, nurses, AYUSH practitioners and technicians — credential-checked, rated, ready to cover the shift."
         path="/"
       />
       <Navigation />
 
-      {/* HERO — editorial, left-aligned */}
-      <section className="border-b border-border">
+      {/* HERO */}
+      <section className="border-b border-border hero-marketplace">
         <div className="container mx-auto px-6 py-16 md:py-24 lg:py-28">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center max-w-6xl mx-auto">
             <div className="space-y-8 text-left">
-              <p className="text-xs font-mono-data font-medium uppercase tracking-widest text-muted-foreground">
-                Staffing infrastructure
+              <p className="text-xs font-semibold uppercase tracking-widest text-secondary">
+                Healthcare staffing marketplace
               </p>
 
               <h1 className="font-heading font-extrabold text-foreground max-w-xl">
@@ -123,7 +123,7 @@ export default function Index() {
                   className="h-full w-full object-cover saturate-[0.85] contrast-[1.02]"
                   loading="eager"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-foreground/30 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-foreground/25 via-transparent to-transparent" />
               </div>
 
               <div className="absolute -bottom-4 left-4 right-4 md:left-auto md:right-6 md:bottom-6 md:w-72 rounded-[14px] border border-border bg-card p-4 shadow-md">
@@ -381,7 +381,7 @@ export default function Index() {
       <section className="py-20 md:py-28 border-t border-border">
         <div className="container mx-auto px-6 max-w-3xl text-center space-y-6">
           <h2 className="font-heading font-bold text-foreground">
-            Join the workforce layer hospitals rely on.
+            Join India's trusted healthcare staffing marketplace.
           </h2>
           <p className="text-muted-foreground">
             Whether you&apos;re staffing a facility or looking for your next shift — get started today.
@@ -405,7 +405,7 @@ export default function Index() {
             <div className="space-y-4">
               <MediBricksLogo variant="default" size="md" />
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Staffing infrastructure for Indian healthcare — connecting hospitals with
+                Healthcare marketplace for Indian hospitals — connecting facilities with
                 verified professionals.
               </p>
             </div>

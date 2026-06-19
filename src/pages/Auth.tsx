@@ -573,7 +573,7 @@ export default function Auth() {
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
-      <div className="flex items-center justify-center px-6 py-12 md:px-10 md:py-16 min-h-[calc(100vh-73px)] border-t border-border">
+      <div className="hero-marketplace flex items-center justify-center px-6 py-12 md:px-10 md:py-16 min-h-[calc(100vh-73px)] border-t border-border">
       <div className="w-full max-w-lg">
         {/* Header */}
         <div className={fromJobApply || fromPostShift ? "text-center mb-6" : "text-center mb-12"}>
