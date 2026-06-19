@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Phone, Chrome, Mail, Eye, EyeOff, AtSign, Key, ArrowLeft } from "lucide-react";
+import { Loader2, Phone, Chrome, Mail, Eye, EyeOff, AtSign, Key, ArrowLeft, ShieldCheck, Lock, Zap } from "lucide-react";
 import Navigation from "@/components/Navigation";
 
 function jobAnalyticsProps(ctx: JobApplyContext) {
@@ -565,13 +565,29 @@ export default function Auth() {
         {/* Header */}
         <div className={fromJobApply ? "text-center mb-6" : "text-center mb-12"}>
           <h1 className="font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mb-4 font-heading">
-            {fromJobApply ? "Continue your application" : "Join the Future of Healthcare Workforce Management"}
+            {fromJobApply ? "Continue your application" : "Get verified. Get matched. Get paid."}
           </h1>
           <p className="text-lg text-foreground/80 font-medium leading-relaxed">
             {fromJobApply
               ? "Sign in or create an account to finish applying for this shift."
-              : "Trust, Efficiency, and Care. Connect with pre-vetted medical professionals or find flexible, high-paying shifts."}
+              : "Find flexible, high-paying shifts at verified facilities — or staff your hospital with vetted professionals."}
           </p>
+          {!fromJobApply && (
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4 text-success" />
+                Verified facilities
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Lock className="h-4 w-4 text-success" />
+                Your details stay private
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Zap className="h-4 w-4 text-secondary" />
+                Apply in seconds
+              </span>
+            </div>
+          )}
         </div>
 
         {jobApplyContext && (

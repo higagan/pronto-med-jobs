@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AdminUserManagement from "@/components/admin/AdminUserManagement";
 import AdminJobManagement from "@/components/admin/AdminJobManagement";
+import AdminVerificationQueue from "@/components/admin/AdminVerificationQueue";
 import { useAdminGate } from "@/hooks/useAdminGate";
 
 export default function Admin() {
@@ -41,13 +42,18 @@ export default function Admin() {
 
       <main className="container mx-auto px-4 py-8">
         <Tabs defaultValue="users" className="w-full">
-          <TabsList className="grid w-full max-w-md grid-cols-2">
+          <TabsList className="grid w-full max-w-xl grid-cols-3">
             <TabsTrigger value="users">User Management</TabsTrigger>
+            <TabsTrigger value="verification">Verification</TabsTrigger>
             <TabsTrigger value="jobs">Job Listings</TabsTrigger>
           </TabsList>
 
           <TabsContent value="users" className="mt-6">
             <AdminUserManagement />
+          </TabsContent>
+
+          <TabsContent value="verification" className="mt-6">
+            <AdminVerificationQueue />
           </TabsContent>
 
           <TabsContent value="jobs" className="mt-6">

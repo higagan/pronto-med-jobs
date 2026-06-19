@@ -9,9 +9,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Building2, UserCircle, FileText } from "lucide-react";
 import Navigation from "@/components/Navigation";
+import { HEALTHCARE_ROLE_CATEGORIES, SPECIALTIES_BY_ROLE, type HealthcareRoleCategory } from "@/lib/healthcare-roles";
 
 type UserRole = "hospital" | "professional";
 
@@ -21,8 +29,12 @@ export default function MinimalProfileDetails() {
   const [loading, setLoading] = useState(false);
   const [selectedRole, setSelectedRole] = useState<UserRole>("professional");
   const [fullName, setFullName] = useState("");
+  const [roleCategory, setRoleCategory] = useState<HealthcareRoleCategory | "">("");
+  const [specialization, setSpecialization] = useState("");
   const [licenseId, setLicenseId] = useState("");
   const [experienceYears, setExperienceYears] = useState("");
+
+  const specialtyOptions = roleCategory ? SPECIALTIES_BY_ROLE[roleCategory] : [];
 
   useEffect(() => {
     // Check if user is logged in
@@ -98,7 +110,7 @@ export default function MinimalProfileDetails() {
           .from("professional_profiles")
           .upsert({
             user_id: user.id,
-            specialization: "General",
+            specialization: specialization || roleCategory || "General",
             experience_years: experienceYears ? parseInt(experienceYears) : null,
             qualifications: licenseId || null,
           });
@@ -192,22 +204,62 @@ export default function MinimalProfileDetails() {
 
             {selectedRole === "professional" && (
               <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium">Role</Label>
+                    <Select
+                      value={roleCategory}
+                      onValueChange={(value) => {
+                        const role = value as HealthcareRoleCategory;
+                        setRoleCategory(role);
+                        setSpecialization(SPECIALTIES_BY_ROLE[role][0] ?? "");
+                      }}
+                    >
+                      <SelectTrigger className="h-11">
+                        <SelectValue placeholder="Select role" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {HEALTHCARE_ROLE_CATEGORIES.map((role) => (
+                          <SelectItem key={role} value={role}>{role}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium">Specialization</Label>
+                    <Select
+                      value={specialization}
+                      onValueChange={setSpecialization}
+                      disabled={!roleCategory}
+                    >
+                      <SelectTrigger className="h-11">
+                        <SelectValue placeholder={roleCategory ? "Select specialty" : "Pick role first"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {specialtyOptions.map((spec) => (
+                          <SelectItem key={spec} value={spec}>{spec}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
                 <div className="space-y-2">
-                  <Label htmlFor="license" className="text-sm font-medium">License ID / Experience</Label>
+                  <Label htmlFor="license" className="text-sm font-medium">Registration / License number</Label>
                   <div className="relative">
                     <FileText className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                     <Input
                       id="license"
                       type="text"
-                      placeholder="Enter your license ID or qualifications"
+                      placeholder="e.g. State Medical Council reg. no."
                       value={licenseId}
                       onChange={(e) => setLicenseId(e.target.value)}
                       className="h-11 pl-10"
                     />
                   </div>
+                  <p className="text-xs text-muted-foreground">Used to verify your credentials. Kept private until you apply.</p>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="experience" className="text-sm font-medium">Years of Experience (Optional)</Label>
+                  <Label htmlFor="experience" className="text-sm font-medium">Years of experience (optional)</Label>
                   <Input
                     id="experience"
                     type="number"
