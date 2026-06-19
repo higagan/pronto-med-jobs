@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Phone, Chrome, Mail, Eye, EyeOff, AtSign, Key, ArrowLeft, ShieldCheck, Lock, Zap } from "lucide-react";
+import { Loader2, Phone, Chrome, Mail, Eye, EyeOff, AtSign, Key, ArrowLeft } from "lucide-react";
 import Navigation from "@/components/Navigation";
 
 function jobAnalyticsProps(ctx: JobApplyContext) {
@@ -573,9 +573,8 @@ export default function Auth() {
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
-      <div className="bg-gradient-to-br from-primary/5 via-background to-secondary/5 flex items-center justify-center px-6 py-12 md:px-10 md:py-16 min-h-[calc(100vh-73px)]">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,hsl(224_76%_33%/.06),transparent_70%)] pointer-events-none"></div>
-      <div className="w-full max-w-lg relative z-10">
+      <div className="flex items-center justify-center px-6 py-12 md:px-10 md:py-16 min-h-[calc(100vh-73px)] border-t border-border">
+      <div className="w-full max-w-lg">
         {/* Header */}
         <div className={fromJobApply || fromPostShift ? "text-center mb-6" : "text-center mb-12"}>
           <h1 className="font-bold text-foreground mb-4 font-heading text-2xl md:text-3xl">
@@ -593,20 +592,16 @@ export default function Auth() {
                 : "Find flexible shifts or staff your facility with verified professionals."}
           </p>
           {!fromJobApply && !fromPostShift && (
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-success" />
-                Verified facilities
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Lock className="h-4 w-4 text-success" />
-                Your details stay private
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Zap className="h-4 w-4 text-secondary" />
-                Apply in seconds
-              </span>
-            </div>
+            <p className="mt-5 text-sm text-muted-foreground">
+              {["Verified facilities", "Your details stay private", "Apply in seconds"].map(
+                (item, i) => (
+                  <span key={item}>
+                    {i > 0 && <span className="mx-2 text-border">·</span>}
+                    {item}
+                  </span>
+                ),
+              )}
+            </p>
           )}
         </div>
 

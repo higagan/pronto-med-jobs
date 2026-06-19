@@ -4,13 +4,13 @@ interface MediBricksLogoProps {
   className?: string;
   variant?: "default" | "icon-only" | "text-only";
   size?: "sm" | "md" | "lg";
-  /** Override icon brand color */
+  /** Override mark color */
   heartColor?: string;
   /** Override text color */
   textColor?: string;
-  /** @deprecated — kept for backwards compatibility */
+  /** @deprecated */
   showText?: boolean;
-  /** @deprecated — kept for backwards compatibility */
+  /** @deprecated */
   ecgColor?: "auto" | "white" | "text";
 }
 
@@ -23,20 +23,18 @@ export default function MediBricksLogo({
   showText = true,
 }: MediBricksLogoProps) {
   const sizeMap = {
-    sm: { icon: 30, text: "text-base", gap: "gap-2", letterSpacing: "-0.45px" },
-    md: { icon: 36, text: "text-xl", gap: "gap-2.5", letterSpacing: "-0.55px" },
-    lg: { icon: 46, text: "text-2xl", gap: "gap-3", letterSpacing: "-0.65px" },
+    sm: { icon: 28, text: "text-base", gap: "gap-2", letterSpacing: "-0.03em" },
+    md: { icon: 34, text: "text-lg", gap: "gap-2.5", letterSpacing: "-0.035em" },
+    lg: { icon: 42, text: "text-xl", gap: "gap-3", letterSpacing: "-0.04em" },
   };
 
   const current = sizeMap[size];
-
-  const brand = heartColor || "hsl(14 74% 53%)";
-  const brandDeep = "hsl(13 64% 43%)";
-  const brandLift = "hsl(15 82% 62%)";
+  const brand = heartColor || "hsl(14 65% 47%)";
+  const brandDeep = "hsl(13 66% 39%)";
   const wordColor = textColor || "currentColor";
 
   const uid = React.useId().replace(/[:]/g, "");
-  const gradId = `mb-tile-${uid}`;
+  const gradId = `mb-keystone-${uid}`;
 
   const shouldShowIcon = variant === "default" || variant === "icon-only";
   const shouldShowText = (variant === "default" || variant === "text-only") && showText;
@@ -46,42 +44,35 @@ export default function MediBricksLogo({
       {shouldShowIcon && (
         <svg
           width={current.icon}
-          height={current.icon}
-          viewBox="0 0 44 44"
+          height={current.icon * 0.85}
+          viewBox="0 0 48 40"
           className="flex-shrink-0"
           aria-hidden="true"
           xmlns="http://www.w3.org/2000/svg"
         >
           <defs>
             <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={brandLift} />
+              <stop offset="0%" stopColor={brand} />
               <stop offset="100%" stopColor={brandDeep} />
             </linearGradient>
           </defs>
 
-          <rect x="0" y="0" width="44" height="44" rx="11" fill={`url(#${gradId})`} />
-
-          {/* Sharp geometric M with a mortar-notch at the valley (brick detail) */}
-          <path
-            fill="#FFFFFF"
-            fillRule="evenodd"
-            d="
-              M10 34V10h6.5L22 19.8 27.5 10H34v24h-6.5V18.2L22 22.8 16.5 18.2V34H10z
-              M19.1 19.35h5.8v2.1h-5.8z
-            "
-          />
+          {/* Keystone — wall with open slot; lifted brick completes the course */}
+          <g fill={`url(#${gradId})`}>
+            <rect x="4" y="26" width="14" height="9" rx="2" />
+            <rect x="30" y="26" width="14" height="9" rx="2" />
+            <rect x="16" y="10" width="16" height="10" rx="2.2" />
+          </g>
+          <rect x="18" y="26" width="12" height="9" rx="1.5" fill={brandDeep} opacity="0.45" />
         </svg>
       )}
 
       {shouldShowText && (
         <span
-          className={`font-heading leading-none select-none ${current.text}`}
+          className={`font-heading font-semibold ${current.text} leading-none select-none tracking-tight`}
           style={{ color: wordColor, letterSpacing: current.letterSpacing }}
         >
-          <span className="font-semibold">Medi</span>
-          <span className="font-extrabold" style={{ color: brand }}>
-            Brick
-          </span>
+          MediBrick
         </span>
       )}
     </div>

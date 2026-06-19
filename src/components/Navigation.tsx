@@ -15,6 +15,7 @@ import {
 } from "@/lib/nav-config";
 import { NavLinkItem } from "@/components/navigation/NavLinkItem";
 import { UserMenu } from "@/components/navigation/UserMenu";
+import { navigateToPostShiftAuth } from "@/lib/post-shift-nav";
 
 function resolveNavLinks(role: AppRole | null): NavItem[] {
   if (role === "hospital") return HOSPITAL_NAV_LINKS;
@@ -45,10 +46,10 @@ export default function Navigation() {
   }, [location.pathname]);
 
   return (
-    <nav className="sticky top-0 z-50 border-b bg-card/95 backdrop-blur-xl shadow-md border-primary/10">
-      <div className="container mx-auto px-6 py-4 flex items-center justify-between gap-4">
+    <nav className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur-md">
+      <div className="container mx-auto px-6 h-16 flex items-center justify-between gap-4">
         <div
-          className="flex items-center gap-3 cursor-pointer flex-shrink-0"
+          className="flex items-center cursor-pointer flex-shrink-0"
           onClick={() => navigate(needsOnboarding ? "/complete-profile" : logoHome)}
         >
           <MediBricksLogo variant="default" size="md" />
@@ -66,11 +67,11 @@ export default function Navigation() {
                 {isHospital && (
                   <Button
                     size="sm"
-                    className="ml-2 bg-gradient-to-r from-primary to-primary/90 font-semibold shadow-md"
+                    className="ml-3"
                     onClick={() => navigate("/dashboard?action=post-shift")}
                   >
-                    <Plus className="mr-1.5 h-4 w-4" />
-                    Post Shift
+                    <Plus className="h-4 w-4" />
+                    Post shift
                   </Button>
                 )}
               </>
@@ -80,16 +81,10 @@ export default function Navigation() {
 
         <div className="flex items-center gap-2">
           {loading ? (
-            <div className="w-24 h-9 flex items-center justify-center">
-              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-            </div>
+            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
           ) : needsOnboarding ? (
-            <Button
-              onClick={() => navigate("/complete-profile")}
-              size="default"
-              className="bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary shadow-md font-semibold"
-            >
-              Complete your profile
+            <Button onClick={() => navigate("/complete-profile")} size="sm">
+              Complete profile
             </Button>
           ) : isAuthed && displayName && role ? (
             <UserMenu
@@ -99,17 +94,13 @@ export default function Navigation() {
               hospitalSlug={hospitalSlug}
             />
           ) : (
-            <Button
-              onClick={() => navigate("/auth")}
-              size="default"
-              className="bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary shadow-md hover:shadow-lg font-semibold"
-            >
-              Get Started
+            <Button onClick={() => navigateToPostShiftAuth(navigate)} size="sm">
+              Post a shift
             </Button>
           )}
           {!needsOnboarding && (
             <button
-              className="lg:hidden p-2 rounded-md hover:bg-primary/5"
+              className="lg:hidden p-2 rounded-md hover:bg-muted"
               onClick={() => setOpen((s) => !s)}
               aria-label="Toggle menu"
             >
@@ -120,7 +111,7 @@ export default function Navigation() {
       </div>
 
       {open && !needsOnboarding && (
-        <div className="lg:hidden border-t border-primary/10 bg-card">
+        <div className="lg:hidden border-t border-border bg-card">
           <div className="container mx-auto px-6 py-4 flex flex-col gap-1">
             {navLinks.map((item) => (
               <NavLinkItem
@@ -136,21 +127,20 @@ export default function Navigation() {
                   setOpen(false);
                   navigate("/dashboard?action=post-shift");
                 }}
-                className="mt-2 w-full bg-gradient-to-r from-primary to-primary/90 font-semibold"
+                className="mt-2 w-full"
               >
-                <Plus className="mr-2 h-4 w-4" />
-                Post Shift
+                Post shift
               </Button>
             )}
             {!isAuthed && (
               <Button
                 onClick={() => {
                   setOpen(false);
-                  navigate("/auth");
+                  navigateToPostShiftAuth(navigate);
                 }}
-                className="mt-3 w-full bg-gradient-to-r from-primary to-primary/90 font-semibold"
+                className="mt-2 w-full"
               >
-                Get Started
+                Post a shift
               </Button>
             )}
           </div>
