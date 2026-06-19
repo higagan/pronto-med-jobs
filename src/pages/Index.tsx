@@ -28,6 +28,7 @@ import { useNavigate, Link } from "react-router-dom";
 import Navigation from "@/components/Navigation";
 import MediBricksLogo from "@/components/MediBricksLogo";
 import SEO from "@/components/SEO";
+import { navigateToPostShiftAuth } from "@/lib/post-shift-nav";
 
 const TRUST_BADGES = [
   { icon: BadgeCheck, label: "Verified Credentials" },
@@ -75,60 +76,53 @@ export default function Index() {
       <Navigation />
 
       {/* HERO */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-secondary/5 to-primary/10">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,hsl(217_91%_60%/.1),transparent_50%)] pointer-events-none" />
-        <div className="container mx-auto px-6 py-20 md:py-24 lg:py-28 relative z-10">
+      <section className="relative overflow-hidden bg-background">
+        <div className="container mx-auto px-6 py-20 md:py-28 lg:py-32 relative z-10">
           <div className="max-w-4xl mx-auto text-center space-y-7">
-            <Badge className="w-fit mx-auto shadow-md bg-gradient-to-r from-secondary to-secondary/80 text-white border-0">
-              Healthcare Staffing Marketplace
+            <Badge className="w-fit mx-auto bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15 font-medium">
+              Healthcare staffing marketplace
             </Badge>
 
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-semibold font-heading leading-[1.15] tracking-tight">
-              <span className="bg-gradient-to-r from-primary via-primary to-secondary bg-clip-text text-transparent">
-                The Trusted Marketplace
-              </span>{" "}
-              <span className="bg-gradient-to-r from-secondary to-primary bg-clip-text text-transparent">
-                for Healthcare Shifts
-              </span>
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold font-heading text-foreground">
+              Staff every shift.{" "}
+              <span className="text-primary">Trusted</span> in hours.
             </h1>
 
             <p className="text-base md:text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-              MediBrick connects hospitals and verified healthcare professionals — doctors,
-              nurses, AYUSH practitioners, and technicians — with credential checks and
-              two-way ratings on every shift.
+              MediBrick connects hospitals with verified doctors, nurses, AYUSH practitioners
+              and technicians — credential-checked, two-way rated, ready to cover the shift.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-2">
+            <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
               <Button
                 size="lg"
                 onClick={() => navigate("/jobs")}
-                className="group shadow-lg hover:shadow-xl bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary"
+                className="group bg-primary hover:bg-primary-hover text-primary-foreground shadow-sm font-semibold"
               >
                 <Search className="mr-2 h-5 w-5" />
-                Find Shifts
+                Find shifts
                 <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
               </Button>
               <Button
                 size="lg"
                 variant="outline"
                 onClick={() => navigate("/for-hospitals")}
-                className="group border-2 border-primary/20 hover:border-primary/40 hover:bg-primary/5"
+                className="group font-semibold"
               >
                 <Building2 className="mr-2 h-5 w-5" />
-                For Hospitals
-                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                For hospitals
               </Button>
             </div>
           </div>
         </div>
 
         {/* TRUST BADGES */}
-        <div className="container mx-auto px-6 pb-16 relative z-10">
+        <div className="container mx-auto px-6 pb-20 relative z-10">
           <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
             {TRUST_BADGES.map((b) => (
               <div
                 key={b.label}
-                className="flex items-center gap-2 px-3 py-3 rounded-xl bg-card/80 border border-primary/10 shadow-sm"
+                className="flex items-center gap-2 px-3 py-3 rounded-xl bg-card border border-border"
               >
                 <b.icon className="h-4 w-4 text-primary flex-shrink-0" />
                 <span className="text-xs md:text-sm font-medium text-foreground/80 leading-tight">
@@ -180,7 +174,7 @@ export default function Index() {
                   </li>
                 ))}
               </ol>
-              <Button className="mt-6 w-full" onClick={() => navigate("/auth")}>
+              <Button className="mt-6 w-full" onClick={() => navigateToPostShiftAuth(navigate)}>
                 Post a Shift <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </div>
@@ -284,7 +278,7 @@ export default function Index() {
                 ))}
               </ul>
               <div className="flex flex-wrap gap-3 pt-2">
-                <Button onClick={() => navigate("/auth")} className="group">
+                <Button onClick={() => navigateToPostShiftAuth(navigate)} className="group">
                   Post a Shift
                   <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                 </Button>
@@ -411,7 +405,7 @@ export default function Index() {
               Whether you're staffing a facility or looking for your next shift — get started today.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center pt-2">
-              <Button size="lg" onClick={() => navigate("/auth")} className="group">
+              <Button size="lg" onClick={() => navigateToPostShiftAuth(navigate)} className="group">
                 <Building2 className="mr-2 h-5 w-5" />
                 Post a Shift
                 <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />

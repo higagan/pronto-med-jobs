@@ -1,12 +1,17 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { saveJobApplyRedirect, consumePendingApply, shouldResumeApply, clearJobApplyContext } from "@/lib/auth-redirect";
 import {
   canOpenApplyDialog,
   clearApplyOnboardingReady,
+  markApplyOnboardingReady,
 } from "@/lib/apply-readiness";
 import { track } from "@/lib/product-analytics";
+import { useTaskAuthFlow } from "@/hooks/useTaskAuthFlow";
+import { TaskAuthSheet } from "@/components/auth/TaskAuthSheet";
+import { MinimalOnboardingSheet } from "@/components/auth/MinimalOnboardingSheet";
+import { fetchOnboardingStatus } from "@/lib/onboarding-status";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -74,6 +79,28 @@ export default function JobDetailsView({
   const [hasApplied, setHasApplied] = useState(false);
   const [profileCompletion, setProfileCompletion] = useState(100);
 
+  const openApplyDialog = useCallback(() => {
+    track("application_dialog_opened", {
+      jobSlug: job.slug || job.id,
+      profileCompletion,
+      source: "task_auth_flow",
+    });
+    track("application_started", {
+      jobSlug: job.slug || job.id,
+      profileCompletion,
+      source: "task_auth_flow",
+    });
+    setShowApplyDialog(true);
+  }, [job.id, job.slug, profileCompletion]);
+
+  const taskAuth = useTaskAuthFlow();
+
+  const finishApplyTask = useCallback(() => {
+    markApplyOnboardingReady();
+    onUpdate();
+    window.setTimeout(() => openApplyDialog(), 400);
+  }, [onUpdate, openApplyDialog]);
+
   const clearResumeParam = () => {
     if (resumeApplyParam !== "resume") return;
     const next = new URLSearchParams(searchParams);
@@ -97,16 +124,7 @@ export default function JobDetailsView({
 
     if (!canOpenApplyDialog(completion, job.id, resumeApplyParam)) {
       saveJobApplyRedirect(job);
-      track("profile_started", {
-        path: "/profile",
-        source: "apply_resume",
-        jobSlug: job.slug || job.id,
-      });
-      toast({
-        title: "Complete your profile",
-        description: "Finish your profile to submit this application.",
-      });
-      navigate("/profile");
+      taskAuth.startOnboardingOnly("apply", finishApplyTask, job);
       clearResumeParam();
       return;
     }
@@ -197,40 +215,19 @@ export default function JobDetailsView({
 
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
+        const status = await fetchOnboardingStatus(session.user.id);
+        if (!status.isComplete) {
+          taskAuth.startOnboardingOnly("apply", finishApplyTask, job);
+          return;
+        }
         onUpdate();
-        toast({
-          title: "Almost there",
-          description: "Loading your profile so you can apply…",
-        });
+        openApplyDialog();
         return;
       }
 
-      toast({
-        title: "Sign in required",
-        description: "Please sign in to apply for this position.",
-      });
-      navigate("/auth");
+      taskAuth.startApplyFlow(job, finishApplyTask);
     } else if (!canOpenApplyDialog(profileCompletion, job.id, resumeApplyParam)) {
-      track("profile_started", {
-        path: "/profile",
-        source: "apply_gate",
-        jobSlug: job.slug || job.id,
-      });
-      toast({
-        title: "Complete your profile",
-        description:
-          "You need at least 70% profile completion to apply. Click here to complete your profile.",
-        action: (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigate("/profile")}
-          >
-            Complete Profile
-          </Button>
-        ),
-        duration: 5000,
-      });
+      taskAuth.startOnboardingOnly("apply", finishApplyTask, job);
     } else {
       track("application_dialog_opened", {
         jobSlug: job.slug || job.id,
@@ -240,7 +237,7 @@ export default function JobDetailsView({
         jobSlug: job.slug || job.id,
         profileCompletion,
       });
-      setShowApplyDialog(true);
+      openApplyDialog();
     }
   };
 
@@ -646,6 +643,24 @@ export default function JobDetailsView({
           </div>
         </DialogContent>
       </Dialog>
+
+      <TaskAuthSheet
+        open={taskAuth.authOpen}
+        onOpenChange={taskAuth.setAuthOpen}
+        intent={taskAuth.intent}
+        job={taskAuth.activeJob}
+        onGoogleAuth={taskAuth.handleGoogleAuth}
+        onSendOtp={taskAuth.handleSendOtp}
+        onVerifyOtp={taskAuth.handleVerifyOtp}
+        onEmailContinue={taskAuth.handleEmailContinue}
+      />
+
+      <MinimalOnboardingSheet
+        open={taskAuth.onboardingOpen}
+        onOpenChange={taskAuth.setOnboardingOpen}
+        intent={taskAuth.intent}
+        onComplete={taskAuth.handleOnboardingComplete}
+      />
     </>
   );
 }

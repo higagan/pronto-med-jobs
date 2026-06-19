@@ -1,8 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { saveJobApplyRedirect } from "@/lib/auth-redirect";
+import { canOpenApplyDialog, markApplyOnboardingReady } from "@/lib/apply-readiness";
 import { track } from "@/lib/product-analytics";
+import { useTaskAuthFlow } from "@/hooks/useTaskAuthFlow";
+import { TaskAuthSheet } from "@/components/auth/TaskAuthSheet";
+import { MinimalOnboardingSheet } from "@/components/auth/MinimalOnboardingSheet";
+import { fetchOnboardingStatus } from "@/lib/onboarding-status";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,6 +49,17 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
   const [hasApplied, setHasApplied] = useState(false);
   const [applicationCount, setApplicationCount] = useState(0);
   const [profileCompletion, setProfileCompletion] = useState(100);
+  const taskAuth = useTaskAuthFlow();
+
+  const openApplyDialog = useCallback(() => {
+    setShowApplyDialog(true);
+  }, []);
+
+  const finishApplyTask = useCallback(() => {
+    markApplyOnboardingReady();
+    onUpdate();
+    window.setTimeout(() => openApplyDialog(), 400);
+  }, [onUpdate, openApplyDialog]);
 
   // Check if user has already applied and profile completion
   useEffect(() => {
@@ -115,32 +131,21 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
 
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
+        const status = await fetchOnboardingStatus(session.user.id);
+        if (!status.isComplete) {
+          taskAuth.startOnboardingOnly("apply", finishApplyTask, job);
+          return;
+        }
         onUpdate();
-        toast({
-          title: "Almost there",
-          description: "Loading your profile so you can apply…",
-        });
+        openApplyDialog();
         return;
       }
 
-      toast({
-        title: "Sign in required",
-        description: "Please sign in to apply for this position",
-      });
-      navigate("/auth");
-    } else if (profileCompletion < 70) {
-      toast({
-        title: "Complete your profile",
-        description: "You need at least 70% profile completion to apply. Click here to complete your profile.",
-        action: (
-          <Button variant="outline" size="sm" onClick={() => navigate("/profile")}>
-            Complete Profile
-          </Button>
-        ),
-        duration: 5000,
-      });
+      taskAuth.startApplyFlow(job, finishApplyTask);
+    } else if (!canOpenApplyDialog(profileCompletion, job.id, null)) {
+      taskAuth.startOnboardingOnly("apply", finishApplyTask, job);
     } else {
-      setShowApplyDialog(true);
+      openApplyDialog();
     }
   };
 
@@ -511,6 +516,24 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
           onUpdate={onUpdate}
         />
       )}
+
+      <TaskAuthSheet
+        open={taskAuth.authOpen}
+        onOpenChange={taskAuth.setAuthOpen}
+        intent={taskAuth.intent}
+        job={taskAuth.activeJob}
+        onGoogleAuth={taskAuth.handleGoogleAuth}
+        onSendOtp={taskAuth.handleSendOtp}
+        onVerifyOtp={taskAuth.handleVerifyOtp}
+        onEmailContinue={taskAuth.handleEmailContinue}
+      />
+
+      <MinimalOnboardingSheet
+        open={taskAuth.onboardingOpen}
+        onOpenChange={taskAuth.setOnboardingOpen}
+        intent={taskAuth.intent}
+        onComplete={taskAuth.handleOnboardingComplete}
+      />
     </>
   );
 }

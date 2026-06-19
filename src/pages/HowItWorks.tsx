@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowRight, Building2, UserCircle } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import SEO from "@/components/SEO";
+import { navigateToPostShiftAuth } from "@/lib/post-shift-nav";
 
 const HOSPITAL = [
   ["Post Shift", "Date, role, department, rate — published in minutes."],
@@ -81,7 +82,7 @@ export default function HowItWorks() {
         </div>
 
         <div className="text-center mt-12 flex flex-wrap gap-3 justify-center">
-          <Button size="lg" onClick={() => navigate("/auth")} className="group">
+          <Button size="lg" onClick={() => navigateToPostShiftAuth(navigate)} className="group">
             <Building2 className="mr-2 h-5 w-5" />
             Post a Shift
             <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />

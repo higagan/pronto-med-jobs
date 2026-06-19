@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowRight, Building2, CheckCircle2 } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import SEO from "@/components/SEO";
+import { navigateToPostShiftAuth } from "@/lib/post-shift-nav";
 
 const BENEFITS = [
   { title: "Fill staffing gaps quickly", desc: "Post a shift and start receiving applications from verified professionals within hours." },
@@ -35,7 +36,7 @@ export default function ForHospitals() {
             fill shifts — without agency overhead or hiring drag.
           </p>
           <div className="flex flex-wrap gap-3 justify-center pt-2">
-            <Button size="lg" onClick={() => navigate("/auth")} className="group">
+            <Button size="lg" onClick={() => navigateToPostShiftAuth(navigate)} className="group">
               <Building2 className="mr-2 h-5 w-5" />
               Post a Shift
               <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
@@ -68,7 +69,7 @@ export default function ForHospitals() {
             ))}
           </div>
           <div className="text-center mt-10">
-            <Button size="lg" onClick={() => navigate("/auth")}>Post a Shift</Button>
+            <Button size="lg" onClick={() => navigateToPostShiftAuth(navigate)}>Post a Shift</Button>
           </div>
         </div>
       </section>

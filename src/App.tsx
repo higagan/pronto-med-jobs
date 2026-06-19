@@ -7,7 +7,6 @@ import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import HospitalSettings from "./pages/HospitalSettings";
-import SelectRole from "./pages/SelectRole";
 import MinimalProfileDetails from "./pages/MinimalProfileDetails";
 import Jobs from "./pages/Jobs";
 import ProfessionalProfile from "./pages/ProfessionalProfile";
@@ -49,7 +48,7 @@ const App = () => (
           <Route path="/auth" element={<Auth />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/dashboard/settings" element={<HospitalSettings />} />
-          <Route path="/select-role" element={<SelectRole />} />
+          <Route path="/select-role" element={<Navigate to="/complete-profile" replace />} />
           <Route path="/complete-profile" element={<MinimalProfileDetails />} />
           <Route path="/jobs" element={<Jobs />} />
           <Route path="/jobs/landing/:segment" element={<JobsLanding />} />

@@ -24,7 +24,6 @@ export const HOSPITAL_NAV_LINKS: NavItem[] = [{ to: "/dashboard", label: "Dashbo
 
 export const ONBOARDING_ALLOWED_PATHS = new Set([
   "/complete-profile",
-  "/select-role",
   "/auth",
   "/reset-password",
 ]);
