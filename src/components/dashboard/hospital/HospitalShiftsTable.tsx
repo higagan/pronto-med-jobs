@@ -18,20 +18,24 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { MoreHorizontal, Search } from "lucide-react";
+import { Copy, Search } from "lucide-react";
 import ApplicationsList from "@/components/dashboard/ApplicationsList";
 import { cn } from "@/lib/utils";
 
 export type HospitalShiftRow = {
   id: string;
+  slug?: string;
   title: string;
   department: string;
+  description?: string;
   shift_date: string;
   shift_start_time: string;
   shift_end_time: string;
   compensation: number;
   status: string;
   created_at: string;
+  required_specialization?: string;
+  specialty?: string | null;
 };
 
 type StatusTab = "all" | "open" | "filled" | "drafts";
@@ -61,6 +65,7 @@ export function HospitalShiftsTable({
   initialTab = "all",
   onUpdate,
   onPostShift,
+  onDuplicateShift,
 }: {
   jobs: HospitalShiftRow[];
   applicantStats: Record<string, ApplicantStats>;
@@ -68,6 +73,7 @@ export function HospitalShiftsTable({
   initialTab?: StatusTab | "candidates";
   onUpdate: () => void;
   onPostShift: () => void;
+  onDuplicateShift: (job: HospitalShiftRow) => void;
 }) {
   const [tab, setTab] = useState<StatusTab>(
     initialTab === "candidates" ? "all" : (initialTab as StatusTab) ?? "all"
@@ -266,13 +272,28 @@ export function HospitalShiftsTable({
                             <Button
                               size="sm"
                               variant="outline"
+                              className="rounded-lg h-8 hidden sm:inline-flex"
+                              onClick={() => onDuplicateShift(job)}
+                            >
+                              <Copy className="h-3.5 w-3.5 mr-1" />
+                              Duplicate
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
                               className="rounded-lg h-8"
                               onClick={() => setApplicationsJob(job)}
                             >
                               View
                             </Button>
-                            <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="More actions">
-                              <MoreHorizontal className="h-4 w-4" />
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8 sm:hidden"
+                              aria-label="Duplicate shift"
+                              onClick={() => onDuplicateShift(job)}
+                            >
+                              <Copy className="h-4 w-4" />
                             </Button>
                           </div>
                         </TableCell>

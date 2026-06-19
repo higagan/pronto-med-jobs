@@ -18,6 +18,7 @@ export interface PublicJobPost {
   shift_start_time: string;
   shift_end_time: string;
   required_specialization: string;
+  specialty?: string | null;
   compensation: number | null;
   status: string;
   created_at: string | null;
@@ -37,6 +38,7 @@ export const PUBLIC_JOB_SELECT = `
   shift_start_time,
   shift_end_time,
   required_specialization,
+  specialty,
   compensation,
   status,
   created_at,

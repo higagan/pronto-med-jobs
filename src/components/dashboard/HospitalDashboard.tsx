@@ -6,7 +6,9 @@ import { useToast } from "@/hooks/use-toast";
 import { Settings, CalendarDays } from "lucide-react";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { format } from "date-fns";
-import PostJobDialog from "./PostJobDialog";
+import PostJobDialog, { type ShiftDuplicateSeed } from "./PostJobDialog";
+import PostShiftSuccessDialog, { type PostedShiftSummary } from "./PostShiftSuccessDialog";
+import { resolveJobRoleCategory } from "@/lib/healthcare-roles";
 import { HospitalProfileMissingFields } from "./HospitalProfileMissingFields";
 import {
   getPostingBlockerLabels,
@@ -32,6 +34,9 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
   >({});
   const [loading, setLoading] = useState(true);
   const [showPostDialog, setShowPostDialog] = useState(false);
+  const [showSuccessDialog, setShowSuccessDialog] = useState(false);
+  const [postedShift, setPostedShift] = useState<PostedShiftSummary | null>(null);
+  const [duplicateSeed, setDuplicateSeed] = useState<ShiftDuplicateSeed | null>(null);
   const [hospitalProfile, setHospitalProfile] = useState<any>(null);
 
   useEffect(() => {
@@ -113,7 +118,7 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
       const { data, error } = await supabase
         .from("job_posts")
         .select(
-          "id, title, department, shift_date, shift_start_time, shift_end_time, compensation, status, created_at"
+          "id, slug, title, department, description, shift_date, shift_start_time, shift_end_time, compensation, status, created_at, required_specialization, specialty"
         )
         .eq("hospital_id", hospitalData.id)
         .order("created_at", { ascending: false });
@@ -129,13 +134,31 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
     }
   };
 
-  const handleJobPosted = () => {
+  const handleJobPosted = (posted: PostedShiftSummary) => {
     setShowPostDialog(false);
+    setDuplicateSeed(null);
+    setPostedShift(posted);
+    setShowSuccessDialog(true);
     void fetchJobs();
-    toast({
-      title: "Shift posted!",
-      description: "Your shift is now live on MediBrick.",
+  };
+
+  const handleDuplicateShift = (job: HospitalShiftRow) => {
+    if (!profileReady) {
+      blockPostShift();
+      return;
+    }
+    setDuplicateSeed({
+      title: job.title,
+      roleCategory: resolveJobRoleCategory(job),
+      department: job.department,
+      specialty: job.specialty || "",
+      description: job.description || "",
+      shift_start_time: job.shift_start_time,
+      shift_end_time: job.shift_end_time,
+      compensation: String(job.compensation),
+      preserveTitle: true,
     });
+    setShowPostDialog(true);
   };
 
   const openSettings = (edit = false) => {
@@ -161,6 +184,7 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
       blockPostShift();
       return;
     }
+    setDuplicateSeed(null);
     setShowPostDialog(true);
   };
 
@@ -249,15 +273,31 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
             initialTab={tableTab}
             onUpdate={fetchJobs}
             onPostShift={tryOpenPostDialog}
+            onDuplicateShift={handleDuplicateShift}
           />
         </div>
       </div>
 
       <PostJobDialog
         open={showPostDialog}
-        onOpenChange={setShowPostDialog}
+        onOpenChange={(open) => {
+          setShowPostDialog(open);
+          if (!open) setDuplicateSeed(null);
+        }}
         onSuccess={handleJobPosted}
         hospitalId={hospitalProfile?.id}
+        duplicateFrom={duplicateSeed}
+        onDuplicateConsumed={() => setDuplicateSeed(null)}
+      />
+
+      <PostShiftSuccessDialog
+        open={showSuccessDialog}
+        onOpenChange={setShowSuccessDialog}
+        shift={postedShift}
+        onBackToDashboard={() => {
+          setShowSuccessDialog(false);
+          setPostedShift(null);
+        }}
       />
     </HospitalDashboardShell>
   );

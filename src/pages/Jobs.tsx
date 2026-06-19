@@ -24,6 +24,7 @@ import { PublicJobPost, PUBLIC_JOB_SELECT, PUBLIC_MARKETPLACE_ONLY } from "@/lib
 import { buildPostAuthReturnUrl, hasPendingApply, resolveReturnPath } from "@/lib/auth-redirect";
 import { buildJobDetailSEO, buildJobsListSEO } from "@/lib/job-seo";
 import { setSentryUser, captureSupabaseError } from "@/lib/sentry";
+import { jobMatchesRoleCategories } from "@/lib/healthcare-roles";
 
 type JobPost = PublicJobPost;
 
@@ -47,6 +48,7 @@ export default function Jobs() {
     shiftTime: "all",
     departments: [],
     specializations: [],
+    specialties: [],
     minCompensation: "",
     maxCompensation: "",
     maxDistance: "",
@@ -234,6 +236,7 @@ export default function Jobs() {
           job.title.toLowerCase().includes(q) ||
           job.department.toLowerCase().includes(q) ||
           job.required_specialization.toLowerCase().includes(q) ||
+          (job.specialty && job.specialty.toLowerCase().includes(q)) ||
           job.hospital_profiles.hospital_name.toLowerCase().includes(q) ||
           (job.hospital_profiles.city && job.hospital_profiles.city.toLowerCase().includes(q))
       );
@@ -280,9 +283,18 @@ export default function Jobs() {
       filtered = filtered.filter((job) => filters.departments.includes(job.department));
     }
 
-    // Specializations
+    // Role categories
     if (filters.specializations.length > 0) {
-      filtered = filtered.filter((job) => filters.specializations.includes(job.required_specialization));
+      filtered = filtered.filter((job) => jobMatchesRoleCategories(job, filters.specializations));
+    }
+
+    // Specialties
+    if (filters.specialties.length > 0) {
+      filtered = filtered.filter((job) => {
+        const spec = job.specialty?.trim();
+        if (spec && filters.specialties.includes(spec)) return true;
+        return filters.specialties.some((s) => job.title.toLowerCase().includes(s.toLowerCase()));
+      });
     }
 
     // Compensation
@@ -329,6 +341,7 @@ export default function Jobs() {
     if (filters.shiftTime !== "all") count++;
     if (filters.departments.length > 0) count++;
     if (filters.specializations.length > 0) count++;
+    if (filters.specialties.length > 0) count++;
     if (filters.minCompensation) count++;
     if (filters.maxCompensation) count++;
     if (filters.maxDistance) count++;
@@ -346,6 +359,7 @@ export default function Jobs() {
       shiftTime: "all",
       departments: [],
       specializations: [],
+    specialties: [],
       minCompensation: "",
       maxCompensation: "",
       maxDistance: "",

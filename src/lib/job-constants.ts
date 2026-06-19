@@ -41,9 +41,9 @@ export const PROFESSION_LANDING_META: Record<ProfessionLandingSlug, LandingPageM
   nurses: {
     title: "Nurse Jobs in India — MediBricks Healthcare Shifts",
     description:
-      "Find RN, LPN and nurse practitioner shifts near you. Flexible schedules and competitive compensation on MediBricks.",
+      "Find staff nurse, ICU, OT and ER nursing shifts near you. Flexible schedules and competitive hourly pay on MediBricks.",
     heading: "Nursing Shifts",
-    subheading: "Registered nurses and nurse practitioners — pick up high-paying shifts on your schedule.",
+    subheading: "Staff nurses and specialist nursing roles at verified hospitals across India.",
   },
   "ayush-practitioners": {
     title: "AYUSH Practitioner Jobs — MediBricks",
@@ -92,23 +92,37 @@ export function getLandingMeta(slug: LandingSlug): LandingPageMeta {
   return CITY_LANDING_META[slug as CityLandingSlug];
 }
 
-/** Keyword filters applied client-side and server-side for landing pages */
+/** Keyword filters for legacy jobs + title matching on landing pages */
 export const PROFESSION_FILTER_KEYWORDS: Record<ProfessionLandingSlug, string[]> = {
   doctors: [
     "doctor",
     "physician",
-    "md",
+    "duty doctor",
+    "general physician",
+    "emergency medicine",
     "cardiologist",
-    "neurologist",
-    "pediatrician",
     "surgeon",
     "anesthesiologist",
     "radiologist",
-    "emergency medicine",
+    "md",
   ],
-  nurses: ["nurse", "rn", "lpn", "np", "nursing"],
-  "ayush-practitioners": ["ayurved", "ayush", "homeopath", "naturopath", "unani"],
-  technicians: ["technologist", "technician", "therapist", "lab", "radiology"],
+  nurses: ["nurse", "staff nurse", "icu nurse", "ot nurse", "er nurse", "nursing"],
+  "ayush-practitioners": [
+    "ayurved",
+    "ayush",
+    "homeopath",
+    "unani",
+    "siddha",
+    "ayush practitioner",
+  ],
+  technicians: [
+    "technician",
+    "technologist",
+    "lab technician",
+    "radiology technician",
+    "physiotherapist",
+    "pharmacist",
+  ],
 };
 
 export const CITY_FILTER_ALIASES: Record<CityLandingSlug, string[]> = {

@@ -7,12 +7,21 @@ import {
   isLandingSlug,
 } from "./job-constants.js";
 import { PublicJobPost } from "./job-types.js";
+import { resolveJobRoleCategory, type HealthcareRoleCategory } from "./healthcare-roles.js";
+
+const LANDING_ROLE_MATCH: Record<ProfessionLandingSlug, HealthcareRoleCategory[]> = {
+  doctors: ["Doctor"],
+  nurses: ["Nurse"],
+  "ayush-practitioners": ["AYUSH Practitioner"],
+  technicians: ["Technician", "Physiotherapist", "Pharmacist", "Other Healthcare Professional"],
+};
 
 function matchesKeywords(job: PublicJobPost, keywords: string[]): boolean {
   const haystack = [
     job.title,
     job.department,
     job.required_specialization,
+    job.specialty,
     job.description,
   ]
     .join(" ")
@@ -23,8 +32,14 @@ function matchesKeywords(job: PublicJobPost, keywords: string[]): boolean {
 
 export function filterJobsByLanding(jobs: PublicJobPost[], slug: LandingSlug): PublicJobPost[] {
   if (slug in PROFESSION_FILTER_KEYWORDS) {
-    const keywords = PROFESSION_FILTER_KEYWORDS[slug as ProfessionLandingSlug];
-    return jobs.filter((job) => matchesKeywords(job, keywords));
+    const professionSlug = slug as ProfessionLandingSlug;
+    const keywords = PROFESSION_FILTER_KEYWORDS[professionSlug];
+    const roleMatches = LANDING_ROLE_MATCH[professionSlug];
+    return jobs.filter((job) => {
+      const role = resolveJobRoleCategory(job);
+      if (roleMatches.includes(role as HealthcareRoleCategory)) return true;
+      return matchesKeywords(job, keywords);
+    });
   }
 
   const aliases = CITY_FILTER_ALIASES[slug as CityLandingSlug];

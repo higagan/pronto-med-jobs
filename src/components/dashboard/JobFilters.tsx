@@ -14,52 +14,24 @@ import { Separator } from "@/components/ui/separator";
 import { X, Filter, Calendar, Clock, MapPin, DollarSign, Briefcase } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 
-const DEPARTMENTS = [
-  "Emergency",
-  "Intensive Care Unit (ICU)",
-  "Cardiology",
-  "Neurology",
-  "Pediatrics",
-  "Obstetrics & Gynecology",
-  "Orthopedics",
-  "Surgery",
-  "Anesthesiology",
-  "Radiology",
-  "Pathology",
-  "General Medicine",
-  "Psychiatry",
-  "Dermatology",
-  "Oncology",
-  "Other"
-];
+import {
+  CLINICAL_DEPARTMENTS,
+  HEALTHCARE_ROLE_CATEGORIES,
+  ALL_SPECIALTIES,
+} from "@/lib/healthcare-roles";
 
-const SPECIALIZATIONS = [
-  "Registered Nurse (RN)",
-  "Licensed Practical Nurse (LPN)",
-  "Nurse Practitioner (NP)",
-  "Physician Assistant (PA)",
-  "Medical Doctor (MD)",
-  "Emergency Medicine Physician",
-  "Anesthesiologist",
-  "Cardiologist",
-  "Neurologist",
-  "Pediatrician",
-  "Surgeon",
-  "Radiologist",
-  "Medical Technologist",
-  "Respiratory Therapist",
-  "Physical Therapist",
-  "Occupational Therapist",
-  "Pharmacist",
-  "Ayurvedic Practitioner",
-  "Other"
-];
+const DEPARTMENTS = CLINICAL_DEPARTMENTS;
+const ROLE_CATEGORIES = HEALTHCARE_ROLE_CATEGORIES;
+const SPECIALTY_OPTIONS = ALL_SPECIALTIES;
 
 export interface JobFilters {
   dateRange: "all" | "today" | "week" | "month";
   shiftTime: "all" | "morning" | "day" | "evening" | "night";
   departments: string[];
+  /** Primary role categories (Doctor, Nurse, …) */
   specializations: string[];
+  /** Secondary specialties (ICU Nurse, General Physician, …) */
+  specialties: string[];
   minCompensation: string;
   maxCompensation: string;
   maxDistance: string; // in km
@@ -95,11 +67,18 @@ export default function JobFiltersComponent({
     updateFilter("departments", updated);
   };
 
-  const toggleSpecialization = (spec: string) => {
-    const updated = localFilters.specializations.includes(spec)
-      ? localFilters.specializations.filter(s => s !== spec)
-      : [...localFilters.specializations, spec];
+  const toggleRoleCategory = (role: string) => {
+    const updated = localFilters.specializations.includes(role)
+      ? localFilters.specializations.filter((r) => r !== role)
+      : [...localFilters.specializations, role];
     updateFilter("specializations", updated);
+  };
+
+  const toggleSpecialty = (spec: string) => {
+    const updated = localFilters.specialties.includes(spec)
+      ? localFilters.specialties.filter((s) => s !== spec)
+      : [...localFilters.specialties, spec];
+    updateFilter("specialties", updated);
   };
 
   const handleReset = () => {
@@ -108,6 +87,7 @@ export default function JobFiltersComponent({
       shiftTime: "all",
       departments: [],
       specializations: [],
+      specialties: [],
       minCompensation: "",
       maxCompensation: "",
       maxDistance: "",
@@ -219,14 +199,48 @@ export default function JobFiltersComponent({
         )}
       </div>
 
-      {/* Specialization Filter */}
+      {/* Role filter */}
       <div className="space-y-2">
         <Label className="flex items-center gap-2">
           <Briefcase className="h-4 w-4" />
-          Specialization
+          Role
         </Label>
-        <div className="max-h-56 overflow-y-auto border rounded-xl p-3 space-y-1">
-          {SPECIALIZATIONS.map((spec) => (
+        <div className="max-h-48 overflow-y-auto border rounded-xl p-3 space-y-1">
+          {ROLE_CATEGORIES.map((role) => (
+            <label
+              key={role}
+              htmlFor={`role-${role}`}
+              className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-muted/60 cursor-pointer"
+            >
+              <Checkbox
+                id={`role-${role}`}
+                checked={localFilters.specializations.includes(role)}
+                onCheckedChange={() => toggleRoleCategory(role)}
+              />
+              <span className="text-sm font-normal flex-1">{role}</span>
+            </label>
+          ))}
+        </div>
+        {localFilters.specializations.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-2">
+            {localFilters.specializations.map((role) => (
+              <Badge key={role} variant="neutral" className="flex items-center gap-1">
+                {role}
+                <X className="h-3 w-3 cursor-pointer" onClick={() => toggleRoleCategory(role)} />
+              </Badge>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Specialty filter */}
+      <div className="space-y-2">
+        <Label className="flex items-center gap-2">
+          <Briefcase className="h-4 w-4" />
+          Specialty
+        </Label>
+        <div className="max-h-48 overflow-y-auto border rounded-xl p-3 space-y-1">
+          {SPECIALTY_OPTIONS.map((spec) => (
             <label
               key={spec}
               htmlFor={`spec-${spec}`}
@@ -234,24 +248,19 @@ export default function JobFiltersComponent({
             >
               <Checkbox
                 id={`spec-${spec}`}
-                checked={localFilters.specializations.includes(spec)}
-                onCheckedChange={() => toggleSpecialization(spec)}
+                checked={localFilters.specialties.includes(spec)}
+                onCheckedChange={() => toggleSpecialty(spec)}
               />
-              <span className="text-sm font-normal flex-1">
-                {spec}
-              </span>
+              <span className="text-sm font-normal flex-1">{spec}</span>
             </label>
           ))}
         </div>
-        {localFilters.specializations.length > 0 && (
+        {localFilters.specialties.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-2">
-            {localFilters.specializations.map((spec) => (
+            {localFilters.specialties.map((spec) => (
               <Badge key={spec} variant="neutral" className="flex items-center gap-1">
                 {spec}
-                <X
-                  className="h-3 w-3 cursor-pointer"
-                  onClick={() => toggleSpecialization(spec)}
-                />
+                <X className="h-3 w-3 cursor-pointer" onClick={() => toggleSpecialty(spec)} />
               </Badge>
             ))}
           </div>
