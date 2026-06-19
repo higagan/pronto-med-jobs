@@ -93,9 +93,14 @@ export default function HospitalProfile() {
         <Navigation />
         <div className="max-w-md mx-auto px-4 py-24 text-center">
           <Building2 className="h-11 w-11 text-muted-foreground/35 mx-auto mb-4" />
-          <h1 className="text-lg font-semibold mb-2">Hospital not found</h1>
-          <p className="text-sm text-muted-foreground mb-6">This profile may have been removed or the link is incorrect.</p>
-          <Button onClick={() => navigate("/jobs")}>Browse shifts</Button>
+          <h1 className="text-lg font-semibold mb-2">This hospital profile isn’t available</h1>
+          <p className="text-sm text-muted-foreground mb-6">
+            The link may be outdated. You can still explore open shifts from verified facilities near you.
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Button onClick={() => navigate("/jobs")}>Browse open shifts</Button>
+            <Button variant="outline" onClick={() => navigate("/")}>Go to homepage</Button>
+          </div>
         </div>
       </div>
     );

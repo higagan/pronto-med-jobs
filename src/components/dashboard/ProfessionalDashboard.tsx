@@ -8,6 +8,10 @@ import { LogOut, Briefcase, Search, UserCircle, CheckCircle2, Clock4, XCircle, A
 import { useNavigate } from "react-router-dom";
 import ApplicationsTracking from "./ApplicationsTracking";
 import ProfileCompletionCard from "./ProfileCompletionCard";
+import ProfessionalVerificationCard from "./ProfessionalVerificationCard";
+import { Badge } from "@/components/ui/badge";
+import { ShieldCheck } from "lucide-react";
+import { normalizeVerificationStatus, VERIFICATION_META } from "@/lib/verification";
 import Navigation from "@/components/Navigation";
 
 interface ProfessionalDashboardProps {
@@ -74,6 +78,7 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
   };
 
   const firstName = userProfile?.full_name?.split(" ")[0] || "there";
+  const verificationStatus = normalizeVerificationStatus(professionalProfile?.verification_status);
 
   return (
     <div className="min-h-screen bg-background">
@@ -86,11 +91,22 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
             <h1 className="text-xl font-bold text-foreground truncate">
               Welcome back, {firstName} 👋
             </h1>
-            {professionalProfile?.specialization && (
-              <p className="text-sm text-muted-foreground truncate">
-                {professionalProfile.specialization}
-              </p>
-            )}
+            <div className="flex items-center gap-2 mt-0.5">
+              {professionalProfile?.specialization && (
+                <p className="text-sm text-muted-foreground truncate">
+                  {professionalProfile.specialization}
+                </p>
+              )}
+              {verificationStatus === "verified" && (
+                <Badge variant="success" className="gap-1">
+                  <ShieldCheck className="h-3 w-3" />
+                  Verified
+                </Badge>
+              )}
+              {verificationStatus === "pending" && (
+                <Badge variant="warning">{VERIFICATION_META.pending.label}</Badge>
+              )}
+            </div>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
             <Button
@@ -117,6 +133,17 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
 
       {/* Main */}
       <main className="container mx-auto px-4 py-8 max-w-4xl space-y-6">
+
+        {/* Credential verification — hidden once verified to keep the dashboard clean */}
+        {professionalProfile?.id && verificationStatus !== "verified" && (
+          <ProfessionalVerificationCard
+            userId={user.id}
+            status={verificationStatus}
+            licenseNumber={professionalProfile?.license_number}
+            notes={professionalProfile?.verification_notes}
+            onSubmitted={fetchData}
+          />
+        )}
 
         {/* Profile completion nudge — only shown if incomplete */}
         {!profileComplete && (

@@ -39,6 +39,8 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
   const [duplicateSeed, setDuplicateSeed] = useState<ShiftDuplicateSeed | null>(null);
   const [hospitalProfile, setHospitalProfile] = useState<any>(null);
 
+  const profileReady = isHospitalProfileReadyForPosting(hospitalProfile);
+
   useEffect(() => {
     void fetchHospitalProfile();
     void fetchJobs();
@@ -64,6 +66,18 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
       navigate("/dashboard/settings", { replace: true });
     }
   }, [searchParams]);
+
+  // First-run nudge: a verified hospital with zero shifts has nothing to do here.
+  // Open Post Shift once per session so their first action is the one that creates liquidity.
+  useEffect(() => {
+    if (loading || !profileReady || jobs.length > 0) return;
+    if (showPostDialog || showSuccessDialog) return;
+    const seenKey = `mb_firstrun_postshift_${user.id}`;
+    if (sessionStorage.getItem(seenKey)) return;
+    sessionStorage.setItem(seenKey, "1");
+    setDuplicateSeed(null);
+    setShowPostDialog(true);
+  }, [loading, profileReady, jobs.length, showPostDialog, showSuccessDialog, user.id]);
 
   const fetchHospitalProfile = async () => {
     try {
@@ -164,8 +178,6 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
   const openSettings = (edit = false) => {
     navigate(edit ? "/dashboard/settings?edit=1" : "/dashboard/settings");
   };
-
-  const profileReady = isHospitalProfileReadyForPosting(hospitalProfile);
 
   const blockPostShift = () => {
     const blockers = getPostingBlockerLabels(hospitalProfile);
