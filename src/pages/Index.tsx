@@ -403,7 +403,7 @@ export default function Index() {
         <div className="container mx-auto px-6 py-14">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-10 mb-10">
             <div className="space-y-4">
-              <MediBricksLogo variant="default" size="md" />
+              <MediBricksLogo variant="default" size="md" showPulse />
               <p className="text-sm text-muted-foreground leading-relaxed">
                 Healthcare marketplace for Indian hospitals — connecting facilities with
                 verified professionals.
