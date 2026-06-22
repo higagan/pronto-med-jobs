@@ -1,9 +1,12 @@
 import React from "react";
+import { cn } from "@/lib/utils";
 
 interface MediBricksLogoProps {
   className?: string;
   variant?: "default" | "icon-only" | "text-only";
   size?: "sm" | "md" | "lg";
+  /** Gold pulse underline — footer / hero lockups only */
+  showPulse?: boolean;
   /** @deprecated */
   heartColor?: string;
   /** @deprecated */
@@ -14,61 +17,58 @@ interface MediBricksLogoProps {
   ecgColor?: "auto" | "white" | "text";
 }
 
-const RED = "#E63946";
-const NAVY = "#1D4ED8";
-const GOLD = "#F4B942";
+const SIZE = {
+  sm: { icon: 36, text: "text-[15px]", gap: "gap-1" },
+  md: { icon: 40, text: "text-lg", gap: "gap-1" },
+  lg: { icon: 48, text: "text-xl", gap: "gap-1.5" },
+};
 
-const HEIGHT = { sm: 30, md: 38, lg: 46 };
-const TEXT = { sm: "text-base", md: "text-lg", lg: "text-xl" };
-
-function HeartIcon({ size }: { size: number }) {
+/** Founder heart mark — transparent PNG for accurate M proportions */
+function HeartMark({ size, className }: { size: number; className?: string }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 32 28"
-      className="flex-shrink-0"
-      aria-hidden="true"
-    >
-      <path
-        d="M11,23 C11,23 3,16 3,9.5 C3,4.5 6.5,1 11,1 C12.8,1 14,1.8 14.5,3.2 C15,1.8 16.2,1 18,1 C22.5,1 26,4.5 26,9.5 C26,16 18,23 18,23 C17,24 15,25.5 14.5,25.5 C14,25.5 12,24 11,23 Z"
-        fill={RED}
-      />
-      <path
-        d="M10,18 L10,8 L14.5,14 L19,8 L19,18"
-        stroke="#FFFFFF"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
-      <path
-        d="M19,18 L20.5,18 L21.5,15.5 L22.5,18 L23.5,15.5 L24.5,18 L26,17.5 L27.5,18"
-        stroke="#FFFFFF"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        fill="none"
-      />
-    </svg>
+    <img
+      src="/brand/logo-icon-transparent.png"
+      alt=""
+      className={cn("shrink-0 object-contain w-auto", className)}
+      style={{ height: size }}
+      draggable={false}
+    />
   );
 }
 
-function SplitWordmark({ textClass }: { textClass: string }) {
+function Wordmark({
+  textClass,
+  showPulse,
+}: {
+  textClass: string;
+  showPulse?: boolean;
+}) {
   return (
-    <div className="flex flex-col gap-0.5">
-      <span className={`font-heading font-semibold ${textClass} leading-none tracking-tight`}>
-        <span style={{ color: NAVY }}>Medi</span>
-        <span style={{ color: RED }}>Brick</span>
+    <div className="flex flex-col justify-center min-w-0">
+      <span
+        className={cn(
+          "font-heading font-bold leading-none tracking-tight whitespace-nowrap",
+          textClass,
+        )}
+      >
+        <span className="text-secondary">Medi</span>
+        <span className="text-primary">Brick</span>
       </span>
-      <svg width={120} height={5} viewBox="0 0 120 5" className="ml-0.5" aria-hidden="true">
-        <path
-          d="M0,2.5 Q7,0.5 14,2.5 T28,2.5 T42,2 T56,2.8 T70,1.8 T84,2.6 T98,2 T112,2.5 L120,2.5"
-          stroke={GOLD}
-          strokeWidth="2.2"
-          fill="none"
-          strokeLinecap="round"
-        />
-      </svg>
+      {showPulse && (
+        <svg
+          viewBox="0 0 88 4"
+          className="mt-1 h-[3px] w-[min(100%,5.5rem)] text-accent"
+          aria-hidden="true"
+        >
+          <path
+            d="M0 2 Q6 0.5 12 2 T24 2 T36 1.6 T48 2.2 T60 1.5 T72 2.1 T84 1.7 88 2"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            fill="none"
+            strokeLinecap="round"
+          />
+        </svg>
+      )}
     </div>
   );
 }
@@ -77,16 +77,15 @@ export default function MediBricksLogo({
   className = "",
   variant = "default",
   size = "md",
+  showPulse = false,
   showText = true,
 }: MediBricksLogoProps) {
-  const h = HEIGHT[size];
-  const textClass = TEXT[size];
-  const iconSize = Math.round(h * 0.78);
+  const s = SIZE[size];
 
   if (variant === "icon-only") {
     return (
       <div className={className}>
-        <HeartIcon size={iconSize} />
+        <HeartMark size={s.icon} />
       </div>
     );
   }
@@ -94,17 +93,15 @@ export default function MediBricksLogo({
   if (variant === "text-only" && showText) {
     return (
       <div className={className}>
-        <SplitWordmark textClass={textClass} />
+        <Wordmark textClass={s.text} showPulse={showPulse} />
       </div>
     );
   }
 
   return (
-    <img
-      src="/brand/founder-logo.png"
-      alt="MediBrick"
-      className={`object-contain object-left ${className}`}
-      style={{ height: h }}
-    />
+    <div className={cn("flex items-center", s.gap, className)}>
+      <HeartMark size={s.icon} />
+      {showText && <Wordmark textClass={s.text} showPulse={showPulse} />}
+    </div>
   );
 }
