@@ -20,11 +20,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { PublicJobPost, PUBLIC_JOB_SELECT, PUBLIC_MARKETPLACE_ONLY } from "@/lib/job-types";
+import { PublicJobPost, PUBLIC_JOB_SELECT, PUBLIC_MARKETPLACE_ONLY, isPublishableMarketplaceJob } from "@/lib/job-types";
 import { buildPostAuthReturnUrl, hasPendingApply, resolveReturnPath } from "@/lib/auth-redirect";
 import { buildJobDetailSEO, buildJobsListSEO } from "@/lib/job-seo";
 import { setSentryUser, captureSupabaseError } from "@/lib/sentry";
 import { jobMatchesRoleCategories } from "@/lib/healthcare-roles";
+import { sortJobsByProximity } from "@/lib/job-sort";
 
 type JobPost = PublicJobPost;
 
@@ -164,6 +165,7 @@ export default function Jobs() {
           longitude: position.coords.longitude,
         });
         setLocationState("granted");
+        setFilters((prev) => ({ ...prev, maxDistance: prev.maxDistance || "100" }));
       },
       () => {
         setLocationState("denied");
@@ -318,19 +320,7 @@ export default function Jobs() {
       });
     }
 
-    // ✅ Sort by distance if location available, else by date
-    if (userLocation) {
-      filtered.sort((a, b) => {
-        const getDistance = (job: JobPost) => {
-          if (!job.hospital_profiles.latitude || !job.hospital_profiles.longitude) return Infinity;
-          return calculateDistance(
-            userLocation.latitude, userLocation.longitude,
-            job.hospital_profiles.latitude, job.hospital_profiles.longitude
-          );
-        };
-        return getDistance(a) - getDistance(b);
-      });
-    }
+    filtered = sortJobsByProximity(filtered, userLocation);
 
     setFilteredJobs(filtered);
   }, [searchTerm, jobs, filters, userLocation]);
@@ -376,8 +366,9 @@ export default function Jobs() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      setJobs(data || []);
-      setFilteredJobs(data || []);
+      const publishable = (data || []).filter(isPublishableMarketplaceJob);
+      setJobs(publishable);
+      setFilteredJobs(publishable);
     } catch (error: any) {
       console.error("Error fetching jobs:", error);
       captureSupabaseError(

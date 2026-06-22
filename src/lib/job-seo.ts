@@ -1,3 +1,4 @@
+import { SITE_NAME } from "./brand.js";
 import { SITE_URL } from "./job-constants.js";
 import { PublicJobPost } from "./job-types.js";
 
@@ -55,7 +56,7 @@ export function buildJobPostingJsonLd(job: PublicJobPost): object {
     url,
     identifier: {
       "@type": "PropertyValue",
-      name: "MediBricks",
+      name: SITE_NAME,
       value: job.id,
     },
     occupationalCategory: job.required_specialization,
@@ -86,8 +87,8 @@ export function buildJobDetailSEO(job: PublicJobPost): PageSEO {
       : "";
 
   return {
-    title: `${job.title} at ${hospital?.hospital_name || "Hospital"} — ${location} | MediBricks`,
-    description: `${job.title} shift in ${location}. ${job.required_specialization}, ${job.department}.${pay} Apply on MediBricks.`,
+    title: `${job.title} at ${hospital?.hospital_name || "Hospital"} — ${location} | ${SITE_NAME}`,
+    description: `${job.title} shift in ${location}. ${job.required_specialization}, ${job.department}.${pay} Apply on ${SITE_NAME}.`,
     path: `/jobs/${job.slug}`,
     ogType: "website",
     ogImage: buildOgImageUrl(job),
@@ -98,7 +99,7 @@ export function buildJobDetailSEO(job: PublicJobPost): PageSEO {
 export function buildJobsListSEO(count: number, filterLabel?: string): PageSEO {
   const label = filterLabel ? ` — ${filterLabel}` : "";
   return {
-    title: `Healthcare Jobs${label} | MediBricks`,
+    title: `Healthcare Jobs${label} | ${SITE_NAME}`,
     description: `Browse ${count} open healthcare shifts${filterLabel ? ` for ${filterLabel}` : ""}. Doctors, nurses, AYUSH practitioners and technicians — verified hospitals across India.`,
     path: filterLabel ? `/jobs` : "/jobs",
     ogType: "website",
@@ -106,7 +107,7 @@ export function buildJobsListSEO(count: number, filterLabel?: string): PageSEO {
       "@context": "https://schema.org",
       "@type": "WebPage",
       name: `Healthcare Jobs${label}`,
-      description: `Open healthcare job listings on MediBricks`,
+      description: `Open healthcare job listings on ${SITE_NAME}`,
       url: `${SITE_URL}/jobs`,
     },
   };

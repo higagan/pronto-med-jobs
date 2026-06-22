@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SITE_NAME } from "@/lib/brand";
 import { track } from "@/lib/product-analytics";
 import {
   Share2,
@@ -43,7 +44,7 @@ export default function ShareHospitalButton({
 
   const hospitalUrl = hospitalPublicUrl(slug);
   const location = city || "India";
-  const shareText = `${hospitalName} in ${location} — open healthcare shifts on MediBricks`;
+  const shareText = `${hospitalName} in ${location} — open healthcare shifts on ${SITE_NAME}`;
 
   function taggedUrl(via: string) {
     return `${hospitalUrl}?via=${via}`;
@@ -59,7 +60,7 @@ export default function ShareHospitalButton({
       trackAndRun("native", async () => {
         try {
           await navigator.share({
-            title: `${hospitalName} — MediBricks`,
+            title: `${hospitalName} — ${SITE_NAME}`,
             text: shareText,
             url: taggedUrl("native"),
           });
@@ -103,7 +104,7 @@ export default function ShareHospitalButton({
     trackAndRun("email", () => {
       const subject = encodeURIComponent(`Healthcare shifts at ${hospitalName}`);
       const body = encodeURIComponent(
-        `Hi,\n\nCheck out open healthcare shifts at ${hospitalName} in ${location}:\n\n${taggedUrl("email")}\n\n— Sent via MediBricks`
+        `Hi,\n\nCheck out open healthcare shifts at ${hospitalName} in ${location}:\n\n${taggedUrl("email")}\n\n— Sent via ${SITE_NAME}`
       );
       window.location.href = `mailto:?subject=${subject}&body=${body}`;
     });

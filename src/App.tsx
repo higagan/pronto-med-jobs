@@ -29,6 +29,7 @@ import VerificationProcess from "./pages/VerificationProcess";
 import JobsLanding from "./pages/JobsLanding";
 import NavigationReview from "./pages/dev/NavigationReview";
 import LogoComparison from "./pages/dev/LogoComparison";
+import PostShiftEntry from "./pages/PostShiftEntry";
 
 const queryClient = new QueryClient();
 
@@ -72,7 +73,9 @@ const App = () => (
           <Route path="/for-hospitals" element={<ForHospitals />} />
           <Route path="/for-professionals" element={<ForProfessionals />} />
           <Route path="/how-it-works" element={<HowItWorks />} />
+          <Route path="/verification" element={<Navigate to="/verification-process" replace />} />
           <Route path="/verification-process" element={<VerificationProcess />} />
+          <Route path="/post-a-shift" element={<PostShiftEntry />} />
           {import.meta.env.DEV ? (
             <>
               <Route path="/dev/navigation-review" element={<NavigationReview />} />

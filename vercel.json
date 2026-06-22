@@ -8,6 +8,11 @@
   ],
   "redirects": [
     {
+      "source": "/verification",
+      "destination": "/verification-process",
+      "permanent": true
+    },
+    {
       "source": "/facility/:slug",
       "destination": "/hospitals/:slug",
       "permanent": true

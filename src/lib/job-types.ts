@@ -52,3 +52,25 @@ export const PUBLIC_JOB_SELECT = `
     slug
   )
 `;
+
+/** Hide malformed or test listings from the public marketplace. */
+export function isPublishableMarketplaceJob(job: PublicJobPost): boolean {
+  const title = job.title?.trim() ?? "";
+  const department = job.department?.trim() ?? "";
+  const specialization = job.required_specialization?.trim() ?? "";
+  const hospitalName = job.hospital_profiles?.hospital_name?.trim() ?? "";
+  const slug = job.slug?.trim() ?? "";
+
+  if (!title || !department || !specialization || !hospitalName || !slug || !job.shift_date) {
+    return false;
+  }
+
+  // Reject obvious placeholder titles (e.g. lowercase single-word "intensivist")
+  const isSingleToken = !title.includes(" ");
+  const isAllLowercase = title === title.toLowerCase();
+  if (isSingleToken && isAllLowercase && title.length < 12) {
+    return false;
+  }
+
+  return true;
+}

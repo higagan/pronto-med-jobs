@@ -224,8 +224,8 @@ export default function Auth() {
     return () => subscription.unsubscribe();
   }, [navigate, checkProfileAndRedirect]);
 
-  const fromJobApply = !!jobApplyContext;
   const fromPostShift = hasPendingPostShift();
+  const fromJobApply = !!jobApplyContext && !fromPostShift;
 
   const handleContinueExistingSession = async () => {
     if (!existingUserId) return;
@@ -605,7 +605,7 @@ export default function Auth() {
           )}
         </div>
 
-        {jobApplyContext && (
+        {fromJobApply && jobApplyContext && (
           <JobApplySummaryCard job={jobApplyContext} className="mb-6" />
         )}
 

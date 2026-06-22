@@ -106,6 +106,8 @@ function savePostShiftIntentRecord(intent: PostShiftIntent) {
 }
 
 export function savePostShiftIntent(returnUrl = "/dashboard?action=post-shift") {
+  clearPendingApply();
+  clearJobApplyContext();
   setPersisted(AUTH_REDIRECT_KEY, returnUrl);
   savePostShiftIntentRecord({
     returnUrl,
@@ -150,6 +152,7 @@ export function saveJobApplyRedirect(job: {
   const query = window.location.search;
   const path = job.slug ? `/jobs/${job.slug}${query}` : `/jobs/${job.id}${query}`;
 
+  clearPostShiftIntent();
   setPersisted(AUTH_REDIRECT_KEY, path);
   setPersisted(PENDING_APPLY_KEY, job.id);
   saveApplyIntent({

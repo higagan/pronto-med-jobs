@@ -7,7 +7,7 @@ import SEO from "@/components/SEO";
 import JobListItem from "@/components/dashboard/JobListItem";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Briefcase } from "lucide-react";
-import { PUBLIC_JOB_SELECT, PUBLIC_MARKETPLACE_ONLY, PublicJobPost } from "@/lib/job-types";
+import { PUBLIC_JOB_SELECT, PUBLIC_MARKETPLACE_ONLY, PublicJobPost, isPublishableMarketplaceJob } from "@/lib/job-types";
 import {
   getLandingMeta,
   isLandingSlug,
@@ -46,8 +46,9 @@ export default function JobsLanding() {
           { fn: "JobsLanding.load", segment }
         );
       } else if (data) {
+        const publishable = (data as PublicJobPost[]).filter(isPublishableMarketplaceJob);
         const filtered = filterJobsByLanding(
-          data as PublicJobPost[],
+          publishable,
           segment as LandingSlug
         );
         setJobs(filtered);

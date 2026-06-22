@@ -1,3 +1,4 @@
+import { SITE_NAME } from "./brand.js";
 import { SITE_URL } from "./job-constants.js";
 import {
   HospitalPublicStats,
@@ -70,14 +71,14 @@ export function buildHospitalSEO(
   const openings = stats.openJobs;
   const slug = hospital.slug || hospital.id;
 
-  const title = `${hospital.hospital_name} — Healthcare Shifts in ${city} | MediBricks`;
+  const title = `${hospital.hospital_name} — Healthcare Shifts in ${city} | ${SITE_NAME}`;
   const description = [
     `Find open healthcare shifts at ${hospital.hospital_name} in ${city}.`,
     openings > 0 ? `${openings} active opening${openings === 1 ? "" : "s"}.` : "",
     stats.averageRating
       ? `Rated ${stats.averageRating.toFixed(1)}/5 by healthcare professionals.`
       : "",
-    "Verified shifts, transparent pay. Apply on MediBricks.",
+    `Verified shifts, transparent pay. Apply on ${SITE_NAME}.`,
   ]
     .filter(Boolean)
     .join(" ")
@@ -136,7 +137,7 @@ export function buildHospitalSEO(
         name: `How are professionals selected at ${hospital.hospital_name}?`,
         acceptedAnswer: {
           "@type": "Answer",
-          text: "MediBricks verifies professional credentials before applications reach the hospital. Facilities review verified profiles and select candidates based on specialty, experience, and shift availability.",
+          text: `${SITE_NAME} verifies professional credentials before applications reach the hospital. Facilities review verified profiles and select candidates based on specialty, experience, and shift availability.`,
         },
       },
       {
@@ -152,7 +153,7 @@ export function buildHospitalSEO(
         name: "What verification is required?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: "Healthcare professionals must complete MediBricks profile verification including medical registration and identity checks before applying to shifts.",
+          text: `Healthcare professionals must complete ${SITE_NAME} profile verification including medical registration and identity checks before applying to shifts.`,
         },
       },
     ],
@@ -196,7 +197,7 @@ export function getHospitalFaqItems(hospitalName: string) {
     {
       question: `How are professionals selected at ${hospitalName}?`,
       answer:
-        "MediBricks verifies professional credentials before applications reach the hospital. Facilities review verified profiles and select candidates based on specialty, experience, and shift availability.",
+        `${SITE_NAME} verifies professional credentials before applications reach the hospital. Facilities review verified profiles and select candidates based on specialty, experience, and shift availability.`,
     },
     {
       question: "How is payment handled for shifts?",
@@ -206,7 +207,7 @@ export function getHospitalFaqItems(hospitalName: string) {
     {
       question: "What verification is required?",
       answer:
-        "Healthcare professionals must complete MediBricks profile verification including medical registration and identity checks before applying to shifts.",
+        `Healthcare professionals must complete ${SITE_NAME} profile verification including medical registration and identity checks before applying to shifts.`,
     },
     {
       question: "How quickly are applications reviewed?",

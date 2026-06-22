@@ -8,6 +8,7 @@ import { useNavigate, Link } from "react-router-dom";
 import Navigation from "@/components/Navigation";
 import MediBricksLogo from "@/components/MediBricksLogo";
 import SEO from "@/components/SEO";
+import { FOOTER_SHOW_BLOG } from "@/lib/brand";
 import { navigateToPostShiftAuth } from "@/lib/post-shift-nav";
 
 const TRUST_INLINE = [
@@ -433,7 +434,9 @@ export default function Index() {
               <h4 className="font-heading font-semibold text-foreground mb-4 text-sm">Company</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li><Link to="/how-it-works" className="hover:text-foreground">How it works</Link></li>
-                <li><Link to="/blog" className="hover:text-foreground">Blog</Link></li>
+                {FOOTER_SHOW_BLOG && (
+                  <li><Link to="/blog" className="hover:text-foreground">Blog</Link></li>
+                )}
               </ul>
             </div>
           </div>

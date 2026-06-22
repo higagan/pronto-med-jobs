@@ -1,3 +1,4 @@
+import { SITE_NAME } from "@/lib/brand";
 import { track } from "@/lib/product-analytics";
 
 export type ShareableShift = {
@@ -15,7 +16,7 @@ export function buildJobPublicUrl(slug: string, via?: string): string {
 export function buildJobShareText(job: ShareableShift): string {
   const hospitalName = job.hospitalName || "Hospital";
   const city = job.city || "India";
-  return `${job.title} at ${hospitalName}, ${city} — apply on MediBricks`;
+  return `${job.title} at ${hospitalName}, ${city} — apply on ${SITE_NAME}`;
 }
 
 export function shareJobOnWhatsApp(job: ShareableShift): void {

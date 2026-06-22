@@ -1,5 +1,5 @@
 import { getSupabase } from "./supabase.js";
-import { PUBLIC_JOB_SELECT, PUBLIC_MARKETPLACE_ONLY, PublicJobPost } from "../../src/lib/job-types.js";
+import { PUBLIC_JOB_SELECT, PUBLIC_MARKETPLACE_ONLY, PublicJobPost, isPublishableMarketplaceJob } from "../../src/lib/job-types.js";
 import { filterJobsByLanding, resolveLandingSlug } from "../../src/lib/job-filters.js";
 import { LandingSlug } from "../../src/lib/job-constants.js";
 
@@ -13,7 +13,7 @@ export async function fetchOpenJobs(): Promise<PublicJobPost[]> {
     .order("created_at", { ascending: false });
 
   if (error) throw error;
-  return (data || []) as unknown as PublicJobPost[];
+  return ((data || []) as unknown as PublicJobPost[]).filter(isPublishableMarketplaceJob);
 }
 
 export async function fetchJobBySlug(slug: string): Promise<PublicJobPost | null> {
@@ -27,7 +27,9 @@ export async function fetchJobBySlug(slug: string): Promise<PublicJobPost | null
     .maybeSingle();
 
   if (error) throw error;
-  return (data as unknown as PublicJobPost | null) ?? null;
+  const job = (data as unknown as PublicJobPost | null) ?? null;
+  if (!job || !isPublishableMarketplaceJob(job)) return null;
+  return job;
 }
 
 export async function fetchJobsForLanding(slug: LandingSlug): Promise<PublicJobPost[]> {

@@ -4,6 +4,7 @@ import ReactMarkdown from "react-markdown";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
+import Navigation from "@/components/Navigation";
 
 type Post = {
   title: string;
@@ -31,38 +32,53 @@ export default function BlogPost() {
     })();
   }, [slug]);
 
-  if (loading) return <div className="container mx-auto px-4 py-16">Loading…</div>;
-  if (!post)
+  if (loading) {
     return (
-      <div className="container mx-auto max-w-3xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-semibold mb-4">Post not found</h1>
-        <Button asChild>
-          <Link to="/blog">Back to blog</Link>
-        </Button>
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="container mx-auto px-4 py-16">Loading…</div>
       </div>
     );
+  }
+
+  if (!post) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="container mx-auto max-w-3xl px-4 py-16 text-center">
+          <h1 className="text-2xl font-semibold mb-4">Post not found</h1>
+          <Button asChild>
+            <Link to="/blog">Back to blog</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <article className="container mx-auto max-w-3xl px-4 py-12">
-      <Button asChild variant="ghost" className="mb-6">
-        <Link to="/blog">
-          <ArrowLeft className="h-4 w-4" /> All posts
-        </Link>
-      </Button>
-      <header className="mb-10">
-        <h1 className="text-3xl md:text-5xl font-bold tracking-tight mb-4">{post.title}</h1>
-        <p className="text-sm text-muted-foreground">
-          By {post.author} ·{" "}
-          {new Date(post.created_at).toLocaleDateString("en-IN", {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-          })}
-        </p>
-      </header>
-      <div className="prose prose-lg max-w-none prose-headings:font-bold prose-headings:tracking-tight prose-a:text-primary prose-strong:text-foreground">
-        <ReactMarkdown>{post.content}</ReactMarkdown>
-      </div>
-    </article>
+    <div className="min-h-screen bg-background">
+      <Navigation />
+      <article className="container mx-auto max-w-3xl px-4 py-12">
+        <Button asChild variant="ghost" className="mb-6">
+          <Link to="/blog">
+            <ArrowLeft className="h-4 w-4" /> All posts
+          </Link>
+        </Button>
+        <header className="mb-10">
+          <h1 className="text-3xl md:text-5xl font-bold tracking-tight mb-4">{post.title}</h1>
+          <p className="text-sm text-muted-foreground">
+            By {post.author} ·{" "}
+            {new Date(post.created_at).toLocaleDateString("en-IN", {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            })}
+          </p>
+        </header>
+        <div className="prose prose-lg max-w-none prose-headings:font-bold prose-headings:tracking-tight prose-a:text-primary prose-strong:text-foreground">
+          <ReactMarkdown>{post.content}</ReactMarkdown>
+        </div>
+      </article>
+    </div>
   );
 }
