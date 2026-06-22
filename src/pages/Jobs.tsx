@@ -155,7 +155,7 @@ export default function Jobs() {
     }
   };
 
-  const detectUserLocation = useCallback(() => {
+  const detectUserLocation = useCallback((opts?: { nearMeFilter?: boolean }) => {
     if (!navigator.geolocation) return;
     setLocationState("detecting");
     navigator.geolocation.getCurrentPosition(
@@ -165,7 +165,10 @@ export default function Jobs() {
           longitude: position.coords.longitude,
         });
         setLocationState("granted");
-        setFilters((prev) => ({ ...prev, maxDistance: prev.maxDistance || "100" }));
+        // Only narrow the list when the user explicitly taps "Near me" — not on passive page load.
+        if (opts?.nearMeFilter) {
+          setFilters((prev) => ({ ...prev, maxDistance: prev.maxDistance || "100" }));
+        }
       },
       () => {
         setLocationState("denied");
@@ -540,7 +543,7 @@ export default function Jobs() {
               {/* Location pill — subtle, end of chip row */}
               {locationState === "idle" && (
                 <button
-                  onClick={detectUserLocation}
+                  onClick={() => detectUserLocation({ nearMeFilter: true })}
                   className="flex-shrink-0 flex items-center gap-1 text-xs lg:text-sm font-medium px-3 py-1.5 lg:px-4 lg:py-2 rounded-full border border-border text-muted-foreground hover:border-primary/40 hover:text-foreground transition-all whitespace-nowrap"
                 >
                   <LocateFixed className="h-3 w-3 lg:h-3.5 lg:w-3.5" />
