@@ -57,8 +57,7 @@ const VERIFICATION = [
   },
 ];
 
-const HERO_IMAGE =
-  "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80";
+const HERO_IMAGE = "/images/hero-healthcare-facility.jpg";
 
 export default function Index() {
   const navigate = useNavigate();
@@ -105,14 +104,18 @@ export default function Index() {
                 </Button>
               </div>
 
-              <p className="text-sm text-muted-foreground pt-2">
+              <ul className="mt-5 flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-1 text-sm text-muted-foreground pt-2">
                 {TRUST_INLINE.map((item, i) => (
-                  <span key={item}>
-                    {i > 0 && <span className="mx-2 text-border">·</span>}
-                    {item}
-                  </span>
+                  <li key={item} className="flex items-center">
+                    {i > 0 && (
+                      <span className="hidden sm:inline mx-2 text-border select-none" aria-hidden="true">
+                        ·
+                      </span>
+                    )}
+                    <span>{item}</span>
+                  </li>
                 ))}
-              </p>
+              </ul>
             </div>
 
             {/* Hero visual — warm photo + floating shift card */}
@@ -338,7 +341,7 @@ export default function Index() {
                   <ArrowRight className="h-4 w-4" />
                 </Button>
                 <Button variant="outline" asChild>
-                  <Link to="/for-professionals">Create profile</Link>
+                  <Link to="/auth?intent=profile">Create profile</Link>
                 </Button>
               </div>
             </div>
@@ -442,6 +445,8 @@ export default function Index() {
               <h4 className="font-heading font-semibold text-foreground mb-4 text-sm">Company</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li><Link to="/how-it-works" className="hover:text-foreground">How it works</Link></li>
+                <li><Link to="/terms" className="hover:text-foreground">Terms</Link></li>
+                <li><Link to="/privacy" className="hover:text-foreground">Privacy Policy</Link></li>
                 {FOOTER_SHOW_BLOG && (
                   <li><Link to="/blog" className="hover:text-foreground">Blog</Link></li>
                 )}
