@@ -2,6 +2,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import Navigation from "@/components/Navigation";
+import MarketingFooter from "@/components/MarketingFooter";
 import SEO from "@/components/SEO";
 
 const BENEFITS = [
@@ -41,7 +42,7 @@ export default function ForProfessionals() {
               <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
             </Button>
             <Button size="lg" variant="outline" asChild>
-              <Link to="/auth">Create profile</Link>
+              <Link to="/auth?intent=profile">Create profile</Link>
             </Button>
           </div>
         </div>
@@ -71,13 +72,15 @@ export default function ForProfessionals() {
             ))}
           </div>
           <div className="mt-12">
-            <Button size="lg" onClick={() => navigate("/auth")}>
+            <Button size="lg" onClick={() => navigate("/auth?intent=profile")}>
               Create profile
               <ArrowRight className="h-4 w-4" />
             </Button>
           </div>
         </div>
       </section>
+
+      <MarketingFooter />
     </div>
   );
 }

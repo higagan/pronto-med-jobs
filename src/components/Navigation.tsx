@@ -35,7 +35,8 @@ export default function Navigation() {
   const navLinks = needsOnboarding ? [] : resolveNavLinks(role);
   const isHospital = role === "hospital" && isAuthed;
   const isAuthPage = location.pathname === "/auth";
-  const showPostShiftCta = !isAuthed && !isAuthPage;
+  const isProfessionalsLanding = location.pathname === "/for-professionals";
+  const showPostShiftCta = !isAuthed && !isAuthPage && !isProfessionalsLanding;
 
   useEffect(() => {
     if (loading || !needsOnboarding) return;
