@@ -1,4 +1,8 @@
 {
+  "functions": {
+    "api/render.ts": { "includeFiles": "dist/**" },
+    "api/render-hospital.ts": { "includeFiles": "dist/**" }
+  },
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap.xml" },
     { "source": "/jobs", "destination": "/api/render" },

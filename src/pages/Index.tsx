@@ -8,7 +8,7 @@ import { useNavigate, Link } from "react-router-dom";
 import Navigation from "@/components/Navigation";
 import MediBricksLogo from "@/components/MediBricksLogo";
 import SEO from "@/components/SEO";
-import { FOOTER_SHOW_BLOG } from "@/lib/brand";
+import { FOOTER_SHOW_BLOG, SITE_NAME } from "@/lib/brand";
 import { navigateToPostShiftAuth } from "@/lib/post-shift-nav";
 
 const TRUST_INLINE = [
@@ -417,7 +417,7 @@ export default function Index() {
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li><Link to="/for-professionals" className="hover:text-foreground">Why MediBrick</Link></li>
                 <li><Link to="/jobs" className="hover:text-foreground">Browse jobs</Link></li>
-                <li><Link to="/auth" className="hover:text-foreground">Create profile</Link></li>
+                <li><Link to="/auth?intent=profile" className="hover:text-foreground">Create profile</Link></li>
               </ul>
             </div>
             <div>
@@ -426,7 +426,15 @@ export default function Index() {
               </h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li><Link to="/for-hospitals" className="hover:text-foreground">Why MediBrick</Link></li>
-                <li><Link to="/auth" className="hover:text-foreground">Post a shift</Link></li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => navigateToPostShiftAuth(navigate)}
+                    className="hover:text-foreground"
+                  >
+                    Post a shift
+                  </button>
+                </li>
                 <li><Link to="/verification-process" className="hover:text-foreground">Verification</Link></li>
               </ul>
             </div>
@@ -441,7 +449,7 @@ export default function Index() {
             </div>
           </div>
           <div className="border-t border-border pt-8 text-center text-sm text-muted-foreground">
-            <p>&copy; 2025 MediBrick. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} {SITE_NAME}. All rights reserved.</p>
           </div>
         </div>
       </footer>

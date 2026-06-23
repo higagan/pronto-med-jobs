@@ -3,7 +3,6 @@ import {
   jobToApplyContext,
   saveJobApplyContext,
 } from "./job-apply-context";
-
 export type { JobApplyContext } from "./job-apply-context";
 export { getJobApplyContext, hasJobApplyContext, clearJobApplyContext } from "./job-apply-context";
 
@@ -50,6 +49,18 @@ function removePersisted(key: string) {
     /* ignore */
   }
   sessionStorage.removeItem(key);
+}
+
+/** Default landing path after auth when no explicit redirect is stored. */
+export function getRoleDefaultPath(
+  role: string | null | undefined,
+  postShiftIntent = false,
+): string {
+  if (role === "professional") return "/jobs";
+  if (role === "hospital") {
+    return postShiftIntent ? "/dashboard?action=post-shift" : "/dashboard";
+  }
+  return "/dashboard";
 }
 
 /** Validates post-auth redirect paths. Prevents open redirects. */

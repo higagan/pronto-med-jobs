@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { track } from "@/lib/product-analytics";
 import { supabase } from "@/integrations/supabase/client";
 import { setSentryUser, clearSentryUser, captureSupabaseError } from "@/lib/sentry";
-import { hasPendingApply, getJobApplyContext, buildPostAuthReturnUrl, getAuthRedirect, clearAuthRedirect, resolveReturnPath, hasPendingPostShift, hasTaskIntent } from "@/lib/auth-redirect";
+import { hasPendingApply, getJobApplyContext, buildPostAuthReturnUrl, getAuthRedirect, clearAuthRedirect, resolveReturnPath, hasPendingPostShift, hasTaskIntent, clearPendingApply, clearJobApplyContext, getRoleDefaultPath } from "@/lib/auth-redirect";
 import { JobApplySummaryCard } from "@/components/auth/JobApplySummaryCard";
 import type { JobApplyContext } from "@/lib/job-apply-context";
 
@@ -49,8 +49,10 @@ function trackAuthCompleted(method: string, extras: Record<string, string | bool
 
 export default function Auth() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [authSucceeded, setAuthSucceeded] = useState(false);
   const [existingUserId, setExistingUserId] = useState<string | null>(null);
   // Tracks which auth method initiated this session for analytics
   const authMethodRef = useRef<string>("unknown");
@@ -122,7 +124,9 @@ export default function Auth() {
           track("profile_started", { path: "/complete-profile", source: "auth_redirect" });
           navigate("/complete-profile", { replace: true });
         } else {
-          const destination = buildPostAuthReturnUrl(pendingRedirect);
+          const destination = pendingRedirect
+            ? buildPostAuthReturnUrl(pendingRedirect)
+            : getRoleDefaultPath(role.role, hasPendingPostShift());
           clearAuthRedirect();
           navigate(destination, { replace: true });
         }
@@ -149,6 +153,13 @@ export default function Auth() {
       await checkProfileAndRedirect(userId, { force: true });
     }
   }, [checkProfileAndRedirect]);
+
+  useEffect(() => {
+    if (!hasPendingPostShift() && !hasPendingApply()) {
+      clearPendingApply();
+      clearJobApplyContext();
+    }
+  }, []);
 
   useEffect(() => {
     const finishAuthRedirect = async (userId: string) => {
@@ -226,6 +237,27 @@ export default function Auth() {
 
   const fromPostShift = hasPendingPostShift();
   const fromJobApply = !!jobApplyContext && !fromPostShift;
+  const fromCreateProfile = searchParams.get("intent") === "profile" && !fromPostShift && !fromJobApply;
+
+  const authHeading = authSucceeded
+    ? "You're signed in — continuing…"
+    : fromJobApply
+      ? "Sign in to apply — takes 30 seconds"
+      : fromPostShift
+        ? "Sign in to post your shift"
+        : fromCreateProfile
+          ? "Create your professional profile"
+          : "Continue to MediBrick";
+
+  const authSubcopy = authSucceeded
+    ? "Taking you to the right place."
+    : fromJobApply
+      ? "Your profile is sent directly to the facility."
+      : fromPostShift
+        ? "Reach verified professionals in your city."
+        : fromCreateProfile
+          ? "One profile. Apply to any shift on MediBrick."
+          : "Find flexible shifts or staff your facility with verified professionals.";
 
   const handleContinueExistingSession = async () => {
     if (!existingUserId) return;
@@ -304,6 +336,7 @@ export default function Auth() {
       });
 
       if (!error && data.user) {
+        setAuthSucceeded(true);
         toast({ title: "Welcome back!", description: "Continuing where you left off…" });
         await ensureAuthRedirect(data.user.id);
         return;
@@ -318,6 +351,7 @@ export default function Auth() {
       if (signUpError) throw signUpError;
 
       if (signUpData.session && signUpData.user) {
+        setAuthSucceeded(true);
         await ensureAuthRedirect(signUpData.user.id);
         return;
       }
@@ -514,6 +548,7 @@ export default function Auth() {
       if (error) throw error;
 
       if (data.user) {
+        setAuthSucceeded(true);
         toast({
           title: "Welcome!",
           description: "You've been successfully logged in. Ready to find your next opportunity.",
@@ -568,7 +603,7 @@ export default function Auth() {
     setForgotEmail("");
   };
 
-  const showMainButtons = !showPhoneForm && !showEmailForm && !otpSent;
+  const showMainButtons = !showPhoneForm && !showEmailForm && !otpSent && !authSucceeded;
 
   return (
     <div className="min-h-screen bg-background">
@@ -576,22 +611,19 @@ export default function Auth() {
       <div className="hero-marketplace flex items-center justify-center px-6 py-12 md:px-10 md:py-16 min-h-[calc(100vh-73px)] border-t border-border">
       <div className="w-full max-w-lg">
         {/* Header */}
-        <div className={fromJobApply || fromPostShift ? "text-center mb-6" : "text-center mb-12"}>
+        <div className={fromJobApply || fromPostShift || fromCreateProfile || authSucceeded ? "text-center mb-6" : "text-center mb-12"}>
           <h1 className="font-bold text-foreground mb-4 font-heading text-2xl md:text-3xl">
-            {fromJobApply
-              ? "Apply for this shift"
-              : fromPostShift
-                ? "Post a shift"
-                : "Continue to MediBrick"}
+            {authHeading}
           </h1>
           <p className="text-base text-muted-foreground leading-relaxed">
-            {fromJobApply
-              ? "Sign in or create an account — takes about 30 seconds."
-              : fromPostShift
-                ? "Sign in to publish your shift — we'll keep you on track."
-                : "Find flexible shifts or staff your facility with verified professionals."}
+            {authSubcopy}
           </p>
-          {!fromJobApply && !fromPostShift && (
+          {authSucceeded && (
+            <div className="mt-6 flex justify-center">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          )}
+          {!fromJobApply && !fromPostShift && !fromCreateProfile && !authSucceeded && (
             <p className="mt-5 text-sm text-muted-foreground">
               {["Verified facilities", "Your details stay private", "Apply in seconds"].map(
                 (item, i) => (
@@ -605,12 +637,12 @@ export default function Auth() {
           )}
         </div>
 
-        {fromJobApply && jobApplyContext && (
+        {fromJobApply && jobApplyContext && !authSucceeded && (
           <JobApplySummaryCard job={jobApplyContext} className="mb-6" />
         )}
 
         {/* Back Button - Show when any form is active */}
-        {!showMainButtons && (
+        {!showMainButtons && !authSucceeded && (
           <div className="mb-4">
             <Button
               type="button"
@@ -625,7 +657,7 @@ export default function Auth() {
         )}
 
         {/* Three Main Buttons - Only show when no form is active */}
-        {showMainButtons && (
+        {showMainButtons && !authSucceeded && (
           <div className="space-y-4 mb-8">
           {existingUserId && (
             <div className="p-6 rounded-2xl border border-border glass shadow-glass">
@@ -692,7 +724,7 @@ export default function Auth() {
         )}
 
         {/* Phone/SMS Login Form */}
-        {showPhoneForm && !otpSent && (
+        {showPhoneForm && !otpSent && !authSucceeded && (
           <div className="mb-8 p-6 md:p-8 border border-border rounded-2xl glass shadow-glass">
             <form onSubmit={handleSendOTP} className="space-y-5">
               <Label htmlFor="phone" className="text-base font-semibold">Phone Number</Label>
@@ -778,10 +810,11 @@ export default function Auth() {
         )}
 
         {/* Email Form - Only shown when Email button is clicked */}
-        {showEmailForm && (
+        {showEmailForm && !authSucceeded && (
           <>
             <Separator className="my-6" />
             <div className="space-y-6">
+              {mode !== "forgot" && (
               <form onSubmit={handleLogin} className="space-y-5">
                   <div className="space-y-2.5">
                     <Label htmlFor="login-email" className="text-base font-semibold">Email</Label>
@@ -789,7 +822,9 @@ export default function Auth() {
                       <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                       <Input
                         id="login-email"
+                        name="email"
                         type="email"
+                        autoComplete="email"
                         placeholder="Example@gmail.com"
                         value={loginEmail}
                         onChange={(e) => setLoginEmail(e.target.value)}
@@ -804,7 +839,10 @@ export default function Auth() {
                       <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                       <Input
                         id="login-password"
+                        name="password"
                         type={showPassword ? "text" : "password"}
+                        autoComplete="current-password"
+                        enterKeyHint="go"
                         placeholder="••••••••"
                         value={loginPassword}
                         onChange={(e) => setLoginPassword(e.target.value)}
@@ -844,6 +882,7 @@ export default function Auth() {
                     </Button>
                   </div>
                 </form>
+              )}
 
               {/* Forgot Password Form */}
               {mode === "forgot" && (
@@ -871,7 +910,9 @@ export default function Auth() {
                         <Label htmlFor="forgot-email" className="text-base font-semibold">Email</Label>
                         <Input
                           id="forgot-email"
+                          name="email"
                           type="email"
+                          autoComplete="email"
                           placeholder="Example@gmail.com"
                           value={forgotEmail}
                           onChange={(e) => setForgotEmail(e.target.value)}

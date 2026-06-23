@@ -253,7 +253,9 @@ export function TaskAuthSheet({
               <Label htmlFor="task-auth-email">Email</Label>
               <Input
                 id="task-auth-email"
+                name="email"
                 type="email"
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@hospital.com"
@@ -264,7 +266,10 @@ export function TaskAuthSheet({
               <Label htmlFor="task-auth-password">Password</Label>
               <Input
                 id="task-auth-password"
+                name="password"
                 type="password"
+                autoComplete="current-password"
+                enterKeyHint="go"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"

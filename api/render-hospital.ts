@@ -1,19 +1,9 @@
-import { readFileSync } from "fs";
-import { join } from "path";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import {
   fetchHospitalProfileBySlug,
 } from "./_lib/hospital-data.js";
+import { resolveIndexHtml, resolveRequestPath } from "./_lib/index-html.js";
 import { buildHospitalSEO } from "../src/lib/hospital-seo.js";
-
-let cachedIndexHtml: string | null = null;
-
-function getIndexHtml(): string {
-  if (!cachedIndexHtml) {
-    cachedIndexHtml = readFileSync(join(process.cwd(), "dist/index.html"), "utf8");
-  }
-  return cachedIndexHtml;
-}
 
 function escapeAttr(s: string): string {
   return s
@@ -75,15 +65,8 @@ function injectHead(html: string, meta: HeadMeta): string {
   );
 }
 
-function normalizePath(url: string): string {
-  const pathname = new URL(url, "https://medibrick.com").pathname;
-  return pathname.length > 1 && pathname.endsWith("/")
-    ? pathname.slice(0, -1)
-    : pathname;
-}
-
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const path = normalizePath(req.url || "/hospitals");
+  const path = resolveRequestPath(req, "/hospitals");
 
   try {
     const match = path.match(/^\/hospitals\/([^/]+)\/?$/);
@@ -110,17 +93,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       jsonLd: seo.jsonLd,
     };
 
-    const html = injectHead(getIndexHtml(), meta);
+    const html = injectHead(await resolveIndexHtml(req), meta);
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
     res.status(200).send(html);
   } catch (err) {
     console.error("[render-hospital] error:", err);
-    try {
-      res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.status(200).send(getIndexHtml());
-    } catch {
-      res.status(500).send("Server error");
-    }
+    const indexHtml = await resolveIndexHtml(req);
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.status(200).send(indexHtml);
   }
 }

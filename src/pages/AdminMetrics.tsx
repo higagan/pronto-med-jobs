@@ -154,7 +154,7 @@ export default function AdminMetrics() {
             </p>
 
             {/* Phase 15 — Executive Summary */}
-            <Section title="Executive Summary" subtitle="Is MediBricks healthier this week? (10-second view)">
+            <Section title="Executive Summary" subtitle="Is MediBrick healthier this week? (10-second view)">
               <HealthBanner healthier={metrics.executiveSummary.healthierThanLastWeek} />
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <MetricCard label="Open Jobs" value={metrics.executiveSummary.openJobs.value} />
@@ -202,7 +202,7 @@ export default function AdminMetrics() {
             </Section>
 
             {/* Phase 11 — Trust */}
-            <Section title="Trust Dashboard" subtitle="MediBricks moat — verification, ratings, reliability" id="trust">
+            <Section title="Trust Dashboard" subtitle="MediBrick moat — verification, ratings, reliability" id="trust">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <MetricCard label="Verified Hospitals" value={metrics.trust.verifiedHospitals} />
                 <MetricCard label="Verified Professionals" value={metrics.trust.verifiedProfessionals} />

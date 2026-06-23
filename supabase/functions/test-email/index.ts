@@ -47,7 +47,7 @@ function emailShell(body: string): string {
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-  <title>MediBricks</title>
+  <title>MediBrick</title>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&display=swap" rel="stylesheet"/>
 </head>
 <body style="margin:0;padding:0;background-color:${brand.bgPage};font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
@@ -69,7 +69,7 @@ function emailShell(body: string): string {
         </tr>
         <tr>
           <td style="background:${brand.primary};border-radius:0 0 14px 14px;padding:24px 40px;text-align:center;">
-            <p style="margin:0;color:rgba(255,255,255,0.5);font-size:11px;letter-spacing:1px;text-transform:uppercase;">© 2025 MediBricks · Healthcare Staffing Platform</p>
+            <p style="margin:0;color:rgba(255,255,255,0.5);font-size:11px;letter-spacing:1px;text-transform:uppercase;">© 2025 MediBrick · Healthcare Staffing Platform</p>
             <p style="margin:8px 0 0;color:rgba(255,255,255,0.3);font-size:11px;">This is an automated notification. Please do not reply.</p>
           </td>
         </tr>
@@ -142,7 +142,7 @@ Deno.serve(async (req) => {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: "MediBricks <onboarding@resend.dev>", to: [to], subject, html }),
+      body: JSON.stringify({ from: "MediBrick <onboarding@resend.dev>", to: [to], subject, html }),
     });
     return res.json();
   };
@@ -165,7 +165,7 @@ Deno.serve(async (req) => {
       </p>
       ${statusBanner(true)}
       ${sectionBox("Shift Details", positionRows)}
-      ${calloutBox("Next Steps", "The hospital will contact you directly. Log in to your MediBricks dashboard to view the full shift details and hospital contact information.")}
+      ${calloutBox("Next Steps", "The hospital will contact you directly. Log in to your MediBrick dashboard to view the full shift details and hospital contact information.")}
       ${ctaButton(`${APP_URL}/dashboard`, "View My Applications")}
     `;
 
@@ -189,7 +189,7 @@ Deno.serve(async (req) => {
     const body = `
       <p style="font-size:16px;color:${brand.foreground};margin:0 0 6px;font-weight:700;">Dear Apollo Hospital Team,</p>
       <p style="font-size:14px;color:${brand.muted};line-height:1.8;margin:0 0 24px;">
-        A healthcare professional has submitted an application for one of your open shifts on <strong style="color:${brand.foreground};">MediBricks</strong>. Please review their profile and respond at your earliest convenience.
+        A healthcare professional has submitted an application for one of your open shifts on <strong style="color:${brand.foreground};">MediBrick</strong>. Please review their profile and respond at your earliest convenience.
       </p>
       ${sectionBox("Shift Details", positionRows)}
       ${sectionBox("Applicant Profile", applicantRows)}
@@ -197,7 +197,7 @@ Deno.serve(async (req) => {
         <p style="margin:0 0 10px;font-size:10px;font-weight:800;color:${brand.muted};letter-spacing:1.5px;text-transform:uppercase;">Cover Letter</p>
         <p style="margin:0;font-size:14px;color:#334155;line-height:1.8;font-style:italic;">"I am a board-certified cardiologist with 8 years of experience in interventional cardiology. I have worked in high-volume cardiac centres across India and am fully comfortable working independently during shifts. I am available for the requested shift and look forward to contributing to your team."</p>
       </div>
-      ${calloutBox("Action Required", "Log in to your MediBricks dashboard to view the complete applicant profile and accept or reject this application.")}
+      ${calloutBox("Action Required", "Log in to your MediBrick dashboard to view the complete applicant profile and accept or reject this application.")}
       ${ctaButton(`${APP_URL}/dashboard`, "Review Application")}
     `;
 

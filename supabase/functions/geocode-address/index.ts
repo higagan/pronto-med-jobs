@@ -29,7 +29,7 @@ serve(async (req) => {
       `https://nominatim.openstreetmap.org/search?format=json&q=${encodedAddress}&limit=1`,
       {
         headers: {
-          'User-Agent': 'MediBricks/1.0 (healthcare-staffing-app)'
+          'User-Agent': 'MediBrick/1.0 (healthcare-staffing-app)'
         }
       }
     );

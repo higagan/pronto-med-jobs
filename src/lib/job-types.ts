@@ -6,6 +6,7 @@ export interface HospitalProfileSummary {
   latitude: number | null;
   longitude: number | null;
   slug?: string | null;
+  is_verified?: boolean;
 }
 
 export interface PublicJobPost {
@@ -49,7 +50,8 @@ export const PUBLIC_JOB_SELECT = `
     address,
     latitude,
     longitude,
-    slug
+    slug,
+    is_verified
   )
 `;
 

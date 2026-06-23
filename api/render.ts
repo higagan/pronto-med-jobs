@@ -1,5 +1,3 @@
-import { readFileSync } from "fs";
-import { join } from "path";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import {
   fetchJobBySlug,
@@ -7,24 +5,12 @@ import {
   fetchOpenJobs,
   parseJobsPath,
 } from "./_lib/jobs-data.js";
+import { resolveIndexHtml, resolveRequestPath } from "./_lib/index-html.js";
 import { buildJobDetailSEO, buildJobsListSEO } from "../src/lib/job-seo.js";
 import {
   getLandingMeta,
   isLandingSlug,
 } from "../src/lib/job-constants.js";
-
-// Cached at warm function instance level
-let cachedIndexHtml: string | null = null;
-
-function getIndexHtml(): string {
-  if (!cachedIndexHtml) {
-    cachedIndexHtml = readFileSync(
-      join(process.cwd(), "dist/index.html"),
-      "utf8"
-    );
-  }
-  return cachedIndexHtml;
-}
 
 function escapeAttr(s: string): string {
   return s
@@ -95,18 +81,11 @@ function injectHead(html: string, meta: HeadMeta): string {
   );
 }
 
-function normalizePath(url: string): string {
-  const pathname = new URL(url, "https://medibrick.com").pathname;
-  return pathname.length > 1 && pathname.endsWith("/")
-    ? pathname.slice(0, -1)
-    : pathname;
-}
-
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const path = normalizePath(req.url || "/jobs");
+  const path = resolveRequestPath(req, "/jobs");
 
   try {
-    const indexHtml = getIndexHtml();
+    const indexHtml = await resolveIndexHtml(req);
     let meta: HeadMeta;
 
     const parsed = parseJobsPath(path);
@@ -152,12 +131,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.status(200).send(html);
   } catch (err) {
     console.error("[render] error:", err);
-    // Fail open: serve unmodified index.html so the React app still loads
-    try {
-      res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.status(200).send(getIndexHtml());
-    } catch {
-      res.status(500).send("Server error");
-    }
+    // Fail open: serve SPA shell so the React app still loads
+    const indexHtml = await resolveIndexHtml(req);
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.status(200).send(indexHtml);
   }
 }

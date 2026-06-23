@@ -37,6 +37,7 @@ export default function Jobs() {
   const [jobs, setJobs] = useState<JobPost[]>([]);
   const [filteredJobs, setFilteredJobs] = useState<JobPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [selectedJob, setSelectedJob] = useState<JobPost | null>(null);
@@ -361,6 +362,7 @@ export default function Jobs() {
 
   const fetchJobs = async () => {
     try {
+      setFetchError(null);
       const { data, error } = await supabase
         .from("job_posts")
         .select(PUBLIC_JOB_SELECT)
@@ -374,6 +376,9 @@ export default function Jobs() {
       setFilteredJobs(publishable);
     } catch (error: any) {
       console.error("Error fetching jobs:", error);
+      setFetchError("We couldn't load shifts right now. Please try again in a moment.");
+      setJobs([]);
+      setFilteredJobs([]);
       captureSupabaseError(
         { message: error?.message || "Unknown error", code: error?.code },
         { fn: "fetchJobs" }
@@ -473,8 +478,9 @@ export default function Jobs() {
               </Button>
             </div>
 
-            {/* Quick filter chips — shift count pinned at left as non-scrolling metadata */}
-            <div className="flex items-center gap-1.5 lg:gap-2 mt-2.5 lg:mt-3 overflow-x-auto pb-0.5 no-scrollbar">
+            {/* Quick filter chips — shift count pinned at left; fade hints scroll on mobile */}
+            <div className="relative mt-2.5 lg:mt-3 max-lg:after:content-[''] max-lg:after:absolute max-lg:after:right-0 max-lg:after:top-0 max-lg:after:bottom-0.5 max-lg:after:w-10 max-lg:after:bg-gradient-to-l max-lg:after:from-background max-lg:after:to-transparent max-lg:after:pointer-events-none">
+            <div className="flex items-center gap-1.5 lg:gap-2 overflow-x-auto pb-0.5 no-scrollbar">
               {/* Shift count: replaces the separate list-header row */}
               {!loading && (
                 <span className="flex-shrink-0 text-xs lg:text-sm font-medium text-muted-foreground pr-2.5 lg:pr-3 mr-0.5 border-r border-border whitespace-nowrap">
@@ -572,6 +578,7 @@ export default function Jobs() {
                 </button>
               )}
             </div>
+            </div>
           </div>
         </div>
 
@@ -582,6 +589,11 @@ export default function Jobs() {
               <div className="h-12 w-12 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
             </div>
             <p className="text-sm text-muted-foreground animate-pulse">Finding shifts near you…</p>
+          </div>
+        ) : fetchError ? (
+          <div className="flex flex-col items-center justify-center py-32 gap-4 px-6 text-center">
+            <p className="text-sm text-muted-foreground max-w-md">{fetchError}</p>
+            <Button onClick={() => { setLoading(true); void fetchJobs(); }}>Try again</Button>
           </div>
         ) : filteredJobs.length === 0 ? (
           <EmptyState

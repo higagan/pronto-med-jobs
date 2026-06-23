@@ -1,8 +1,9 @@
-import { format } from "date-fns";
+import { format, isToday, isTomorrow, startOfDay } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { calculateDistance, formatDistance, extractLocality } from "@/lib/distance";
 import { hospitalProfilePath } from "@/lib/hospital-types";
+import { formatShiftDateLabel, shiftUrgencyPill } from "@/lib/shift-date-label";
 import { ChevronRight, Clock, MapPin, Zap } from "lucide-react";
 
 interface JobListItemProps {
@@ -17,7 +18,7 @@ interface JobListItemProps {
 
 export default function JobListItem({ job, isSelected, onClick, userLocation }: JobListItemProps) {
   const navigate = useNavigate();
-  // Calculate distance if user location is available
+  const urgency = shiftUrgencyPill(job.shift_date);
   const distance = userLocation && job.hospital_profiles?.latitude && job.hospital_profiles?.longitude
     ? calculateDistance(
         userLocation.latitude,
@@ -27,7 +28,6 @@ export default function JobListItem({ job, isSelected, onClick, userLocation }: 
       )
     : null;
 
-  // Determine location display text
   const getLocationDisplay = () => {
     if (distance !== null) {
       return formatDistance(distance);
@@ -38,34 +38,34 @@ export default function JobListItem({ job, isSelected, onClick, userLocation }: 
     return job.hospital_profiles?.city || "Location not set";
   };
 
+  const rateLabel =
+    job.compensation != null && job.compensation > 0
+      ? `₹${job.compensation.toLocaleString("en-IN")}/hr`
+      : "Rate: on request";
+
   return (
     <div
       onClick={onClick}
       className={cn(
         "px-4 py-3.5 lg:px-5 lg:py-4 border-b border-border cursor-pointer transition-all duration-200",
         isSelected
-          // Desktop: yellow accent fill signals the loaded right panel
-          // Mobile: subtle tint only — no yellow, list is full-screen and there is no panel
           ? "bg-primary/5 border-l-4 border-l-primary"
           : "hover:bg-muted/50 border-l-4 border-l-transparent"
       )}
       role="button"
       tabIndex={0}
     >
-      {/* Flex wrapper: card content + mobile chevron affordance */}
       <div className="flex items-center gap-2">
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
-              {/* Job Title */}
               <h3 className={cn(
                 "text-[15px] lg:text-[17px] font-semibold line-clamp-2 leading-snug",
                 isSelected ? "text-primary" : "text-foreground"
               )}>
                 {job.title}
               </h3>
-              {/* Facility */}
-              <div className="mt-1 flex items-center gap-2 min-w-0">
+              <div className="mt-1 flex items-center gap-2 min-w-0 flex-wrap">
                 {job.hospital_profiles ? (
                   <button
                     type="button"
@@ -85,16 +85,25 @@ export default function JobListItem({ job, isSelected, onClick, userLocation }: 
                     Hospital
                   </span>
                 )}
+                {job.hospital_profiles?.is_verified && (
+                  <span className="inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-success/10 text-success flex-shrink-0">
+                    Verified
+                  </span>
+                )}
               </div>
             </div>
 
-            {/* Pay (top-right) */}
             <div className="flex-shrink-0 text-right">
               <div className="text-sm lg:text-base font-semibold text-foreground whitespace-nowrap">
-                ₹{job.compensation}/hr
+                {rateLabel}
               </div>
-              <div className="text-xs lg:text-sm text-muted-foreground whitespace-nowrap">
-                {format(new Date(job.shift_date), "EEE, MMM d")}
+              <div className="text-xs lg:text-sm text-muted-foreground whitespace-nowrap flex items-center justify-end gap-1.5">
+                {urgency && (
+                  <span className="inline-flex text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">
+                    {urgency}
+                  </span>
+                )}
+                <span>{formatShiftDateLabel(job.shift_date)}</span>
               </div>
             </div>
           </div>
@@ -105,7 +114,6 @@ export default function JobListItem({ job, isSelected, onClick, userLocation }: 
               <span className={cn("truncate", distance !== null ? "text-primary font-medium" : "text-muted-foreground")}>
                 {getLocationDisplay()}
               </span>
-              {/* Nearby pill for <10km */}
               {distance !== null && distance < 10 && (
                 <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-secondary/15 text-secondary flex-shrink-0">
                   <Zap className="h-2.5 w-2.5" />
@@ -123,11 +131,8 @@ export default function JobListItem({ job, isSelected, onClick, userLocation }: 
           </div>
         </div>
 
-        {/* Mobile-only chevron — signals that tapping opens a full detail view.
-            Hidden on desktop where the split panel makes the affordance obvious. */}
         <ChevronRight className="h-4 w-4 text-muted-foreground/35 flex-shrink-0 lg:hidden" />
       </div>
     </div>
   );
 }
-

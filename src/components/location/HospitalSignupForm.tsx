@@ -112,7 +112,7 @@ export function HospitalSignupForm({ onSuccess }: HospitalSignupFormProps) {
           Register Hospital
         </CardTitle>
         <CardDescription>
-          Add your hospital to MediBricks network
+          Add your hospital to MediBrick network
         </CardDescription>
       </CardHeader>
       <CardContent>
