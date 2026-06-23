@@ -26,6 +26,7 @@ import { buildJobDetailSEO, buildJobsListSEO } from "@/lib/job-seo";
 import { setSentryUser, captureSupabaseError } from "@/lib/sentry";
 import { jobMatchesRoleCategories } from "@/lib/healthcare-roles";
 import { sortJobsByProximity } from "@/lib/job-sort";
+import { useIsLg } from "@/hooks/use-mobile";
 
 type JobPost = PublicJobPost;
 
@@ -397,8 +398,11 @@ export default function Jobs() {
     ? buildJobDetailSEO(selectedJob as PublicJobPost)
     : buildJobsListSEO(jobs.length);
 
-  // On mobile: full-screen detail whenever a job slug is in the URL.
+  const isLg = useIsLg();
+
+  // On mobile/tablet (<lg): full-screen detail whenever a job slug is in the URL.
   const showMobileDetail = !!slug && !isLandingSlug(slug);
+  const showMobileDetailPanel = showMobileDetail && !isLg;
 
   // Hide the discovery chrome (hero, search bar, filter chips, job count) on
   // mobile as soon as a slug is in the URL — even before the job finishes
@@ -669,8 +673,8 @@ export default function Jobs() {
             </div>
 
             {/* Mobile — full-screen detail view (replaces the old 60vh stacked panel) */}
-            {showMobileDetail && (
-              <div className="lg:hidden flex-1 flex flex-col bg-background overflow-hidden">
+            {showMobileDetailPanel && (
+              <div className="flex-1 flex flex-col bg-background overflow-hidden">
                 {/* Sticky back button */}
                 <div className="flex-shrink-0 sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border px-4 py-2">
                   <button
