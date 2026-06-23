@@ -6,6 +6,7 @@ import {
   buildPostAuthReturnUrl,
   clearAuthRedirect,
   clearPostShiftIntent,
+  getRoleDefaultPath,
   hasPendingApply,
   hasPendingPostShift,
   resolveReturnPath,
@@ -14,11 +15,12 @@ import { markApplyOnboardingReady } from "@/lib/apply-readiness";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Building2, UserCircle } from "lucide-react";
 import Navigation from "@/components/Navigation";
+import { AuthLegalNotice } from "@/components/auth/AuthLegalNotice";
 import {
   HEALTHCARE_ROLE_CATEGORIES,
   type HealthcareRoleCategory,
@@ -43,12 +45,27 @@ export default function MinimalProfileDetails() {
   const [city, setCity] = useState("");
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!session) {
         navigate("/auth");
-      } else {
-        track("profile_started", { path: "/complete-profile", taskFlow });
+        return;
       }
+
+      const userId = session.user.id;
+      const [{ data: profile }, { data: roleRow }] = await Promise.all([
+        supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
+        supabase.from("user_roles").select("role").eq("user_id", userId).maybeSingle(),
+      ]);
+
+      if (profile?.full_name?.trim() && roleRow?.role) {
+        const destination =
+          buildPostAuthReturnUrl(resolveReturnPath()) ??
+          getRoleDefaultPath(roleRow.role, hasPendingPostShift());
+        navigate(destination, { replace: true });
+        return;
+      }
+
+      track("profile_started", { path: "/complete-profile", taskFlow });
     });
   }, [navigate, taskFlow]);
 
@@ -68,11 +85,10 @@ export default function MinimalProfileDetails() {
           : "professional"
         : selectedRole;
 
-      const name =
-        role === "hospital" && taskFlow ? fullName.trim() : fullName.trim();
+      const name = fullName.trim();
 
       if (!name) throw new Error("Name is required");
-      if (role === "hospital" && taskFlow && !city.trim()) {
+      if (role === "hospital" && !city.trim()) {
         throw new Error("City is required");
       }
       if (role === "professional" && taskFlow && !roleCategory) {
@@ -106,7 +122,7 @@ export default function MinimalProfileDetails() {
         const { error: hospitalError } = await supabase.from("hospital_profiles").upsert({
           user_id: user.id,
           hospital_name: name,
-          ...(city.trim() ? { city: city.trim() } : {}),
+          city: city.trim(),
         });
         if (hospitalError) throw hospitalError;
         track("hospital_signup_completed", { source: "complete_profile" });
@@ -172,10 +188,10 @@ export default function MinimalProfileDetails() {
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
-      <div className="flex items-center justify-center p-4 min-h-[calc(100vh-73px)]">
+      <div className="flex flex-col items-center justify-center p-4 min-h-[calc(100vh-73px)]">
         <Card className="w-full max-w-md shadow-lg border border-border">
           <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl font-bold text-center font-heading">{title}</CardTitle>
+            <h1 className="text-2xl font-bold text-center font-heading">{title}</h1>
             <CardDescription className="text-center">{subtitle}</CardDescription>
           </CardHeader>
           <CardContent>
@@ -220,14 +236,14 @@ export default function MinimalProfileDetails() {
                   </div>
                   <div className="space-y-2">
                     <Label>I am a</Label>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                       {HEALTHCARE_ROLE_CATEGORIES.map((role) => (
                         <button
                           key={role}
                           type="button"
                           onClick={() => setRoleCategory(role)}
                           className={cn(
-                            "rounded-full border px-3.5 py-2 text-sm font-medium transition-colors",
+                            "rounded-full border px-3.5 py-2 text-sm font-medium transition-colors text-left sm:text-center",
                             roleCategory === role
                               ? "border-primary bg-primary text-primary-foreground"
                               : "border-border bg-card hover:bg-muted/60",
@@ -247,7 +263,11 @@ export default function MinimalProfileDetails() {
                       id="name"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Enter your full name"
+                      placeholder={
+                        selectedRole === "hospital"
+                          ? "e.g. Apollo Multispeciality"
+                          : "Enter your full name"
+                      }
                       className="h-11"
                       required
                     />
@@ -280,6 +300,19 @@ export default function MinimalProfileDetails() {
                       </div>
                     </RadioGroup>
                   </div>
+                  {selectedRole === "hospital" && (
+                    <div className="space-y-2">
+                      <Label htmlFor="city">City</Label>
+                      <Input
+                        id="city"
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                        placeholder="e.g. Indore"
+                        className="h-11"
+                        required
+                      />
+                    </div>
+                  )}
                 </>
               )}
 
@@ -290,6 +323,7 @@ export default function MinimalProfileDetails() {
             </form>
           </CardContent>
         </Card>
+        <AuthLegalNotice className="mt-6 max-w-md" />
       </div>
     </div>
   );
