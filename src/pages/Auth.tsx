@@ -17,8 +17,10 @@ import { Label } from "@/components/ui/label";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Phone, Chrome, Mail, Eye, EyeOff, AtSign, Key, ArrowLeft } from "lucide-react";
+import { Loader2, Phone, Mail, Eye, EyeOff, AtSign, Key, ArrowLeft } from "lucide-react";
 import Navigation from "@/components/Navigation";
+import { GoogleSignInIcon } from "@/components/auth/GoogleSignInIcon";
+import { AuthLegalNotice } from "@/components/auth/AuthLegalNotice";
 
 function jobAnalyticsProps(ctx: JobApplyContext) {
   return {
@@ -609,7 +611,7 @@ export default function Auth() {
     <div className="min-h-screen bg-background">
       <Navigation />
       <div className="hero-marketplace flex items-center justify-center px-6 py-12 md:px-10 md:py-16 min-h-[calc(100vh-73px)] border-t border-border">
-      <div className="w-full max-w-lg">
+      <div className="w-full max-w-lg md:max-w-xl">
         {/* Header */}
         <div className={fromJobApply || fromPostShift || fromCreateProfile || authSucceeded ? "text-center mb-6" : "text-center mb-12"}>
           <h1 className="font-bold text-foreground mb-4 font-heading text-2xl md:text-3xl">
@@ -624,16 +626,18 @@ export default function Auth() {
             </div>
           )}
           {!fromJobApply && !fromPostShift && !fromCreateProfile && !authSucceeded && (
-            <p className="mt-5 text-sm text-muted-foreground">
-              {["Verified facilities", "Your details stay private", "Apply in seconds"].map(
-                (item, i) => (
-                  <span key={item}>
-                    {i > 0 && <span className="mx-2 text-border">·</span>}
-                    {item}
-                  </span>
-                ),
-              )}
-            </p>
+            <ul className="mt-5 flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-1 text-sm text-muted-foreground">
+              {["Verified facilities", "Your details stay private", "Apply in seconds"].map((item, i) => (
+                <li key={item} className="flex items-center">
+                  {i > 0 && (
+                    <span className="hidden sm:inline mx-2 text-border select-none" aria-hidden="true">
+                      ·
+                    </span>
+                  )}
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
 
@@ -696,8 +700,19 @@ export default function Auth() {
             className="w-full h-14 bg-white hover:bg-gray-50 text-gray-700 border-2 border-gray-300 font-semibold text-base"
             disabled={loading}
           >
-            <Chrome className="mr-2 h-5 w-5" />
+            <GoogleSignInIcon className="mr-2 h-5 w-5" />
             Continue with Google
+          </Button>
+
+          <Button
+            type="button"
+            onClick={() => setShowEmailForm(true)}
+            variant="outline"
+            className="w-full h-14 bg-white hover:bg-gray-50 text-gray-700 border-2 border-gray-300 font-semibold text-base"
+            disabled={loading}
+          >
+            <Mail className="mr-2 h-5 w-5" />
+            Continue with email
           </Button>
 
           <Button
@@ -708,17 +723,6 @@ export default function Auth() {
           >
             <Phone className="mr-2 h-5 w-5" />
             Continue with phone
-          </Button>
-
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => setShowEmailForm(true)}
-            className="w-full h-11 text-muted-foreground hover:text-foreground font-medium text-sm"
-            disabled={loading}
-          >
-            <Mail className="mr-2 h-4 w-4" />
-            More options — continue with email
           </Button>
           </div>
         )}
@@ -732,7 +736,10 @@ export default function Auth() {
                 <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
                   id="phone"
+                  name="phone"
                   type="tel"
+                  autoComplete="tel"
+                  inputMode="tel"
                   placeholder="+91 77953 74024"
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
@@ -936,6 +943,7 @@ export default function Auth() {
             </div>
           </>
         )}
+        {!authSucceeded && <AuthLegalNotice className="mt-8" />}
       </div>
       </div>
     </div>

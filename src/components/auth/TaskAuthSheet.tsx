@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Chrome, Loader2, Mail, Phone } from "lucide-react";
+import { Loader2, Mail, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +12,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { JobApplySummaryCard } from "@/components/auth/JobApplySummaryCard";
+import { GoogleSignInIcon } from "@/components/auth/GoogleSignInIcon";
+import { AuthLegalNotice } from "@/components/auth/AuthLegalNotice";
 import { jobToApplyContext } from "@/lib/job-apply-context";
 import type { TaskAuthIntent } from "@/hooks/useTaskAuthFlow";
 import { useToast } from "@/hooks/use-toast";
@@ -112,9 +114,20 @@ export function TaskAuthSheet({
               {loading ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (
-                <Chrome className="mr-2 h-4 w-4" />
+                <GoogleSignInIcon className="mr-2 h-4 w-4" />
               )}
               Continue with Google
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full h-12 bg-white hover:bg-gray-50 text-gray-800 border-2 font-semibold"
+              disabled={loading}
+              onClick={() => setShowEmail(true)}
+            >
+              <Mail className="mr-2 h-4 w-4" />
+              Continue with email
             </Button>
 
             <div className="relative py-1">
@@ -136,8 +149,10 @@ export function TaskAuthSheet({
                 </div>
                 <Input
                   id="task-auth-phone"
+                  name="phone"
                   type="tel"
-                  inputMode="numeric"
+                  autoComplete="tel"
+                  inputMode="tel"
                   placeholder="98765 43210"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value.replace(/[^\d\s]/g, ""))}
@@ -169,15 +184,6 @@ export function TaskAuthSheet({
               {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Phone className="mr-2 h-4 w-4" />}
               Send code
             </Button>
-
-            <button
-              type="button"
-              className="w-full text-sm text-muted-foreground hover:text-foreground py-2 inline-flex items-center justify-center gap-1"
-              onClick={() => setShowEmail(true)}
-            >
-              <Mail className="h-3.5 w-3.5" />
-              More options — continue with email
-            </button>
           </div>
         )}
 
@@ -305,9 +311,7 @@ export function TaskAuthSheet({
           </div>
         )}
 
-        <p className="text-xs text-muted-foreground text-center mt-6">
-          By continuing you agree to our Terms &amp; Privacy Policy.
-        </p>
+        <AuthLegalNotice className="mt-6" />
       </SheetContent>
     </Sheet>
   );

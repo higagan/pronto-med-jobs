@@ -34,6 +34,8 @@ export default function Navigation() {
   const logoHome = getLogoHome(role, isAuthed);
   const navLinks = needsOnboarding ? [] : resolveNavLinks(role);
   const isHospital = role === "hospital" && isAuthed;
+  const isAuthPage = location.pathname === "/auth";
+  const showPostShiftCta = !isAuthed && !isAuthPage;
 
   useEffect(() => {
     if (loading || !needsOnboarding) return;
@@ -52,7 +54,7 @@ export default function Navigation() {
           className="flex items-center cursor-pointer flex-shrink-0"
           onClick={() => navigate(needsOnboarding ? "/complete-profile" : logoHome)}
         >
-          <MediBricksLogo variant="default" size="md" />
+          <MediBricksLogo variant="default" size="sm" />
         </div>
 
         {!needsOnboarding && (
@@ -94,9 +96,11 @@ export default function Navigation() {
               hospitalSlug={hospitalSlug}
             />
           ) : (
-            <Button onClick={() => navigateToPostShiftAuth(navigate)} size="sm">
-              Post a shift
-            </Button>
+            showPostShiftCta && (
+              <Button onClick={() => navigateToPostShiftAuth(navigate)} size="sm">
+                Post a shift
+              </Button>
+            )
           )}
           {!needsOnboarding && (
             <button
@@ -132,7 +136,7 @@ export default function Navigation() {
                 Post shift
               </Button>
             )}
-            {!isAuthed && (
+            {!isAuthed && showPostShiftCta && (
               <Button
                 onClick={() => {
                   setOpen(false);
