@@ -466,6 +466,7 @@ export default function Jobs() {
                 variant={getActiveFilterCount() > 0 ? "default" : "outline"}
                 size="sm"
                 onClick={() => setShowFilters(true)}
+                aria-label="Filter shifts"
                 className="h-11 px-4 gap-1.5 flex-shrink-0 lg:h-12 lg:px-5 lg:text-base"
               >
                 <Filter className="h-3.5 w-3.5 lg:h-4 lg:w-4" />

@@ -1,8 +1,6 @@
-import { format, isToday, isTomorrow, startOfDay } from "date-fns";
-import { useNavigate } from "react-router-dom";
+import type { KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
 import { calculateDistance, formatDistance, extractLocality } from "@/lib/distance";
-import { hospitalProfilePath } from "@/lib/hospital-types";
 import { formatShiftDateLabel, shiftUrgencyPill } from "@/lib/shift-date-label";
 import { ChevronRight, Clock, MapPin, Zap } from "lucide-react";
 
@@ -17,7 +15,6 @@ interface JobListItemProps {
 }
 
 export default function JobListItem({ job, isSelected, onClick, userLocation }: JobListItemProps) {
-  const navigate = useNavigate();
   const urgency = shiftUrgencyPill(job.shift_date);
   const distance = userLocation && job.hospital_profiles?.latitude && job.hospital_profiles?.longitude
     ? calculateDistance(
@@ -43,9 +40,17 @@ export default function JobListItem({ job, isSelected, onClick, userLocation }: 
       ? `₹${job.compensation.toLocaleString("en-IN")}/hr`
       : "Rate: on request";
 
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onClick();
+    }
+  };
+
   return (
     <div
       onClick={onClick}
+      onKeyDown={handleKeyDown}
       className={cn(
         "px-4 py-3.5 lg:px-5 lg:py-4 border-b border-border cursor-pointer transition-all duration-200",
         isSelected
@@ -67,19 +72,9 @@ export default function JobListItem({ job, isSelected, onClick, userLocation }: 
               </h3>
               <div className="mt-1 flex items-center gap-2 min-w-0 flex-wrap">
                 {job.hospital_profiles ? (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate(hospitalProfilePath({
-                        slug: job.hospital_profiles.slug,
-                        id: job.hospital_profiles.id || job.hospital_id || job.id,
-                      }));
-                    }}
-                    className="text-sm lg:text-base text-primary font-medium truncate hover:underline text-left"
-                  >
+                  <span className="text-sm lg:text-base text-primary font-medium truncate">
                     {job.hospital_profiles.hospital_name || "Hospital"}
-                  </button>
+                  </span>
                 ) : (
                   <span className="text-sm lg:text-base text-foreground/80 font-medium truncate">
                     Hospital
