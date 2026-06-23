@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import Navigation from "@/components/Navigation";
+import MarketingFooter from "@/components/MarketingFooter";
 import SEO from "@/components/SEO";
 
 const STEPS = [
@@ -38,6 +39,9 @@ export default function VerificationProcess() {
 
       <section className="py-20 md:py-28">
         <div className="container mx-auto px-6 max-w-5xl">
+          <div className="mb-10 max-w-xl">
+            <h2 className="font-heading font-bold text-foreground">How every profile is verified</h2>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {STEPS.map((s) => (
               <div key={s.n} className="rounded-[14px] border border-border bg-card p-6">
@@ -67,6 +71,8 @@ export default function VerificationProcess() {
           </Link>
         </div>
       </section>
+
+      <MarketingFooter />
     </div>
   );
 }
