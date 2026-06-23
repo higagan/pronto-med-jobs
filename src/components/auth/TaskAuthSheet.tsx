@@ -83,7 +83,7 @@ export function TaskAuthSheet({
 
   return (
     <Sheet open={open} onOpenChange={handleClose}>
-      <SheetContent side="bottom" className="rounded-t-2xl max-h-[92vh] overflow-y-auto px-6 pb-8">
+      <SheetContent side="bottom" className="rounded-t-2xl px-6 pb-8">
         <SheetHeader className="text-left pb-2">
           <SheetTitle className="text-xl font-heading">{title}</SheetTitle>
           <SheetDescription>{subtitle}</SheetDescription>
