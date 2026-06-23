@@ -29,6 +29,7 @@ import {
   parseHospitalProfilePayload,
 } from "@/lib/hospital-types";
 import { ArrowLeft, Building2 } from "lucide-react";
+import { useIsLg, useIsSm } from "@/hooks/use-mobile";
 
 export default function HospitalProfile() {
   const { slug } = useParams<{ slug: string }>();
@@ -69,6 +70,12 @@ export default function HospitalProfile() {
   useEffect(() => {
     if (slug) void load(slug);
   }, [slug, load]);
+
+  const isLg = useIsLg();
+  const isSm = useIsSm();
+  const showHeaderActions = isSm && !isLg;
+  const showHeroActions = !isLg;
+  const showStickyBar = !isSm;
 
   const scrollToShifts = () => {
     document.getElementById("open-shifts")?.scrollIntoView({ behavior: "smooth" });
@@ -125,7 +132,8 @@ export default function HospitalProfile() {
             <ArrowLeft className="h-4 w-4" />
             Back
           </button>
-          <div className="hidden sm:flex gap-2">
+          {showHeaderActions && (
+            <div className="flex gap-2">
             <HospitalFollowButton
               hospitalId={hospital.id}
               hospitalSlug={pageSlug}
@@ -140,14 +148,15 @@ export default function HospitalProfile() {
               variant="ghost"
               buttonSize="sm"
             />
-          </div>
+            </div>
+          )}
         </div>
 
         <HospitalProfileHero
           hospital={hospital}
           stats={stats}
-          pageSlug={pageSlug}
           onViewShifts={scrollToShifts}
+          showMobileActions={showHeroActions}
           followControl={
             <HospitalFollowButton
               hospitalId={hospital.id}
@@ -198,19 +207,21 @@ export default function HospitalProfile() {
         </div>
       </div>
 
-      <div className="sm:hidden fixed bottom-0 inset-x-0 z-50 border-t border-border bg-background/95 backdrop-blur px-4 py-2.5">
-        <div className="flex gap-2 max-w-5xl mx-auto">
-          <Button onClick={scrollToShifts} className="flex-1 h-11 font-semibold rounded-xl">
-            {stats.openJobs > 0 ? `View ${stats.openJobs} shift${stats.openJobs === 1 ? "" : "s"}` : "View shifts"}
-          </Button>
-          <ShareHospitalButton
-            hospitalName={hospital.hospital_name}
-            slug={pageSlug}
-            city={hospital.city}
-            variant="outline"
-          />
+      {showStickyBar && (
+        <div className="fixed bottom-0 inset-x-0 z-50 border-t border-border bg-background/95 backdrop-blur px-4 py-2.5">
+          <div className="flex gap-2 max-w-5xl mx-auto">
+            <Button onClick={scrollToShifts} className="flex-1 h-11 font-semibold rounded-xl">
+              {stats.openJobs > 0 ? `View ${stats.openJobs} shift${stats.openJobs === 1 ? "" : "s"}` : "View shifts"}
+            </Button>
+            <ShareHospitalButton
+              hospitalName={hospital.hospital_name}
+              slug={pageSlug}
+              city={hospital.city}
+              variant="outline"
+            />
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
