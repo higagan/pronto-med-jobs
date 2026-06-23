@@ -28,6 +28,7 @@ import {
   NearbyShiftBadge,
 } from "@/components/location/NearbyDiscoverySections";
 import { cn } from "@/lib/utils";
+import { useIsLg } from "@/hooks/use-mobile";
 
 const DEFAULT_LOCATION = { lat: 12.9716, lng: 77.5946 };
 
@@ -242,6 +243,7 @@ function NearbyShiftCard({
 
 export function DoctorDiscoveryList() {
   const navigate = useNavigate();
+  const isLg = useIsLg();
   const { data: discovery, loading: discoveryLoading, error: discoveryError, refresh: refreshDiscovery } =
     useNearbyDiscovery();
 
@@ -412,7 +414,7 @@ export function DoctorDiscoveryList() {
         <p className="text-sm text-destructive">{discoveryError}</p>
       )}
 
-      <LocationCtaCard className="lg:hidden" {...ctaProps} />
+      {!isLg && <LocationCtaCard {...ctaProps} />}
 
       <div className="lg:grid lg:grid-cols-[1fr_300px] lg:gap-8 lg:items-start">
         <div className="space-y-1 min-w-0">
@@ -488,7 +490,7 @@ export function DoctorDiscoveryList() {
           )}
         </div>
 
-        <LocationCtaCard className="hidden lg:block lg:sticky lg:top-24" {...ctaProps} />
+        {isLg && <LocationCtaCard className="lg:sticky lg:top-24" {...ctaProps} />}
       </div>
     </div>
   );

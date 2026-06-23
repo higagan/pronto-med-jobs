@@ -3,13 +3,23 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { HospitalSignupForm } from "@/components/location/HospitalSignupForm";
 import { DoctorDiscoveryList } from "@/components/location/DoctorDiscoveryList";
 import Navigation from "@/components/Navigation";
+import SEO from "@/components/SEO";
+import { buildNearbySEO } from "@/lib/job-seo";
 import { Building2, Stethoscope } from "lucide-react";
 
 export default function NearbyJobs() {
   const [activeTab, setActiveTab] = useState("discover");
+  const seo = buildNearbySEO();
 
   return (
     <div className="min-h-screen bg-background">
+      <SEO
+        title={seo.title}
+        description={seo.description}
+        path={seo.path}
+        ogImage={seo.ogImage}
+        jsonLd={seo.jsonLd}
+      />
       <Navigation />
 
       <main className="container mx-auto px-4 sm:px-6 md:px-8 py-8 md:py-12 max-w-5xl">

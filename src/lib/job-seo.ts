@@ -112,3 +112,20 @@ export function buildJobsListSEO(count: number, filterLabel?: string): PageSEO {
     },
   };
 }
+
+export function buildNearbySEO(): PageSEO {
+  return {
+    title: `Shifts Near You | ${SITE_NAME}`,
+    description:
+      "Browse healthcare shifts near your location. See hospitals hiring now, popular open shifts, and enable GPS for personalized results within 50 km.",
+    path: "/nearby",
+    ogType: "website",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: "Shifts Near You",
+      description: `Location-aware healthcare shift discovery on ${SITE_NAME}`,
+      url: `${SITE_URL}/nearby`,
+    },
+  };
+}
