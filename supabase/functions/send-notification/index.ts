@@ -8,8 +8,9 @@ const corsHeaders = {
 };
 
 interface NotificationPayload {
-  type: "application_status_changed" | "new_application";
-  applicationId: string;
+  type: "application_status_changed" | "new_application" | "verification_decision";
+  applicationId?: string;
+  profileId?: string;
 }
 
 const APP_URL = Deno.env.get("APP_URL") || "https://id-preview--0470c19c-90a8-4f47-b96f-12e2c0ce5fd7.lovable.app";
@@ -180,7 +181,84 @@ Deno.serve(async (req) => {
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   const payload: NotificationPayload = await req.json();
-  const { type, applicationId } = payload;
+  const { type, applicationId, profileId } = payload;
+
+  const sendEmailRaw = async (to: string, subject: string, html: string) => {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: "MediBrick <onboarding@resend.dev>", to: [to], subject, html }),
+    });
+    return { ok: res.ok, data: await res.json() };
+  };
+
+  // ── Verification decision → email to professional ─────────────────────────
+  // Handled before the application lookup: this payload has no applicationId.
+  if (type === "verification_decision") {
+    if (!profileId) {
+      return new Response(JSON.stringify({ error: "profileId required" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const { data: prof, error: profError } = await supabase
+      .from("professional_profiles")
+      .select("id, user_id, verification_status, verification_notes, specialization")
+      .eq("id", profileId)
+      .single();
+
+    if (profError || !prof) {
+      return new Response(JSON.stringify({ error: "Profile not found" }), {
+        status: 404,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const { data: person } = await supabase
+      .from("profiles")
+      .select("full_name, email")
+      .eq("id", prof.user_id)
+      .single();
+
+    const verified = prof.verification_status === "verified";
+    const subject = verified
+      ? "✓ You're verified on MediBrick"
+      : "Update on your MediBrick verification";
+
+    const body = `
+      <p style="font-size:16px;color:${brand.foreground};margin:0 0 6px;font-weight:700;font-family:'Helvetica Neue',Arial,sans-serif;">Dear ${person?.full_name ?? "Healthcare Professional"},</p>
+      <p style="font-size:14px;color:${brand.muted};line-height:1.8;margin:0 0 24px;">
+        ${verified
+          ? `Your credentials have been reviewed and <strong style="color:${brand.foreground};">verified</strong>. Hospitals now see a verified badge on your applications — verified professionals get noticed faster.`
+          : `We reviewed your credential submission but couldn't verify it this time.${prof.verification_notes ? ` Reviewer note: <strong style="color:${brand.foreground};">${prof.verification_notes}</strong>.` : ""} You can fix the issue and resubmit from your dashboard.`
+        }
+      </p>
+      ${calloutBox(
+        verified ? "What this means" : "Next step",
+        verified
+          ? "Your verified badge appears automatically on every application you submit."
+          : "Update your license details or upload a clearer document, then resubmit for review."
+      )}
+      ${ctaButton(`${APP_URL}/dashboard`, verified ? "Browse Shifts" : "Fix & Resubmit")}
+    `;
+
+    const results: any[] = [];
+    if (person?.email) {
+      const result = await sendEmailRaw(person.email, subject, emailShell(body));
+      await supabase.from("notification_delivery_log").insert({
+        notification_type: "verification_decision",
+        recipient: person.email,
+        status: result.ok ? "success" : "failed",
+        error_message: result.ok ? null : JSON.stringify(result.data),
+      });
+      results.push({ to: "professional", email: person.email, result: result.data });
+    }
+
+    return new Response(JSON.stringify({ success: true, results }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
 
   const { data: application, error: appError } = await supabase
     .from("applications")

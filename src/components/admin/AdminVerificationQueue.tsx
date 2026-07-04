@@ -13,6 +13,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, FileText, Check, X, ShieldCheck, AlertTriangle, RefreshCw } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { supabase } from "@/integrations/supabase/client";
 import {
   listPendingVerifications,
   reviewVerification,
@@ -21,6 +22,15 @@ import {
 } from "@/lib/verification";
 
 const MIN_REJECT_REASON = 10;
+
+/** Email the professional about the decision — fire-and-forget. */
+function notifyDecision(profileId: string) {
+  supabase.functions
+    .invoke("send-notification", {
+      body: { type: "verification_decision", profileId },
+    })
+    .catch(console.error);
+}
 
 export default function AdminVerificationQueue() {
   const { toast } = useToast();
@@ -67,6 +77,7 @@ export default function AdminVerificationQueue() {
     setActingId(row.profile_id);
     try {
       await reviewVerification(row.profile_id, true);
+      notifyDecision(row.profile_id);
       toast({ title: "Verified", description: row.full_name || "Professional verified." });
       setRows((prev) => prev.filter((r) => r.profile_id !== row.profile_id));
     } catch (e) {
@@ -88,6 +99,7 @@ export default function AdminVerificationQueue() {
     setActingId(rejectTarget.profile_id);
     try {
       await reviewVerification(rejectTarget.profile_id, false, reason);
+      notifyDecision(rejectTarget.profile_id);
       toast({ title: "Rejected", description: rejectTarget.full_name || "" });
       setRows((prev) => prev.filter((r) => r.profile_id !== rejectTarget.profile_id));
       setRejectTarget(null);
