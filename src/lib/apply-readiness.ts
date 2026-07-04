@@ -73,12 +73,22 @@ function removePersisted(key: string) {
   sessionStorage.removeItem(key);
 }
 
+const READY_TTL_MS = 24 * 60 * 60 * 1000;
+
 export function markApplyOnboardingReady() {
-  setPersisted(APPLY_READY_KEY, "1");
+  setPersisted(APPLY_READY_KEY, String(Date.now()));
 }
 
 export function isApplyOnboardingReady(): boolean {
-  return getPersisted(APPLY_READY_KEY) === "1";
+  const raw = getPersisted(APPLY_READY_KEY);
+  if (!raw) return false;
+  const savedAt = Number(raw);
+  // Legacy "1" or anything unparseable/expired is stale — clear it.
+  if (!Number.isFinite(savedAt) || savedAt < 10_000 || Date.now() - savedAt > READY_TTL_MS) {
+    removePersisted(APPLY_READY_KEY);
+    return false;
+  }
+  return true;
 }
 
 export function clearApplyOnboardingReady() {

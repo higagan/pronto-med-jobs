@@ -492,7 +492,13 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
                 onChange={(e) => setCoverLetter(e.target.value)}
                 placeholder="Optional: availability, relevant unit experience, certifications…"
                 rows={5}
+                maxLength={500}
               />
+              <div className="text-right">
+                <span className={`text-xs ${coverLetter.length >= 450 ? "text-warning font-medium" : "text-muted-foreground/60"}`}>
+                  {coverLetter.length}/500
+                </span>
+              </div>
             </div>
             <div className="flex justify-end gap-3">
               <Button variant="outline" onClick={() => setShowApplyDialog(false)}>

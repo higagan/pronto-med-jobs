@@ -637,10 +637,16 @@ export default function JobDetailsView({
                 onChange={(e) => setCoverLetter(e.target.value)}
                 placeholder="Optional: availability, relevant unit experience, certifications…"
                 rows={5}
+                maxLength={500}
               />
-              <p className="text-xs text-muted-foreground">
-                Keep it short. Facilities respond faster to clear availability and relevant experience.
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">
+                  Keep it short. Facilities respond faster to clear availability and relevant experience.
+                </p>
+                <span className={`text-xs flex-shrink-0 ${coverLetter.length >= 450 ? "text-warning font-medium" : "text-muted-foreground/60"}`}>
+                  {coverLetter.length}/500
+                </span>
+              </div>
             </div>
             <div className="flex justify-end gap-3">
               <Button

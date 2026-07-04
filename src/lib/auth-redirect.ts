@@ -92,12 +92,26 @@ export function clearAuthRedirect() {
   removePersisted(AUTH_REDIRECT_KEY);
 }
 
+/** Intents older than this are stale — the shift has likely moved on. */
+const INTENT_TTL_MS = 24 * 60 * 60 * 1000;
+
+function isFresh(savedAt: number | undefined): boolean {
+  return typeof savedAt === "number" && Date.now() - savedAt < INTENT_TTL_MS;
+}
+
 export function getApplyIntent(): ApplyIntent | null {
   try {
     const raw = getPersisted(APPLY_INTENT_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as ApplyIntent;
     if (parsed?.action !== "apply" || !parsed.jobId || !parsed.returnUrl) return null;
+    if (!isFresh(parsed.savedAt)) {
+      // Expired: clean up everything tied to this apply attempt.
+      removePersisted(APPLY_INTENT_KEY);
+      removePersisted(PENDING_APPLY_KEY);
+      clearJobApplyContext();
+      return null;
+    }
     return parsed;
   } catch {
     return null;
@@ -133,6 +147,10 @@ export function getPostShiftIntent(): PostShiftIntent | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as PostShiftIntent;
     if (parsed?.action !== "post_shift" || !parsed.returnUrl) return null;
+    if (!isFresh(parsed.savedAt)) {
+      removePersisted(POST_SHIFT_INTENT_KEY);
+      return null;
+    }
     return parsed;
   } catch {
     return null;
