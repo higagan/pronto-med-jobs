@@ -264,14 +264,19 @@ export default function JobDetailsView({
       }
     } catch (error: any) {
       const isDuplicate = error.message?.includes("duplicate") || error.code === "23505";
+      const isStale = /no longer open|already passed|no longer exists/i.test(error.message || "");
       toast({
-        title: isDuplicate ? "Already applied" : "Error",
+        title: isDuplicate ? "Already applied" : isStale ? "Shift unavailable" : "Error",
         description: isDuplicate
           ? "You've already applied to this shift."
           : error.message || "Failed to submit application",
         variant: "destructive",
       });
       if (isDuplicate) setHasApplied(true);
+      if (isStale) {
+        setShowApplyDialog(false);
+        onUpdate(); // refresh the listing so the closed shift disappears
+      }
     } finally {
       setLoading(false);
     }

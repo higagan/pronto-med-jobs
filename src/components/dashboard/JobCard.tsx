@@ -186,11 +186,16 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
         }).catch(console.error);
       }
     } catch (error: any) {
+      const isStale = /no longer open|already passed|no longer exists/i.test(error.message || "");
       toast({
-        title: "Error",
+        title: isStale ? "Shift unavailable" : "Error",
         description: error.message || "Failed to submit application",
         variant: "destructive",
       });
+      if (isStale) {
+        setShowApplyDialog(false);
+        onUpdate();
+      }
     } finally {
       setLoading(false);
     }
