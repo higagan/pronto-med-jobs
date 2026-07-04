@@ -7,6 +7,12 @@ export const config = { runtime: "edge" };
 
 const h = React.createElement;
 
+// OG images are immutable for a given querystring — let the CDN keep them
+// for a day so shares never hit image-generation compute twice.
+const OG_CACHE_HEADERS = {
+  "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",
+};
+
 export default function handler(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
@@ -77,7 +83,11 @@ export default function handler(req: Request) {
         }),
       );
 
-      return new ImageResponse(hospitalElement, { width: 1200, height: 630 });
+      return new ImageResponse(hospitalElement, {
+        width: 1200,
+        height: 630,
+        headers: OG_CACHE_HEADERS,
+      });
     }
 
     const title    = (searchParams.get("title")    || "Healthcare Shift").slice(0, 80);
@@ -194,7 +204,11 @@ export default function handler(req: Request) {
       }),
     );
 
-    return new ImageResponse(element, { width: 1200, height: 630 });
+    return new ImageResponse(element, {
+      width: 1200,
+      height: 630,
+      headers: OG_CACHE_HEADERS,
+    });
   } catch (err) {
     console.error("[og] error generating image:", err);
     return new Response("Failed to generate OG image", { status: 500 });
