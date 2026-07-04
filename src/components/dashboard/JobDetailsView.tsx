@@ -3,8 +3,9 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { saveJobApplyRedirect, consumePendingApply, shouldResumeApply, clearJobApplyContext } from "@/lib/auth-redirect";
 import {
-  canOpenApplyDialog,
-  clearApplyOnboardingReady,
+  canApply,
+  describeMissingApplyFields,
+  getMissingApplyFields,
   markApplyOnboardingReady,
 } from "@/lib/apply-readiness";
 import { track } from "@/lib/product-analytics";
@@ -18,6 +19,7 @@ import {
   MapPin,
   Loader2,
   Navigation,
+  ShieldCheck,
 } from "lucide-react";
 import ShareJobButton from "@/components/ShareJobButton";
 import { format } from "date-fns";
@@ -75,23 +77,22 @@ export default function JobDetailsView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [job?.id]);
   const [showApplyDialog, setShowApplyDialog] = useState(false);
+  const [showSuccessDialog, setShowSuccessDialog] = useState(false);
   const [coverLetter, setCoverLetter] = useState("");
   const [hasApplied, setHasApplied] = useState(false);
-  const [profileCompletion, setProfileCompletion] = useState(100);
+  // null = still loading the profile check; [] = ready to apply
+  const [missingFields, setMissingFields] = useState<string[] | null>(null);
+
+  // Gate checks are pending only for logged-in professionals
+  const checksPending = !showLoginPrompt && !isHospitalAccount && !!professionalId && missingFields === null;
 
   const openApplyDialog = useCallback(() => {
     track("application_dialog_opened", {
       jobSlug: job.slug || job.id,
-      profileCompletion,
-      source: "task_auth_flow",
-    });
-    track("application_started", {
-      jobSlug: job.slug || job.id,
-      profileCompletion,
       source: "task_auth_flow",
     });
     setShowApplyDialog(true);
-  }, [job.id, job.slug, profileCompletion]);
+  }, [job.id, job.slug]);
 
   const taskAuth = useTaskAuthFlow();
 
@@ -108,7 +109,7 @@ export default function JobDetailsView({
     setSearchParams(next, { replace: true });
   };
 
-  const tryResumeApplyFlow = async (completion: number, alreadyApplied: boolean) => {
+  const tryResumeApplyFlow = async (missing: string[], alreadyApplied: boolean) => {
     if (!professionalId || !job?.id || alreadyApplied) return;
     if (!shouldResumeApply(job.id, resumeApplyParam)) return;
 
@@ -117,12 +118,12 @@ export default function JobDetailsView({
       track("apply_resumed_after_auth", {
         jobSlug: job.slug || job.id,
         jobTitle: job.title,
-        profileCompletion: completion,
+        missingApplyFields: missing.length,
         via: referralSource || "direct",
       });
     }
 
-    if (!canOpenApplyDialog(completion, job.id, resumeApplyParam)) {
+    if (missing.length > 0) {
       saveJobApplyRedirect(job);
       taskAuth.startOnboardingOnly("apply", finishApplyTask, job);
       clearResumeParam();
@@ -131,12 +132,6 @@ export default function JobDetailsView({
 
     track("application_dialog_opened", {
       jobSlug: job.slug || job.id,
-      profileCompletion: completion,
-      source: "auth_resume",
-    });
-    track("application_started", {
-      jobSlug: job.slug || job.id,
-      profileCompletion: completion,
       source: "auth_resume",
     });
     setShowApplyDialog(true);
@@ -169,26 +164,19 @@ export default function JobDetailsView({
             .eq("id", profData.user_id)
             .single();
 
-          const fields = [
-            userData?.full_name,
-            userData?.phone,
-            profData?.specialization,
-            profData?.experience_years,
-            profData?.qualifications,
-            profData?.bio,
-          ];
-          const filledFields = fields.filter(
-            (field) => field && field.toString().trim() !== ""
-          ).length;
-          const completion = Math.round((filledFields / fields.length) * 100);
-          setProfileCompletion(completion);
+          const missing = getMissingApplyFields(userData, profData);
+          setMissingFields(missing);
 
-          await tryResumeApplyFlow(completion, !!appData);
+          await tryResumeApplyFlow(missing, !!appData);
         }
       }
     };
 
-    checkProfileAndApplication();
+    checkProfileAndApplication().catch((error) => {
+      console.error("Error checking apply readiness:", error);
+      // Fail closed on the gate but tell the user, instead of guessing.
+      setMissingFields(null);
+    });
   }, [professionalId, job.id, resumeApplyParam]);
 
   const handleApplyClick = async () => {
@@ -201,7 +189,7 @@ export default function JobDetailsView({
       jobSlug: job.slug || job.id,
       jobTitle: job.title,
       loggedIn: !showLoginPrompt,
-      profileComplete: canOpenApplyDialog(profileCompletion, job.id, resumeApplyParam),
+      profileComplete: canApply(missingFields),
       via: referralSource || "direct",
     });
 
@@ -226,16 +214,15 @@ export default function JobDetailsView({
       }
 
       taskAuth.startApplyFlow(job, finishApplyTask);
-    } else if (!canOpenApplyDialog(profileCompletion, job.id, resumeApplyParam)) {
+    } else if (missingFields === null) {
+      // Profile check still loading — button should be disabled; ignore stray clicks.
+      return;
+    } else if (missingFields.length > 0) {
+      // Missing name/specialization — the onboarding sheet collects exactly these.
       taskAuth.startOnboardingOnly("apply", finishApplyTask, job);
     } else {
       track("application_dialog_opened", {
         jobSlug: job.slug || job.id,
-        profileCompletion,
-      });
-      track("application_started", {
-        jobSlug: job.slug || job.id,
-        profileCompletion,
       });
       openApplyDialog();
     }
@@ -261,16 +248,12 @@ export default function JobDetailsView({
 
       // application_submitted is recorded by DB trigger (trg_application_submitted_analytics)
 
-      clearApplyOnboardingReady();
       clearJobApplyContext();
 
-      toast({
-        title: "Application submitted!",
-        description: "The hospital will review your application.",
-      });
       setShowApplyDialog(false);
       setCoverLetter("");
       setHasApplied(true);
+      setShowSuccessDialog(true);
       onUpdate();
 
       if (job.slug) {
@@ -362,6 +345,12 @@ export default function JobDetailsView({
                 ) : (
                   <span className="text-lg lg:text-xl font-semibold text-foreground">Hospital</span>
                 )}
+                {job.hospital_profiles?.is_verified && (
+                  <span className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-600">
+                    <ShieldCheck className="h-4 w-4" />
+                    Verified
+                  </span>
+                )}
               </div>
 
               {/* Location */}
@@ -383,25 +372,33 @@ export default function JobDetailsView({
             <div className="flex-shrink-0 hidden lg:flex items-center gap-2 lg:gap-3">
               <ShareJobButton job={job} buttonSize="default" className="h-11 px-4 text-base" />
               {job.status === "open" && (
-                <Button
-                  onClick={handleApplyClick}
-                  disabled={!isHospitalAccount && (loading || hasApplied)}
-                  variant={isHospitalAccount ? "outline" : "default"}
-                  className="font-semibold px-6 py-2.5 lg:px-8 lg:py-3 h-auto lg:h-12 min-w-[120px] lg:min-w-[140px] text-base"
-                >
-                  {!isHospitalAccount && loading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Applying...
-                    </>
-                  ) : !isHospitalAccount && hasApplied ? (
-                    "Applied"
-                  ) : isHospitalAccount ? (
-                    "Your dashboard"
-                  ) : (
-                    "Apply now"
-                  )}
-                </Button>
+                !isHospitalAccount && hasApplied ? (
+                  <Button
+                    variant="outline"
+                    onClick={() => navigate("/dashboard")}
+                    className="font-semibold px-6 py-2.5 lg:px-8 lg:py-3 h-auto lg:h-12 min-w-[120px] lg:min-w-[140px] text-base"
+                  >
+                    Applied · View status
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={handleApplyClick}
+                    disabled={!isHospitalAccount && (loading || checksPending)}
+                    variant={isHospitalAccount ? "outline" : "default"}
+                    className="font-semibold px-6 py-2.5 lg:px-8 lg:py-3 h-auto lg:h-12 min-w-[120px] lg:min-w-[140px] text-base"
+                  >
+                    {!isHospitalAccount && loading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Applying...
+                      </>
+                    ) : isHospitalAccount ? (
+                      "Your dashboard"
+                    ) : (
+                      "Apply now"
+                    )}
+                  </Button>
+                )
               )}
             </div>
           </div>
@@ -535,15 +532,14 @@ export default function JobDetailsView({
                   Dashboard
                 </Button>
               </div>
-            ) : !showLoginPrompt &&
-            !canOpenApplyDialog(profileCompletion, job.id, resumeApplyParam) ? (
+            ) : !showLoginPrompt && missingFields !== null && missingFields.length > 0 ? (
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-foreground truncate">
                     Complete your profile to apply
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    You need {70 - profileCompletion}% more to unlock applications.
+                    Add {describeMissingApplyFields(missingFields)}.
                   </div>
                 </div>
                 <Button variant="outline" onClick={() => navigate("/profile")} className="h-11">
@@ -562,22 +558,30 @@ export default function JobDetailsView({
                 </div>
                 <div className="flex items-center gap-2">
                   <ShareJobButton job={job} buttonSize="default" />
-                  <Button
-                    onClick={handleApplyClick}
-                    disabled={loading || hasApplied}
-                    className={cn("h-12 px-6 font-semibold", showLoginPrompt ? "" : "")}
-                  >
-                    {loading ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Applying...
-                      </>
-                    ) : hasApplied ? (
-                      "Applied"
-                    ) : (
-                      "Apply"
-                    )}
-                  </Button>
+                  {hasApplied ? (
+                    <Button
+                      variant="outline"
+                      onClick={() => navigate("/dashboard")}
+                      className="h-12 px-5 font-semibold"
+                    >
+                      Applied · Status
+                    </Button>
+                  ) : (
+                    <Button
+                      onClick={handleApplyClick}
+                      disabled={loading || checksPending}
+                      className={cn("h-12 px-6 font-semibold", showLoginPrompt ? "" : "")}
+                    >
+                      {loading ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Applying...
+                        </>
+                      ) : (
+                        "Apply"
+                      )}
+                    </Button>
+                  )}
                 </div>
               </div>
             )}
@@ -597,8 +601,16 @@ export default function JobDetailsView({
           <div className="rounded-xl border border-border bg-muted/30 p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-foreground truncate">
-                  {job.hospital_profiles?.hospital_name || "Hospital"}
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-sm font-semibold text-foreground truncate">
+                    {job.hospital_profiles?.hospital_name || "Hospital"}
+                  </span>
+                  {job.hospital_profiles?.is_verified && (
+                    <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-600 flex-shrink-0">
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      Verified
+                    </span>
+                  )}
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                   <span>{format(new Date(job.shift_date), "EEE, MMM d")}</span>
@@ -640,6 +652,46 @@ export default function JobDetailsView({
                 Submit Application
               </Button>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Post-apply success — clear next steps instead of a dead end */}
+      <Dialog open={showSuccessDialog} onOpenChange={setShowSuccessDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <div className="mx-auto h-12 w-12 rounded-full bg-success/10 flex items-center justify-center mb-2">
+              <ShieldCheck className="h-6 w-6 text-success" />
+            </div>
+            <DialogTitle className="text-center">Application submitted</DialogTitle>
+            <DialogDescription className="text-center">
+              {job.hospital_profiles?.hospital_name || "The facility"} will review it and
+              contact you if selected — usually within a couple of days.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm">
+            <div className="font-medium text-foreground truncate">{job.title}</div>
+            <div className="text-muted-foreground mt-0.5">
+              {format(new Date(job.shift_date), "EEE, MMM d")} • {job.shift_start_time.slice(0, 5)} – {job.shift_end_time.slice(0, 5)} • ₹{job.compensation}/hr
+            </div>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2 pt-1">
+            <Button
+              className="flex-1"
+              onClick={() => {
+                setShowSuccessDialog(false);
+                navigate("/dashboard");
+              }}
+            >
+              Track application
+            </Button>
+            <Button
+              variant="outline"
+              className="flex-1"
+              onClick={() => setShowSuccessDialog(false)}
+            >
+              Browse more shifts
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

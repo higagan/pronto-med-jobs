@@ -12,6 +12,31 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "13.0.5"
   }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       applications: {
@@ -863,6 +888,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      hospital_received_application: {
+        Args: { _hospital_user: string; _professional_profile: string }
+        Returns: boolean
+      }
       link_anonymous_to_user: {
         Args: { p_anonymous_id: string; p_user_id: string }
         Returns: undefined
@@ -911,7 +940,7 @@ export type Database = {
     }
     Enums: {
       app_role: "hospital" | "professional" | "admin"
-      application_status: "pending" | "accepted" | "rejected"
+      application_status: "pending" | "accepted" | "rejected" | "withdrawn"
       blog_post_status: "draft" | "published"
       hospital_type:
         | "hospital"
@@ -1047,10 +1076,13 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       app_role: ["hospital", "professional", "admin"],
-      application_status: ["pending", "accepted", "rejected"],
+      application_status: ["pending", "accepted", "rejected", "withdrawn"],
       blog_post_status: ["draft", "published"],
       hospital_type: [
         "hospital",

@@ -42,7 +42,7 @@ interface ApplicationsTrackingProps {
 
 interface Application {
   id: string;
-  status: "pending" | "accepted" | "rejected";
+  status: "pending" | "accepted" | "rejected" | "withdrawn";
   cover_letter: string | null;
   created_at: string;
   updated_at: string;
@@ -74,6 +74,7 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
   const [selectedApplication, setSelectedApplication] = useState<Application | null>(null);
   const [showDetailsDialog, setShowDetailsDialog] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
+  const [confirmingWithdraw, setConfirmingWithdraw] = useState(false);
 
   useEffect(() => {
     if (professionalId) {
@@ -134,17 +135,23 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
   const handleWithdraw = async (applicationId: string) => {
     setWithdrawing(true);
     try {
-      const { error } = await supabase
+      // RLS only permits the owner to move pending → withdrawn.
+      const { data, error } = await supabase
         .from("applications")
-        .delete()
+        .update({ status: "withdrawn" })
         .eq("id", applicationId)
-        .eq("status", "pending"); // Only allow withdrawal of pending applications
+        .eq("status", "pending")
+        .select("id");
 
       if (error) throw error;
+      // RLS silently filters rows it won't update — verify something changed.
+      if (!data || data.length === 0) {
+        throw new Error("This application can no longer be withdrawn.");
+      }
 
       toast({
         title: "Application withdrawn",
-        description: "Your application has been successfully withdrawn.",
+        description: "The facility will see this application as withdrawn.",
       });
 
       fetchApplications();
@@ -176,6 +183,13 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
             Rejected
           </Badge>
         );
+      case "withdrawn":
+        return (
+          <Badge variant="outline" className="flex items-center gap-1 text-muted-foreground">
+            <XCircle className="h-3 w-3" />
+            Withdrawn
+          </Badge>
+        );
       default:
         return (
           <Badge variant="secondary" className="flex items-center gap-1">
@@ -192,6 +206,7 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
       pending: applications.filter(app => app.status === "pending").length,
       accepted: applications.filter(app => app.status === "accepted").length,
       rejected: applications.filter(app => app.status === "rejected").length,
+      withdrawn: applications.filter(app => app.status === "withdrawn").length,
     };
   };
 
@@ -262,6 +277,11 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
                   <SelectItem value="rejected">
                     Rejected ({statusCounts.rejected})
                   </SelectItem>
+                  {statusCounts.withdrawn > 0 && (
+                    <SelectItem value="withdrawn">
+                      Withdrawn ({statusCounts.withdrawn})
+                    </SelectItem>
+                  )}
                 </SelectContent>
               </Select>
             </div>
@@ -360,7 +380,13 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
       </Card>
 
       {/* Application Details Dialog */}
-      <Dialog open={showDetailsDialog} onOpenChange={setShowDetailsDialog}>
+      <Dialog
+        open={showDetailsDialog}
+        onOpenChange={(open) => {
+          setShowDetailsDialog(open);
+          if (!open) setConfirmingWithdraw(false);
+        }}
+      >
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           {selectedApplication && (
             <>
@@ -508,6 +534,20 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
                     </div>
                   )}
 
+                  {selectedApplication.status === "withdrawn" && (
+                    <div className="bg-muted rounded-lg p-4">
+                      <div className="flex items-start gap-2">
+                        <XCircle className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-semibold mb-1">Application Withdrawn</p>
+                          <p className="text-sm text-muted-foreground">
+                            You withdrew this application. The facility can see it was withdrawn.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {selectedApplication.status === "pending" && (
                     <div className="bg-muted rounded-lg p-4">
                       <div className="flex items-start gap-2">
@@ -533,21 +573,44 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
                 >
                   Close
                 </Button>
-                {selectedApplication.status === "pending" && (
+                {selectedApplication.status === "pending" && !confirmingWithdraw && (
                   <Button
-                    variant="destructive"
-                    onClick={() => handleWithdraw(selectedApplication.id)}
-                    disabled={withdrawing}
+                    variant="outline"
+                    className="text-destructive hover:text-destructive"
+                    onClick={() => setConfirmingWithdraw(true)}
                   >
-                    {withdrawing ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Withdrawing...
-                      </>
-                    ) : (
-                      "Withdraw Application"
-                    )}
+                    Withdraw Application
                   </Button>
+                )}
+                {selectedApplication.status === "pending" && confirmingWithdraw && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-muted-foreground hidden sm:inline">
+                      This can't be undone.
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setConfirmingWithdraw(false)}
+                      disabled={withdrawing}
+                    >
+                      Keep it
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => handleWithdraw(selectedApplication.id)}
+                      disabled={withdrawing}
+                    >
+                      {withdrawing ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Withdrawing...
+                        </>
+                      ) : (
+                        "Yes, withdraw"
+                      )}
+                    </Button>
+                  </div>
                 )}
               </div>
             </>

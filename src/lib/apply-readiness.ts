@@ -1,4 +1,49 @@
-import { shouldResumeApply } from "@/lib/auth-redirect";
+/**
+ * Apply gate — one rule for everyone.
+ *
+ * A professional can apply when the fields a hospital needs to act on an
+ * application are present: full name and specialization — exactly what the
+ * task-flow onboarding sheet collects, so users who finish onboarding pass
+ * the gate naturally, with no bypass paths. Blocked users are sent to the
+ * same onboarding sheet rather than shown a percentage.
+ */
+
+export interface ApplyGateProfile {
+  full_name?: string | null;
+}
+
+export interface ApplyGateProfessional {
+  specialization?: string | null;
+}
+
+const filled = (v: string | null | undefined) => !!v && v.toString().trim() !== "";
+
+/** Human-readable labels of the required fields that are still empty. */
+export function getMissingApplyFields(
+  profile: ApplyGateProfile | null | undefined,
+  professional: ApplyGateProfessional | null | undefined,
+): string[] {
+  const missing: string[] = [];
+  if (!filled(profile?.full_name)) missing.push("full name");
+  if (!filled(professional?.specialization)) missing.push("specialization");
+  return missing;
+}
+
+/** "your full name" / "your full name and specialization" */
+export function describeMissingApplyFields(missing: string[]): string {
+  if (missing.length === 0) return "";
+  if (missing.length === 1) return `your ${missing[0]}`;
+  return `your ${missing.slice(0, -1).join(", ")} and ${missing[missing.length - 1]}`;
+}
+
+export function canApply(missing: string[] | null): boolean {
+  return missing !== null && missing.length === 0;
+}
+
+// ── Task-flow completion flag ────────────────────────────────────────────
+// Set when the user finishes the minimal onboarding sheet mid-apply, so the
+// resumed flow can proceed without waiting on a refetch. The gate above is
+// the source of truth; this is a UX hint, not a bypass.
 
 const APPLY_READY_KEY = "mb_apply_onboarding_ready";
 
@@ -28,7 +73,6 @@ function removePersisted(key: string) {
   sessionStorage.removeItem(key);
 }
 
-/** User finished /complete-profile after Apply → Auth; skip optional profile % gate. */
 export function markApplyOnboardingReady() {
   setPersisted(APPLY_READY_KEY, "1");
 }
@@ -39,25 +83,4 @@ export function isApplyOnboardingReady(): boolean {
 
 export function clearApplyOnboardingReady() {
   removePersisted(APPLY_READY_KEY);
-}
-
-/**
- * Apply → Auth → Complete Profile users are application-ready.
- * Also true while resuming a pending apply (?apply=resume or stored intent).
- */
-export function shouldBypassProfileGateForApply(
-  jobId: string,
-  applyParam: string | null,
-): boolean {
-  if (shouldResumeApply(jobId, applyParam)) return true;
-  if (isApplyOnboardingReady()) return true;
-  return false;
-}
-
-export function canOpenApplyDialog(
-  profileCompletion: number,
-  jobId: string,
-  applyParam: string | null,
-): boolean {
-  return profileCompletion >= 70 || shouldBypassProfileGateForApply(jobId, applyParam);
 }

@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { saveJobApplyRedirect } from "@/lib/auth-redirect";
-import { canOpenApplyDialog, markApplyOnboardingReady } from "@/lib/apply-readiness";
+import { describeMissingApplyFields, getMissingApplyFields, markApplyOnboardingReady } from "@/lib/apply-readiness";
 import { track } from "@/lib/product-analytics";
 import { useTaskAuthFlow } from "@/hooks/useTaskAuthFlow";
 import { TaskAuthSheet } from "@/components/auth/TaskAuthSheet";
@@ -48,7 +48,8 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
   const [coverLetter, setCoverLetter] = useState("");
   const [hasApplied, setHasApplied] = useState(false);
   const [applicationCount, setApplicationCount] = useState(0);
-  const [profileCompletion, setProfileCompletion] = useState(100);
+  // null = profile check still loading; [] = ready to apply
+  const [missingFields, setMissingFields] = useState<string[] | null>(null);
   const taskAuth = useTaskAuthFlow();
 
   const openApplyDialog = useCallback(() => {
@@ -90,17 +91,7 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
             .eq("id", profData.user_id)
             .single();
 
-          const fields = [
-            userData?.full_name,
-            userData?.phone,
-            profData?.specialization,
-            profData?.experience_years,
-            profData?.qualifications,
-            profData?.bio,
-          ];
-          const filledFields = fields.filter(field => field && field.toString().trim() !== "").length;
-          const completion = Math.round((filledFields / fields.length) * 100);
-          setProfileCompletion(completion);
+          setMissingFields(getMissingApplyFields(userData, profData));
         }
       }
     };
@@ -142,7 +133,11 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
       }
 
       taskAuth.startApplyFlow(job, finishApplyTask);
-    } else if (!canOpenApplyDialog(profileCompletion, job.id, null)) {
+    } else if (missingFields === null) {
+      // Profile check still loading — ignore stray clicks.
+      return;
+    } else if (missingFields.length > 0) {
+      // Missing name/specialization — the onboarding sheet collects exactly these.
       taskAuth.startOnboardingOnly("apply", finishApplyTask, job);
     } else {
       openApplyDialog();
@@ -430,9 +425,9 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
 
           {!isHospital && job.status === "open" && (
             <div className="pt-4 border-t">
-              {!showLoginPrompt && profileCompletion < 70 && (
+              {!showLoginPrompt && missingFields !== null && missingFields.length > 0 && (
                 <p className="text-sm text-destructive text-center font-medium mb-3">
-                  Complete {70 - profileCompletion}% more of your profile to apply
+                  Add {describeMissingApplyFields(missingFields)} to apply
                 </p>
               )}
               {showLoginPrompt ? (
@@ -444,9 +439,9 @@ export default function JobCard({ job, isHospital, professionalId, onUpdate, sho
                   Apply Now
                 </Button>
               ) : (
-                <Button 
-                  onClick={handleApplyClick} 
-                  disabled={loading || hasApplied}
+                <Button
+                  onClick={handleApplyClick}
+                  disabled={loading || hasApplied || (!!professionalId && missingFields === null)}
                   className="w-full h-12 md:h-14 text-base md:text-lg font-bold rounded-xl"
                   size="lg"
                 >
