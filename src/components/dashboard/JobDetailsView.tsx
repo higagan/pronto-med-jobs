@@ -72,6 +72,7 @@ export default function JobDetailsView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [job?.id]);
   const [showApplyDialog, setShowApplyDialog] = useState(false);
+  const [showSuccessDialog, setShowSuccessDialog] = useState(false);
   const [coverLetter, setCoverLetter] = useState("");
   const [hasApplied, setHasApplied] = useState(false);
   // null = still loading the profile check; [] = ready to apply
@@ -256,13 +257,10 @@ export default function JobDetailsView({
 
       clearJobApplyContext();
 
-      toast({
-        title: "Application submitted!",
-        description: "The hospital will review your application.",
-      });
       setShowApplyDialog(false);
       setCoverLetter("");
       setHasApplied(true);
+      setShowSuccessDialog(true);
       onUpdate();
 
       if (job.slug) {
@@ -381,25 +379,33 @@ export default function JobDetailsView({
             <div className="flex-shrink-0 hidden lg:flex items-center gap-2 lg:gap-3">
               <ShareJobButton job={job} buttonSize="default" className="h-11 px-4 text-base" />
               {job.status === "open" && (
-                <Button
-                  onClick={handleApplyClick}
-                  disabled={!isHospitalAccount && (loading || hasApplied || checksPending)}
-                  variant={isHospitalAccount ? "outline" : "default"}
-                  className="font-semibold px-6 py-2.5 lg:px-8 lg:py-3 h-auto lg:h-12 min-w-[120px] lg:min-w-[140px] text-base"
-                >
-                  {!isHospitalAccount && loading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Applying...
-                    </>
-                  ) : !isHospitalAccount && hasApplied ? (
-                    "Applied"
-                  ) : isHospitalAccount ? (
-                    "Your dashboard"
-                  ) : (
-                    "Apply now"
-                  )}
-                </Button>
+                !isHospitalAccount && hasApplied ? (
+                  <Button
+                    variant="outline"
+                    onClick={() => navigate("/dashboard")}
+                    className="font-semibold px-6 py-2.5 lg:px-8 lg:py-3 h-auto lg:h-12 min-w-[120px] lg:min-w-[140px] text-base"
+                  >
+                    Applied · View status
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={handleApplyClick}
+                    disabled={!isHospitalAccount && (loading || checksPending)}
+                    variant={isHospitalAccount ? "outline" : "default"}
+                    className="font-semibold px-6 py-2.5 lg:px-8 lg:py-3 h-auto lg:h-12 min-w-[120px] lg:min-w-[140px] text-base"
+                  >
+                    {!isHospitalAccount && loading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Applying...
+                      </>
+                    ) : isHospitalAccount ? (
+                      "Your dashboard"
+                    ) : (
+                      "Apply now"
+                    )}
+                  </Button>
+                )
               )}
             </div>
           </div>
@@ -559,22 +565,30 @@ export default function JobDetailsView({
                 </div>
                 <div className="flex items-center gap-2">
                   <ShareJobButton job={job} buttonSize="default" />
-                  <Button
-                    onClick={handleApplyClick}
-                    disabled={loading || hasApplied || checksPending}
-                    className={cn("h-12 px-6 font-semibold", showLoginPrompt ? "" : "")}
-                  >
-                    {loading ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Applying...
-                      </>
-                    ) : hasApplied ? (
-                      "Applied"
-                    ) : (
-                      "Apply"
-                    )}
-                  </Button>
+                  {hasApplied ? (
+                    <Button
+                      variant="outline"
+                      onClick={() => navigate("/dashboard")}
+                      className="h-12 px-5 font-semibold"
+                    >
+                      Applied · Status
+                    </Button>
+                  ) : (
+                    <Button
+                      onClick={handleApplyClick}
+                      disabled={loading || checksPending}
+                      className={cn("h-12 px-6 font-semibold", showLoginPrompt ? "" : "")}
+                    >
+                      {loading ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Applying...
+                        </>
+                      ) : (
+                        "Apply"
+                      )}
+                    </Button>
+                  )}
                 </div>
               </div>
             )}
@@ -645,6 +659,46 @@ export default function JobDetailsView({
                 Submit Application
               </Button>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Post-apply success — clear next steps instead of a dead end */}
+      <Dialog open={showSuccessDialog} onOpenChange={setShowSuccessDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <div className="mx-auto h-12 w-12 rounded-full bg-success/10 flex items-center justify-center mb-2">
+              <ShieldCheck className="h-6 w-6 text-success" />
+            </div>
+            <DialogTitle className="text-center">Application submitted</DialogTitle>
+            <DialogDescription className="text-center">
+              {job.hospital_profiles?.hospital_name || "The facility"} will review it and
+              contact you if selected — usually within a couple of days.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm">
+            <div className="font-medium text-foreground truncate">{job.title}</div>
+            <div className="text-muted-foreground mt-0.5">
+              {format(new Date(job.shift_date), "EEE, MMM d")} • {job.shift_start_time.slice(0, 5)} – {job.shift_end_time.slice(0, 5)} • ₹{job.compensation}/hr
+            </div>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2 pt-1">
+            <Button
+              className="flex-1"
+              onClick={() => {
+                setShowSuccessDialog(false);
+                navigate("/dashboard");
+              }}
+            >
+              Track application
+            </Button>
+            <Button
+              variant="outline"
+              className="flex-1"
+              onClick={() => setShowSuccessDialog(false)}
+            >
+              Browse more shifts
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

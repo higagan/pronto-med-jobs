@@ -158,6 +158,8 @@ export default function ApplicationsList({
         return <Badge className="bg-success text-success-foreground">Accepted</Badge>;
       case "rejected":
         return <Badge variant="destructive">Rejected</Badge>;
+      case "withdrawn":
+        return <Badge variant="outline" className="text-muted-foreground">Withdrawn by applicant</Badge>;
       default:
         return <Badge variant="secondary">Pending</Badge>;
     }

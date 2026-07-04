@@ -888,6 +888,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      hospital_received_application: {
+        Args: { _hospital_user: string; _professional_profile: string }
+        Returns: boolean
+      }
       link_anonymous_to_user: {
         Args: { p_anonymous_id: string; p_user_id: string }
         Returns: undefined
@@ -936,7 +940,7 @@ export type Database = {
     }
     Enums: {
       app_role: "hospital" | "professional" | "admin"
-      application_status: "pending" | "accepted" | "rejected"
+      application_status: "pending" | "accepted" | "rejected" | "withdrawn"
       blog_post_status: "draft" | "published"
       hospital_type:
         | "hospital"
@@ -1078,7 +1082,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["hospital", "professional", "admin"],
-      application_status: ["pending", "accepted", "rejected"],
+      application_status: ["pending", "accepted", "rejected", "withdrawn"],
       blog_post_status: ["draft", "published"],
       hospital_type: [
         "hospital",
