@@ -2,8 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { track } from "@/lib/product-analytics";
 import { supabase } from "@/integrations/supabase/client";
-import { buildPostAuthReturnUrl, clearAuthRedirect, hasPendingApply, resolveReturnPath } from "@/lib/auth-redirect";
-import { markApplyOnboardingReady } from "@/lib/apply-readiness";
+import { buildPostAuthReturnUrl, clearAuthRedirect, resolveReturnPath } from "@/lib/auth-redirect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,6 +32,9 @@ export default function MinimalProfileDetails() {
   const [specialization, setSpecialization] = useState("");
   const [licenseId, setLicenseId] = useState("");
   const [experienceYears, setExperienceYears] = useState("");
+  const [phone, setPhone] = useState("");
+  // Phone-auth users already have a number on the account; email/Google users don't.
+  const [accountHasPhone, setAccountHasPhone] = useState(true);
 
   const specialtyOptions = roleCategory ? SPECIALTIES_BY_ROLE[roleCategory] : [];
 
@@ -42,6 +44,7 @@ export default function MinimalProfileDetails() {
       if (!session) {
         navigate("/auth");
       } else {
+        setAccountHasPhone(!!session.user.phone);
         track("profile_started", { path: "/complete-profile" });
       }
     });
@@ -69,7 +72,7 @@ export default function MinimalProfileDetails() {
           id: user.id,
           full_name: fullName,
           email: user.email || null,
-          phone: user.phone || null,
+          phone: user.phone || phone.trim() || null,
         });
 
       if (profileError) throw profileError;
@@ -125,10 +128,6 @@ export default function MinimalProfileDetails() {
         hasExperience: !!experienceYears,
       });
 
-      if (selectedRole === "professional" && hasPendingApply()) {
-        markApplyOnboardingReady();
-      }
-
       toast({
         title: "Profile completed!",
         description: "Your profile has been set up successfully.",
@@ -175,6 +174,24 @@ export default function MinimalProfileDetails() {
                 className="h-11"
               />
             </div>
+
+            {!accountHasPhone && (
+              <div className="space-y-2">
+                <Label htmlFor="phone" className="text-sm font-medium">Phone number</Label>
+                <Input
+                  id="phone"
+                  type="tel"
+                  placeholder="e.g. 98765 43210"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  required={selectedRole === "professional"}
+                  className="h-11"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Facilities use this to reach you about shifts. Never shown publicly.
+                </p>
+              </div>
+            )}
 
             <div className="space-y-3">
               <Label className="text-sm font-medium">Primary Role</Label>

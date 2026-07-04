@@ -12,7 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { User, Mail, Clock, FileText, Loader2, CheckCircle, XCircle } from "lucide-react";
+import { User, Mail, Clock, FileText, Loader2, CheckCircle, XCircle, ShieldCheck } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -36,6 +36,7 @@ interface Application {
     qualifications: string;
     bio: string;
     user_id: string;
+    verification_status?: string | null;
   };
   profiles: {
     full_name: string;
@@ -75,7 +76,8 @@ export default function ApplicationsList({
             experience_years,
             qualifications,
             bio,
-            user_id
+            user_id,
+            verification_status
           )
         `)
         .eq("job_id", jobId)
@@ -197,6 +199,16 @@ export default function ApplicationsList({
                           >
                             {application.profiles.full_name}
                           </Button>
+                          {application.professional_profiles.verification_status === "verified" ? (
+                            <Badge variant="success" className="ml-2 gap-1 align-middle">
+                              <ShieldCheck className="h-3 w-3" />
+                              Verified
+                            </Badge>
+                          ) : (
+                            <span className="ml-2 text-xs font-normal text-muted-foreground align-middle">
+                              Unverified
+                            </span>
+                          )}
                         </CardTitle>
                         <CardDescription>
                           {application.professional_profiles.specialization}

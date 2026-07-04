@@ -3,8 +3,9 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { saveJobApplyRedirect, consumePendingApply, shouldResumeApply, clearJobApplyContext } from "@/lib/auth-redirect";
 import {
-  canOpenApplyDialog,
-  clearApplyOnboardingReady,
+  canApply,
+  describeMissingApplyFields,
+  getMissingApplyFields,
 } from "@/lib/apply-readiness";
 import { track } from "@/lib/product-analytics";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import {
   MapPin,
   Loader2,
   Navigation,
+  ShieldCheck,
 } from "lucide-react";
 import ShareJobButton from "@/components/ShareJobButton";
 import { format } from "date-fns";
@@ -72,7 +74,11 @@ export default function JobDetailsView({
   const [showApplyDialog, setShowApplyDialog] = useState(false);
   const [coverLetter, setCoverLetter] = useState("");
   const [hasApplied, setHasApplied] = useState(false);
-  const [profileCompletion, setProfileCompletion] = useState(100);
+  // null = still loading the profile check; [] = ready to apply
+  const [missingFields, setMissingFields] = useState<string[] | null>(null);
+
+  // Gate checks are pending only for logged-in professionals
+  const checksPending = !showLoginPrompt && !isHospitalAccount && !!professionalId && missingFields === null;
 
   const clearResumeParam = () => {
     if (resumeApplyParam !== "resume") return;
@@ -81,7 +87,7 @@ export default function JobDetailsView({
     setSearchParams(next, { replace: true });
   };
 
-  const tryResumeApplyFlow = async (completion: number, alreadyApplied: boolean) => {
+  const tryResumeApplyFlow = async (missing: string[], alreadyApplied: boolean) => {
     if (!professionalId || !job?.id || alreadyApplied) return;
     if (!shouldResumeApply(job.id, resumeApplyParam)) return;
 
@@ -90,12 +96,12 @@ export default function JobDetailsView({
       track("apply_resumed_after_auth", {
         jobSlug: job.slug || job.id,
         jobTitle: job.title,
-        profileCompletion: completion,
+        missingApplyFields: missing.length,
         via: referralSource || "direct",
       });
     }
 
-    if (!canOpenApplyDialog(completion, job.id, resumeApplyParam)) {
+    if (missing.length > 0) {
       saveJobApplyRedirect(job);
       track("profile_started", {
         path: "/profile",
@@ -103,8 +109,8 @@ export default function JobDetailsView({
         jobSlug: job.slug || job.id,
       });
       toast({
-        title: "Complete your profile",
-        description: "Finish your profile to submit this application.",
+        title: "Almost there",
+        description: `Add ${describeMissingApplyFields(missing)} to submit this application.`,
       });
       navigate("/profile");
       clearResumeParam();
@@ -113,12 +119,6 @@ export default function JobDetailsView({
 
     track("application_dialog_opened", {
       jobSlug: job.slug || job.id,
-      profileCompletion: completion,
-      source: "auth_resume",
-    });
-    track("application_started", {
-      jobSlug: job.slug || job.id,
-      profileCompletion: completion,
       source: "auth_resume",
     });
     setShowApplyDialog(true);
@@ -151,26 +151,19 @@ export default function JobDetailsView({
             .eq("id", profData.user_id)
             .single();
 
-          const fields = [
-            userData?.full_name,
-            userData?.phone,
-            profData?.specialization,
-            profData?.experience_years,
-            profData?.qualifications,
-            profData?.bio,
-          ];
-          const filledFields = fields.filter(
-            (field) => field && field.toString().trim() !== ""
-          ).length;
-          const completion = Math.round((filledFields / fields.length) * 100);
-          setProfileCompletion(completion);
+          const missing = getMissingApplyFields(userData, profData);
+          setMissingFields(missing);
 
-          await tryResumeApplyFlow(completion, !!appData);
+          await tryResumeApplyFlow(missing, !!appData);
         }
       }
     };
 
-    checkProfileAndApplication();
+    checkProfileAndApplication().catch((error) => {
+      console.error("Error checking apply readiness:", error);
+      // Fail closed on the gate but tell the user, instead of guessing.
+      setMissingFields(null);
+    });
   }, [professionalId, job.id, resumeApplyParam]);
 
   const handleApplyClick = async () => {
@@ -183,7 +176,7 @@ export default function JobDetailsView({
       jobSlug: job.slug || job.id,
       jobTitle: job.title,
       loggedIn: !showLoginPrompt,
-      profileComplete: canOpenApplyDialog(profileCompletion, job.id, resumeApplyParam),
+      profileComplete: canApply(missingFields),
       via: referralSource || "direct",
     });
 
@@ -210,16 +203,18 @@ export default function JobDetailsView({
         description: "Please sign in to apply for this position.",
       });
       navigate("/auth");
-    } else if (!canOpenApplyDialog(profileCompletion, job.id, resumeApplyParam)) {
+    } else if (missingFields === null) {
+      // Profile check still loading — button should be disabled; ignore stray clicks.
+      return;
+    } else if (missingFields.length > 0) {
       track("profile_started", {
         path: "/profile",
         source: "apply_gate",
         jobSlug: job.slug || job.id,
       });
       toast({
-        title: "Complete your profile",
-        description:
-          "You need at least 70% profile completion to apply. Click here to complete your profile.",
+        title: "Almost there",
+        description: `Add ${describeMissingApplyFields(missingFields)} to apply.`,
         action: (
           <Button
             variant="outline"
@@ -229,16 +224,11 @@ export default function JobDetailsView({
             Complete Profile
           </Button>
         ),
-        duration: 5000,
+        duration: 8000,
       });
     } else {
       track("application_dialog_opened", {
         jobSlug: job.slug || job.id,
-        profileCompletion,
-      });
-      track("application_started", {
-        jobSlug: job.slug || job.id,
-        profileCompletion,
       });
       setShowApplyDialog(true);
     }
@@ -264,7 +254,6 @@ export default function JobDetailsView({
 
       // application_submitted is recorded by DB trigger (trg_application_submitted_analytics)
 
-      clearApplyOnboardingReady();
       clearJobApplyContext();
 
       toast({
@@ -365,6 +354,12 @@ export default function JobDetailsView({
                 ) : (
                   <span className="text-lg lg:text-xl font-semibold text-foreground">Hospital</span>
                 )}
+                {job.hospital_profiles?.is_verified && (
+                  <span className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-600">
+                    <ShieldCheck className="h-4 w-4" />
+                    Verified
+                  </span>
+                )}
               </div>
 
               {/* Location */}
@@ -388,7 +383,7 @@ export default function JobDetailsView({
               {job.status === "open" && (
                 <Button
                   onClick={handleApplyClick}
-                  disabled={!isHospitalAccount && (loading || hasApplied)}
+                  disabled={!isHospitalAccount && (loading || hasApplied || checksPending)}
                   variant={isHospitalAccount ? "outline" : "default"}
                   className="font-semibold px-6 py-2.5 lg:px-8 lg:py-3 h-auto lg:h-12 min-w-[120px] lg:min-w-[140px] text-base"
                 >
@@ -538,15 +533,14 @@ export default function JobDetailsView({
                   Dashboard
                 </Button>
               </div>
-            ) : !showLoginPrompt &&
-            !canOpenApplyDialog(profileCompletion, job.id, resumeApplyParam) ? (
+            ) : !showLoginPrompt && missingFields !== null && missingFields.length > 0 ? (
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-foreground truncate">
                     Complete your profile to apply
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    You need {70 - profileCompletion}% more to unlock applications.
+                    Add {describeMissingApplyFields(missingFields)}.
                   </div>
                 </div>
                 <Button variant="outline" onClick={() => navigate("/profile")} className="h-11">
@@ -567,7 +561,7 @@ export default function JobDetailsView({
                   <ShareJobButton job={job} buttonSize="default" />
                   <Button
                     onClick={handleApplyClick}
-                    disabled={loading || hasApplied}
+                    disabled={loading || hasApplied || checksPending}
                     className={cn("h-12 px-6 font-semibold", showLoginPrompt ? "" : "")}
                   >
                     {loading ? (
@@ -600,8 +594,16 @@ export default function JobDetailsView({
           <div className="rounded-xl border border-border bg-muted/30 p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-foreground truncate">
-                  {job.hospital_profiles?.hospital_name || "Hospital"}
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-sm font-semibold text-foreground truncate">
+                    {job.hospital_profiles?.hospital_name || "Hospital"}
+                  </span>
+                  {job.hospital_profiles?.is_verified && (
+                    <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-600 flex-shrink-0">
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      Verified
+                    </span>
+                  )}
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                   <span>{format(new Date(job.shift_date), "EEE, MMM d")}</span>

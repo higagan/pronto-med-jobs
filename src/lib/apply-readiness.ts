@@ -1,63 +1,42 @@
-import { shouldResumeApply } from "@/lib/auth-redirect";
-
-const APPLY_READY_KEY = "mb_apply_onboarding_ready";
-
-function setPersisted(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    /* private mode */
-  }
-  sessionStorage.setItem(key, value);
-}
-
-function getPersisted(key: string): string | null {
-  try {
-    return localStorage.getItem(key) ?? sessionStorage.getItem(key);
-  } catch {
-    return sessionStorage.getItem(key);
-  }
-}
-
-function removePersisted(key: string) {
-  try {
-    localStorage.removeItem(key);
-  } catch {
-    /* ignore */
-  }
-  sessionStorage.removeItem(key);
-}
-
-/** User finished /complete-profile after Apply → Auth; skip optional profile % gate. */
-export function markApplyOnboardingReady() {
-  setPersisted(APPLY_READY_KEY, "1");
-}
-
-export function isApplyOnboardingReady(): boolean {
-  return getPersisted(APPLY_READY_KEY) === "1";
-}
-
-export function clearApplyOnboardingReady() {
-  removePersisted(APPLY_READY_KEY);
-}
-
 /**
- * Apply → Auth → Complete Profile users are application-ready.
- * Also true while resuming a pending apply (?apply=resume or stored intent).
+ * Apply gate — one rule for everyone.
+ *
+ * A professional can apply when the fields a hospital needs to act on an
+ * application are present: name, phone, specialization. No percentage, no
+ * bypass paths: new signups and returning users pass through the same check,
+ * and blocked users are told exactly which fields are missing.
  */
-export function shouldBypassProfileGateForApply(
-  jobId: string,
-  applyParam: string | null,
-): boolean {
-  if (shouldResumeApply(jobId, applyParam)) return true;
-  if (isApplyOnboardingReady()) return true;
-  return false;
+
+export interface ApplyGateProfile {
+  full_name?: string | null;
+  phone?: string | null;
 }
 
-export function canOpenApplyDialog(
-  profileCompletion: number,
-  jobId: string,
-  applyParam: string | null,
-): boolean {
-  return profileCompletion >= 70 || shouldBypassProfileGateForApply(jobId, applyParam);
+export interface ApplyGateProfessional {
+  specialization?: string | null;
+}
+
+const filled = (v: string | null | undefined) => !!v && v.toString().trim() !== "";
+
+/** Human-readable labels of the required fields that are still empty. */
+export function getMissingApplyFields(
+  profile: ApplyGateProfile | null | undefined,
+  professional: ApplyGateProfessional | null | undefined,
+): string[] {
+  const missing: string[] = [];
+  if (!filled(profile?.full_name)) missing.push("full name");
+  if (!filled(profile?.phone)) missing.push("phone number");
+  if (!filled(professional?.specialization)) missing.push("specialization");
+  return missing;
+}
+
+/** "your phone number" / "your full name and phone number" / "…, … and …" */
+export function describeMissingApplyFields(missing: string[]): string {
+  if (missing.length === 0) return "";
+  if (missing.length === 1) return `your ${missing[0]}`;
+  return `your ${missing.slice(0, -1).join(", ")} and ${missing[missing.length - 1]}`;
+}
+
+export function canApply(missing: string[] | null): boolean {
+  return missing !== null && missing.length === 0;
 }
