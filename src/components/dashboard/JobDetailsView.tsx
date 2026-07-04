@@ -22,6 +22,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import ShareJobButton from "@/components/ShareJobButton";
+import SaveJobButton from "@/components/SaveJobButton";
 import { format } from "date-fns";
 import { calculateDistance, formatDistance, extractLocality } from "@/lib/distance";
 import { hospitalProfilePath } from "@/lib/hospital-types";
@@ -375,6 +376,7 @@ export default function JobDetailsView({
 
             {/* Actions - Top Right */}
             <div className="flex-shrink-0 hidden lg:flex items-center gap-2 lg:gap-3">
+              {!isHospitalAccount && <SaveJobButton jobId={job.id} jobSlug={job.slug} />}
               <ShareJobButton job={job} buttonSize="default" className="h-11 px-4 text-base" />
               {job.status === "open" && (
                 !isHospitalAccount && hasApplied ? (
@@ -562,6 +564,7 @@ export default function JobDetailsView({
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
+                  <SaveJobButton jobId={job.id} jobSlug={job.slug} variant="icon" />
                   <ShareJobButton job={job} buttonSize="default" />
                   {hasApplied ? (
                     <Button
