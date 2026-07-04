@@ -1,10 +1,9 @@
 {
-  "functions": {
-    "api/render.ts": { "includeFiles": "dist/**" },
-    "api/render-hospital.ts": { "includeFiles": "dist/**" }
-  },
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap.xml" },
+    { "source": "/jobs", "destination": "/api/render?path=/jobs" },
+    { "source": "/jobs/:slug", "destination": "/api/render?path=/jobs/:slug" },
+    { "source": "/hospitals/:slug", "destination": "/api/render-hospital?slug=:slug" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
   "redirects": [

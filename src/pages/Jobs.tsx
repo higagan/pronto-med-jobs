@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { PublicJobPost, PUBLIC_JOB_SELECT, PUBLIC_MARKETPLACE_ONLY, isPublishableMarketplaceJob } from "@/lib/job-types";
 import { buildPostAuthReturnUrl, hasPendingApply, resolveReturnPath } from "@/lib/auth-redirect";
+import { readJobSnapshot, readJobsSnapshot } from "@/lib/jobs-snapshot";
 import { buildJobDetailSEO, buildJobsListSEO } from "@/lib/job-seo";
 import { setSentryUser, captureSupabaseError } from "@/lib/sentry";
 import { jobMatchesRoleCategories } from "@/lib/healthcare-roles";
@@ -35,13 +36,20 @@ type LocationState = "idle" | "detecting" | "granted" | "denied";
 export default function Jobs() {
   const navigate = useNavigate();
   const { slug } = useParams<{ slug?: string }>();
-  const [jobs, setJobs] = useState<JobPost[]>([]);
-  const [filteredJobs, setFilteredJobs] = useState<JobPost[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Edge-rendered HTML inlines a shift snapshot — paint from it instantly
+  // and let the live fetch reconcile in the background. Absent in dev.
+  const [snapshotSeed] = useState(() => {
+    const list = readJobsSnapshot();
+    const detail = slug && !isLandingSlug(slug) ? readJobSnapshot(slug) : null;
+    return { list, detail };
+  });
+  const [jobs, setJobs] = useState<JobPost[]>(snapshotSeed.list ?? []);
+  const [filteredJobs, setFilteredJobs] = useState<JobPost[]>(snapshotSeed.list ?? []);
+  const [loading, setLoading] = useState(!snapshotSeed.list && !snapshotSeed.detail);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [showFilters, setShowFilters] = useState(false);
-  const [selectedJob, setSelectedJob] = useState<JobPost | null>(null);
+  const [selectedJob, setSelectedJob] = useState<JobPost | null>(snapshotSeed.detail);
   const [professionalId, setProfessionalId] = useState<string | undefined>(undefined);
   const [isHospitalAccount, setIsHospitalAccount] = useState(false);
   const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);

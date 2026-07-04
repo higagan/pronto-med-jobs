@@ -13,6 +13,16 @@ export default defineConfig(({ mode }) => ({
   build: {
     // Required for Sentry to upload readable source maps
     sourcemap: true,
+    rollupOptions: {
+      output: {
+        // Long-lived vendor chunks: repeat visitors keep these cached across
+        // app deploys, so only the (small) app chunks re-download.
+        manualChunks: {
+          "react-vendor": ["react", "react-dom", "react-router-dom"],
+          supabase: ["@supabase/supabase-js"],
+        },
+      },
+    },
   },
   plugins: [
     react(),

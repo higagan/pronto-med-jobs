@@ -1,87 +1,39 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+/**
+ * Edge SEO renderer for /hospitals/:slug — same fail-open contract as
+ * /api/render: any error returns the plain SPA shell, never a 500.
+ */
 import {
-  fetchHospitalProfileBySlug,
-} from "./_lib/hospital-data.js";
-import { resolveIndexHtml, resolveRequestPath } from "./_lib/index-html.js";
+  fetchIndexHtml,
+  htmlResponse,
+  injectHead,
+  resolveOriginalPath,
+  restRpc,
+  type HeadMeta,
+} from "./_lib/edge-seo.js";
 import { buildHospitalSEO } from "../src/lib/hospital-seo.js";
+import { parseHospitalProfilePayload } from "../src/lib/hospital-types.js";
 
-function escapeAttr(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
+export const config = { runtime: "edge" };
 
-const DEFAULT_OG_IMAGE = "https://medibrick.com/favicon.png";
-
-interface HeadMeta {
-  title: string;
-  description: string;
-  canonical: string;
-  ogImage?: string;
-  jsonLd?: object | object[];
-}
-
-function buildHeadTags({ title, description, canonical, ogImage, jsonLd }: HeadMeta): string {
-  const image = ogImage || DEFAULT_OG_IMAGE;
-  const jsonLdBlocks = jsonLd
-    ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd])
-        .map((b) => `  <script type="application/ld+json">${JSON.stringify(b)}</script>`)
-        .join("\n")
-    : "";
-
-  return `  <title>${escapeAttr(title)}</title>
-  <meta name="description" content="${escapeAttr(description)}" />
-  <link rel="canonical" href="${escapeAttr(canonical)}" />
-  <meta property="og:title" content="${escapeAttr(title)}" />
-  <meta property="og:description" content="${escapeAttr(description)}" />
-  <meta property="og:url" content="${escapeAttr(canonical)}" />
-  <meta property="og:type" content="website" />
-  <meta property="og:image" content="${escapeAttr(image)}" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="${escapeAttr(title)}" />
-  <meta name="twitter:description" content="${escapeAttr(description)}" />
-  <meta name="twitter:image" content="${escapeAttr(image)}" />
-${jsonLdBlocks}`;
-}
-
-function injectHead(html: string, meta: HeadMeta): string {
-  const newTags = buildHeadTags(meta);
-  return html.replace(
-    /(<head[^>]*>)([\s\S]*?)(<\/head>)/i,
-    (_, openTag, body: string, closeTag) => {
-      const cleaned = body
-        .replace(/<title[^>]*>[\s\S]*?<\/title>/gi, "")
-        .replace(/<meta\s[^>]*name=["']description["'][^>]*\/?>/gi, "")
-        .replace(/<link\s[^>]*rel=["']canonical["'][^>]*\/?>/gi, "")
-        .replace(/<meta\s[^>]*property=["']og:[^"']*["'][^>]*\/?>/gi, "")
-        .replace(/<meta\s[^>]*name=["']twitter:[^"']*["'][^>]*\/?>/gi, "")
-        .replace(/<script\s[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi, "");
-      return `${openTag}\n${newTags}\n${cleaned}${closeTag}`;
-    }
-  );
-}
-
-export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const path = resolveRequestPath(req, "/hospitals");
+export default async function handler(req: Request): Promise<Response> {
+  const shell = await fetchIndexHtml(req.url);
 
   try {
-    const match = path.match(/^\/hospitals\/([^/]+)\/?$/);
-    if (!match) {
-      res.status(404).send("Not found");
-      return;
-    }
+    const url = new URL(req.url);
+    const fromQuery = url.searchParams.get("slug");
+    const path = resolveOriginalPath(req, "/hospitals");
+    const fromPath = path.match(/^\/hospitals\/([^/]+)$/)?.[1];
+    const slug = fromQuery || (fromPath ? decodeURIComponent(fromPath) : null);
 
-    const slug = decodeURIComponent(match[1]);
-    const payload = await fetchHospitalProfileBySlug(slug);
+    if (!slug) return htmlResponse(shell, 200, 60);
 
-    if (!payload) {
-      res.status(404).send("Hospital not found");
-      return;
-    }
+    const raw = await restRpc<Record<string, unknown>>("get_hospital_public_profile", {
+      p_slug: slug,
+    });
+    if (!raw) return htmlResponse(shell, 404, 60);
+
+    const payload = parseHospitalProfilePayload(raw);
+    if (!payload?.profile) return htmlResponse(shell, 404, 60);
 
     const { profile: hospital, openJobs: jobs, reviews, stats } = payload;
     const seo = buildHospitalSEO(hospital, { ...stats, openJobs: jobs.length }, reviews);
@@ -92,15 +44,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ogImage: seo.ogImage,
       jsonLd: seo.jsonLd,
     };
-
-    const html = injectHead(await resolveIndexHtml(req), meta);
-    res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
-    res.status(200).send(html);
+    return htmlResponse(injectHead(shell, meta), 200, 300);
   } catch (err) {
-    console.error("[render-hospital] error:", err);
-    const indexHtml = await resolveIndexHtml(req);
-    res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.status(200).send(indexHtml);
+    console.error("[render-hospital:edge] fail-open:", err);
+    return htmlResponse(shell, 200, 60);
   }
 }
