@@ -359,17 +359,20 @@ export default function JobDetailsView({
                 )}
               </div>
 
-              {/* Location */}
-              <div className="flex items-center gap-2 text-sm lg:text-base">
-                <MapPin className="h-4 w-4 lg:h-5 lg:w-5 text-muted-foreground" />
-                <span className={distance !== null ? "text-primary font-semibold" : "text-muted-foreground"}>
-                  {getLocationDisplay()}
-                </span>
-                {job.hospital_profiles?.address && (
-                  <span className="text-muted-foreground/50">•</span>
-                )}
-                {job.hospital_profiles?.address && (
-                  <span className="text-muted-foreground">{job.hospital_profiles.address}</span>
+              {/* Location — one line: distance + address when we know it, else just the address */}
+              <div className="flex items-start gap-2 text-sm lg:text-base">
+                <MapPin className="h-4 w-4 lg:h-5 lg:w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
+                {distance !== null ? (
+                  <span className="min-w-0">
+                    <span className="text-primary font-semibold">{getLocationDisplay()}</span>
+                    {job.hospital_profiles?.address && (
+                      <span className="text-muted-foreground"> · {job.hospital_profiles.address}</span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground min-w-0">
+                    {job.hospital_profiles?.address || getLocationDisplay()}
+                  </span>
                 )}
               </div>
             </div>
@@ -564,8 +567,8 @@ export default function JobDetailsView({
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <SaveJobButton jobId={job.id} jobSlug={job.slug} variant="icon" />
-                  <ShareJobButton job={job} buttonSize="default" />
+                  <SaveJobButton jobId={job.id} jobSlug={job.slug} variant="icon" className="h-12 w-11" />
+                  <ShareJobButton job={job} buttonSize="icon" iconOnly className="[&>button]:h-12 [&>button]:w-11" />
                   {hasApplied ? (
                     <Button
                       variant="outline"
