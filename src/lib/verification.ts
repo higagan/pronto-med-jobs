@@ -36,6 +36,35 @@ export function normalizeVerificationStatus(value: unknown): VerificationStatus 
 
 const BUCKET = "verification-docs";
 
+export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024; // matches bucket file_size_limit
+const ALLOWED_DOCUMENT_TYPES = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/heic",
+  "image/heif",
+]);
+
+/** Returns a user-facing error, or null if the file is acceptable. */
+export function validateVerificationDocument(file: File): string | null {
+  if (file.size > MAX_DOCUMENT_BYTES) {
+    const mb = (file.size / (1024 * 1024)).toFixed(1);
+    return `File is ${mb} MB — the limit is 10 MB. Try a photo or compressed PDF.`;
+  }
+  // Some platforms report an empty type for HEIC etc.; fall back to extension.
+  if (file.type && !ALLOWED_DOCUMENT_TYPES.has(file.type)) {
+    return "Upload a PDF or an image (JPG, PNG, WebP, HEIC).";
+  }
+  if (!file.type) {
+    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+    if (!["pdf", "jpg", "jpeg", "png", "webp", "heic", "heif"].includes(ext)) {
+      return "Upload a PDF or an image (JPG, PNG, WebP, HEIC).";
+    }
+  }
+  return null;
+}
+
 /** Upload a credential document to the user's private folder, returning its storage path. */
 export async function uploadVerificationDocument(userId: string, file: File): Promise<string> {
   const ext = file.name.split(".").pop()?.toLowerCase() || "pdf";
@@ -63,6 +92,23 @@ export async function submitVerification(
     })
     .eq("user_id", userId);
   if (error) throw error;
+}
+
+/**
+ * Withdraw a pending submission so the user can fix a mistake without
+ * waiting for a rejection. The DB trigger permits owner pending → unverified.
+ */
+export async function withdrawVerificationSubmission(userId: string): Promise<void> {
+  const { data, error } = await supabase
+    .from("professional_profiles")
+    .update({ verification_status: "unverified" })
+    .eq("user_id", userId)
+    .eq("verification_status", "pending")
+    .select("id");
+  if (error) throw error;
+  if (!data || data.length === 0) {
+    throw new Error("This submission can no longer be withdrawn.");
+  }
 }
 
 export interface PendingVerification {

@@ -22,6 +22,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import ShareJobButton from "@/components/ShareJobButton";
+import SaveJobButton from "@/components/SaveJobButton";
 import { format } from "date-fns";
 import { calculateDistance, formatDistance, extractLocality } from "@/lib/distance";
 import { hospitalProfilePath } from "@/lib/hospital-types";
@@ -264,14 +265,19 @@ export default function JobDetailsView({
       }
     } catch (error: any) {
       const isDuplicate = error.message?.includes("duplicate") || error.code === "23505";
+      const isStale = /no longer open|already passed|no longer exists/i.test(error.message || "");
       toast({
-        title: isDuplicate ? "Already applied" : "Error",
+        title: isDuplicate ? "Already applied" : isStale ? "Shift unavailable" : "Error",
         description: isDuplicate
           ? "You've already applied to this shift."
           : error.message || "Failed to submit application",
         variant: "destructive",
       });
       if (isDuplicate) setHasApplied(true);
+      if (isStale) {
+        setShowApplyDialog(false);
+        onUpdate(); // refresh the listing so the closed shift disappears
+      }
     } finally {
       setLoading(false);
     }
@@ -353,23 +359,27 @@ export default function JobDetailsView({
                 )}
               </div>
 
-              {/* Location */}
-              <div className="flex items-center gap-2 text-sm lg:text-base">
-                <MapPin className="h-4 w-4 lg:h-5 lg:w-5 text-muted-foreground" />
-                <span className={distance !== null ? "text-primary font-semibold" : "text-muted-foreground"}>
-                  {getLocationDisplay()}
-                </span>
-                {job.hospital_profiles?.address && (
-                  <span className="text-muted-foreground/50">•</span>
-                )}
-                {job.hospital_profiles?.address && (
-                  <span className="text-muted-foreground">{job.hospital_profiles.address}</span>
+              {/* Location — one line: distance + address when we know it, else just the address */}
+              <div className="flex items-start gap-2 text-sm lg:text-base">
+                <MapPin className="h-4 w-4 lg:h-5 lg:w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
+                {distance !== null ? (
+                  <span className="min-w-0">
+                    <span className="text-primary font-semibold">{getLocationDisplay()}</span>
+                    {job.hospital_profiles?.address && (
+                      <span className="text-muted-foreground"> · {job.hospital_profiles.address}</span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground min-w-0">
+                    {job.hospital_profiles?.address || getLocationDisplay()}
+                  </span>
                 )}
               </div>
             </div>
 
             {/* Actions - Top Right */}
             <div className="flex-shrink-0 hidden lg:flex items-center gap-2 lg:gap-3">
+              {!isHospitalAccount && <SaveJobButton jobId={job.id} jobSlug={job.slug} />}
               <ShareJobButton job={job} buttonSize="default" className="h-11 px-4 text-base" />
               {job.status === "open" && (
                 !isHospitalAccount && hasApplied ? (
@@ -557,7 +567,8 @@ export default function JobDetailsView({
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <ShareJobButton job={job} buttonSize="default" />
+                  <SaveJobButton jobId={job.id} jobSlug={job.slug} variant="icon" className="h-12 w-11" />
+                  <ShareJobButton job={job} buttonSize="icon" iconOnly className="[&>button]:h-12 [&>button]:w-11" />
                   {hasApplied ? (
                     <Button
                       variant="outline"
@@ -632,10 +643,16 @@ export default function JobDetailsView({
                 onChange={(e) => setCoverLetter(e.target.value)}
                 placeholder="Optional: availability, relevant unit experience, certifications…"
                 rows={5}
+                maxLength={500}
               />
-              <p className="text-xs text-muted-foreground">
-                Keep it short. Facilities respond faster to clear availability and relevant experience.
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">
+                  Keep it short. Facilities respond faster to clear availability and relevant experience.
+                </p>
+                <span className={`text-xs flex-shrink-0 ${coverLetter.length >= 450 ? "text-warning font-medium" : "text-muted-foreground/60"}`}>
+                  {coverLetter.length}/500
+                </span>
+              </div>
             </div>
             <div className="flex justify-end gap-3">
               <Button

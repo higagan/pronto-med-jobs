@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import ApplicationsTracking from "./ApplicationsTracking";
 import ProfileCompletionCard from "./ProfileCompletionCard";
 import ProfessionalVerificationCard from "./ProfessionalVerificationCard";
+import SavedShiftsCard from "./SavedShiftsCard";
 import { Badge } from "@/components/ui/badge";
 import { ShieldCheck } from "lucide-react";
 import { normalizeVerificationStatus, VERIFICATION_META } from "@/lib/verification";
@@ -187,6 +188,9 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
             </CardContent>
           </Card>
         </div>
+
+        {/* Saved shifts — renders nothing when empty */}
+        <SavedShiftsCard userId={user.id} />
 
         {/* My Applications — the hero section */}
         {professionalProfile?.id ? (

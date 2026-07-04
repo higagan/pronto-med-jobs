@@ -24,6 +24,8 @@ interface ShareJobButtonProps {
   className?: string;
   /** Size passed to the trigger Button. Default "sm" for desktop header; use "default" in mobile bottom bar for a 40px touch target. */
   buttonSize?: "default" | "sm" | "lg" | "icon";
+  /** Icon-only trigger for tight layouts (e.g. the mobile sticky bar). */
+  iconOnly?: boolean;
 }
 
 interface ShareChannel {
@@ -34,7 +36,7 @@ interface ShareChannel {
   action: () => void;
 }
 
-export default function ShareJobButton({ job, className, buttonSize = "sm" }: ShareJobButtonProps) {
+export default function ShareJobButton({ job, className, buttonSize = "sm", iconOnly = false }: ShareJobButtonProps) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -150,7 +152,7 @@ export default function ShareJobButton({ job, className, buttonSize = "sm" }: Sh
         aria-label="Share this job"
       >
         <Share2 className="h-4 w-4" />
-        Share
+        {!iconOnly && "Share"}
       </Button>
 
       {/* Fallback sheet for non-native share (desktop) */}
