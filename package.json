@@ -15,7 +15,10 @@
     "review:test-apply-readiness": "node scripts/product-review/test-apply-readiness.mjs",
     "review:test-product-events": "node scripts/product-review/test-product-events.mjs",
     "review:verify": "node scripts/product-review/run-manual-verification.mjs",
-    "review:gallery": "node scripts/product-review/build-gallery.mjs"
+    "review:gallery": "node scripts/product-review/build-gallery.mjs",
+    "review:audit-auth": "node scripts/product-review/deep-page-audit-auth.mjs",
+    "review:audit-jobs": "node scripts/product-review/deep-page-audit-jobs.mjs",
+    "review:audit-home": "node scripts/product-review/deep-page-audit-home.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

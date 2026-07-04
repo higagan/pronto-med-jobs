@@ -7,7 +7,6 @@ import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import HospitalSettings from "./pages/HospitalSettings";
-import SelectRole from "./pages/SelectRole";
 import MinimalProfileDetails from "./pages/MinimalProfileDetails";
 import Jobs from "./pages/Jobs";
 import ProfessionalProfile from "./pages/ProfessionalProfile";
@@ -29,6 +28,10 @@ import HowItWorks from "./pages/HowItWorks";
 import VerificationProcess from "./pages/VerificationProcess";
 import JobsLanding from "./pages/JobsLanding";
 import NavigationReview from "./pages/dev/NavigationReview";
+import LogoComparison from "./pages/dev/LogoComparison";
+import PostShiftEntry from "./pages/PostShiftEntry";
+import Terms from "./pages/Terms";
+import Privacy from "./pages/Privacy";
 
 const queryClient = new QueryClient();
 
@@ -49,7 +52,7 @@ const App = () => (
           <Route path="/auth" element={<Auth />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/dashboard/settings" element={<HospitalSettings />} />
-          <Route path="/select-role" element={<SelectRole />} />
+          <Route path="/select-role" element={<Navigate to="/complete-profile" replace />} />
           <Route path="/complete-profile" element={<MinimalProfileDetails />} />
           <Route path="/jobs" element={<Jobs />} />
           <Route path="/jobs/landing/:segment" element={<JobsLanding />} />
@@ -72,9 +75,16 @@ const App = () => (
           <Route path="/for-hospitals" element={<ForHospitals />} />
           <Route path="/for-professionals" element={<ForProfessionals />} />
           <Route path="/how-it-works" element={<HowItWorks />} />
+          <Route path="/verification" element={<Navigate to="/verification-process" replace />} />
           <Route path="/verification-process" element={<VerificationProcess />} />
+          <Route path="/post-a-shift" element={<PostShiftEntry />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/privacy" element={<Privacy />} />
           {import.meta.env.DEV ? (
-            <Route path="/dev/navigation-review" element={<NavigationReview />} />
+            <>
+              <Route path="/dev/navigation-review" element={<NavigationReview />} />
+              <Route path="/dev/logo-comparison" element={<LogoComparison />} />
+            </>
           ) : null}
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />

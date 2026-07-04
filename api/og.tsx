@@ -1,6 +1,8 @@
 import { ImageResponse } from "@vercel/og";
 import React from "react";
 
+import { SITE_NAME } from "../src/lib/brand.js";
+
 export const config = { runtime: "edge" };
 
 const h = React.createElement;
@@ -35,7 +37,7 @@ export default function handler(req: Request) {
           },
             h("div", { style: { width: "18px", height: "18px", backgroundColor: "#0A0F0E", borderRadius: "4px" } }),
           ),
-          h("span", { style: { color: "#00D4AA", fontSize: "22px", fontWeight: 700 } }, "MediBricks"),
+          h("span", { style: { color: "#00D4AA", fontSize: "22px", fontWeight: 700 } }, SITE_NAME),
         ),
         h("div", { style: { display: "flex", flexDirection: "column", gap: "12px" } },
           h("div", {
@@ -116,7 +118,7 @@ export default function handler(req: Request) {
         ),
         h("span", {
           style: { color: "#00D4AA", fontSize: "22px", fontWeight: 700, letterSpacing: "0.5px" },
-        }, "MediBricks"),
+        }, SITE_NAME),
       ),
 
       // ── Middle: job info ──────────────────────────────────────

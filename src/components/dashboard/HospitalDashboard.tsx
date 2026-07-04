@@ -11,9 +11,9 @@ import PostShiftSuccessDialog, { type PostedShiftSummary } from "./PostShiftSucc
 import { resolveJobRoleCategory } from "@/lib/healthcare-roles";
 import { HospitalProfileMissingFields } from "./HospitalProfileMissingFields";
 import {
-  getPostingBlockerLabels,
   isHospitalProfileReadyForPosting,
 } from "@/lib/hospital-profile-readiness";
+import { clearPostShiftIntent } from "@/lib/auth-redirect";
 import { HospitalDashboardShell } from "./hospital/HospitalDashboardShell";
 import { HospitalKpiCards } from "./hospital/HospitalKpiCards";
 import { HospitalShiftsTable, type HospitalShiftRow } from "./hospital/HospitalShiftsTable";
@@ -157,10 +157,6 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
   };
 
   const handleDuplicateShift = (job: HospitalShiftRow) => {
-    if (!profileReady) {
-      blockPostShift();
-      return;
-    }
     setDuplicateSeed({
       title: job.title,
       roleCategory: resolveJobRoleCategory(job),
@@ -175,27 +171,8 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
     setShowPostDialog(true);
   };
 
-  const openSettings = (edit = false) => {
-    navigate(edit ? "/dashboard/settings?edit=1" : "/dashboard/settings");
-  };
-
-  const blockPostShift = () => {
-    const blockers = getPostingBlockerLabels(hospitalProfile);
-    toast({
-      title: "Complete your hospital profile",
-      description: blockers.length
-        ? `Missing: ${blockers.join(", ")}`
-        : "Please add your hospital address before posting shifts.",
-      variant: "destructive",
-    });
-    openSettings(true);
-  };
-
   const tryOpenPostDialog = () => {
-    if (!profileReady) {
-      blockPostShift();
-      return;
-    }
+    clearPostShiftIntent();
     setDuplicateSeed(null);
     setShowPostDialog(true);
   };
@@ -249,16 +226,16 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
             <div className="flex-1 min-w-0 space-y-3">
               <div>
                 <p className="font-medium text-foreground text-sm">
-                  Complete your profile to start posting shifts
+                  Pin your location when you post
                 </p>
                 <p className="text-sm text-muted-foreground mt-0.5">
-                  Add your hospital name and pick a verified address from the dropdown.
+                  You can post a shift now — we'll ask for your hospital address in the form.
                 </p>
               </div>
               <HospitalProfileMissingFields profile={hospitalProfile} postingOnly />
             </div>
-            <Button size="sm" onClick={() => openSettings(true)} className="flex-shrink-0">
-              Complete now
+            <Button size="sm" onClick={tryOpenPostDialog} className="flex-shrink-0">
+              Post a shift
             </Button>
           </div>
         )}

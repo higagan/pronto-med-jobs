@@ -1,6 +1,5 @@
 import { Building2, CheckCircle2, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import ShareHospitalButton from "@/components/ShareHospitalButton";
 import { HospitalStatCard } from "@/components/hospital/HospitalSection";
 import type { HospitalPublicStats, PublicHospitalProfile } from "@/lib/hospital-types";
 import { formatHospitalType } from "@/lib/hospital-types";
@@ -8,17 +7,15 @@ import { formatHospitalType } from "@/lib/hospital-types";
 export function HospitalProfileHero({
   hospital,
   stats,
-  pageSlug,
   onViewShifts,
   followControl,
-  shareControl,
+  showMobileActions = false,
 }: {
   hospital: PublicHospitalProfile;
   stats: HospitalPublicStats;
-  pageSlug: string;
   onViewShifts: () => void;
   followControl?: React.ReactNode;
-  shareControl?: React.ReactNode;
+  showMobileActions?: boolean;
 }) {
   const locationParts = [hospital.city, hospital.state].filter(Boolean).join(", ");
   const established =
@@ -103,20 +100,14 @@ export function HospitalProfileHero({
           <HospitalStatCard label="Open shifts" value={String(stats.openJobs)} />
         </div>
 
-        <div className="flex flex-wrap gap-2 mt-4 lg:hidden">
-          <Button onClick={onViewShifts} className="flex-1 min-w-[140px]">
-            {stats.openJobs > 0 ? `View ${stats.openJobs} open shift${stats.openJobs === 1 ? "" : "s"}` : "View shifts"}
-          </Button>
-          {followControl}
-          {shareControl ?? (
-            <ShareHospitalButton
-              hospitalName={hospital.hospital_name}
-              slug={pageSlug}
-              city={hospital.city}
-              variant="outline"
-            />
-          )}
-        </div>
+        {showMobileActions && (
+          <div className="flex flex-wrap gap-2 mt-4">
+            <Button onClick={onViewShifts} className="flex-1 min-w-[140px]">
+              {stats.openJobs > 0 ? `View ${stats.openJobs} open shift${stats.openJobs === 1 ? "" : "s"}` : "View shifts"}
+            </Button>
+            {followControl}
+          </div>
+        )}
       </div>
     </header>
   );

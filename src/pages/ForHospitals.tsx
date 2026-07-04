@@ -1,9 +1,10 @@
 import { useNavigate, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { ArrowRight, Building2, CheckCircle2 } from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import Navigation from "@/components/Navigation";
+import MarketingFooter from "@/components/MarketingFooter";
 import SEO from "@/components/SEO";
+import { navigateToPostShiftAuth } from "@/lib/post-shift-nav";
 
 const BENEFITS = [
   { title: "Fill staffing gaps quickly", desc: "Post a shift and start receiving applications from verified professionals within hours." },
@@ -18,27 +19,28 @@ export default function ForHospitals() {
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title="For Hospitals & Clinics — Post Shifts on MediBricks"
-        description="Post healthcare shifts on MediBricks and access verified doctors, nurses, AYUSH practitioners and technicians across India. Fill staffing gaps fast, on your terms."
+        title="For Hospitals & Clinics — Post Shifts on MediBrick"
+        description="Post healthcare shifts on MediBrick and access verified doctors, nurses, AYUSH practitioners and technicians across India. Fill staffing gaps fast, on your terms."
         path="/for-hospitals"
       />
       <Navigation />
 
-      <section className="bg-gradient-to-br from-primary/10 via-background to-secondary/5 py-20">
-        <div className="container mx-auto px-6 max-w-4xl text-center space-y-5">
-          <Badge variant="secondary" className="mx-auto w-fit">For Hospitals & Clinics</Badge>
-          <h1 className="text-3xl md:text-5xl font-semibold font-heading text-primary leading-tight">
+      <section className="border-b border-border hero-marketplace">
+        <div className="container mx-auto px-6 py-16 md:py-24 max-w-3xl">
+          <p className="text-xs font-semibold uppercase tracking-widest text-secondary mb-4">
+            For hospitals & clinics
+          </p>
+          <h1 className="font-heading font-extrabold text-foreground leading-tight mb-5">
             Staff your facility with verified healthcare professionals.
           </h1>
-          <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto">
-            MediBricks gives hospitals, clinics and diagnostic centres a faster, cleaner way to
+          <p className="text-base md:text-lg text-muted-foreground leading-relaxed max-w-2xl mb-8">
+            MediBrick gives hospitals, clinics and diagnostic centres a faster, cleaner way to
             fill shifts — without agency overhead or hiring drag.
           </p>
-          <div className="flex flex-wrap gap-3 justify-center pt-2">
-            <Button size="lg" onClick={() => navigate("/auth")} className="group">
-              <Building2 className="mr-2 h-5 w-5" />
-              Post a Shift
-              <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+          <div className="flex flex-wrap gap-3">
+            <Button size="lg" onClick={() => navigateToPostShiftAuth(navigate)} className="group">
+              Post a shift
+              <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
             </Button>
             <Button size="lg" variant="outline" asChild>
               <Link to="/how-it-works">How it works</Link>
@@ -47,31 +49,39 @@ export default function ForHospitals() {
         </div>
       </section>
 
-      <section className="py-20">
+      <section className="py-20 md:py-28">
         <div className="container mx-auto px-6 max-w-5xl">
-          <div className="text-center mb-12 space-y-2">
-            <h2 className="text-2xl md:text-3xl font-semibold font-heading text-primary">
-              Why hospitals choose MediBricks
+          <div className="mb-12 max-w-xl">
+            <p className="text-xs font-mono-data uppercase tracking-widest text-muted-foreground mb-3">
+              Why MediBrick
+            </p>
+            <h2 className="font-heading font-bold text-foreground">
+              Built for facilities that can&apos;t afford staffing gaps.
             </h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {BENEFITS.map((b) => (
-              <div key={b.title} className="rounded-2xl bg-card border border-primary/10 p-6 shadow-sm">
+              <div key={b.title} className="rounded-[14px] border border-border bg-card p-6">
                 <div className="flex items-start gap-3">
-                  <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0 mt-1" />
+                  <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-1" />
                   <div>
-                    <div className="font-semibold text-primary mb-1">{b.title}</div>
+                    <div className="font-medium text-foreground mb-1 text-sm">{b.title}</div>
                     <p className="text-sm text-muted-foreground leading-relaxed">{b.desc}</p>
                   </div>
                 </div>
               </div>
             ))}
           </div>
-          <div className="text-center mt-10">
-            <Button size="lg" onClick={() => navigate("/auth")}>Post a Shift</Button>
+          <div className="mt-12">
+            <Button size="lg" onClick={() => navigateToPostShiftAuth(navigate)}>
+              Post a shift
+              <ArrowRight className="h-4 w-4" />
+            </Button>
           </div>
         </div>
       </section>
+
+      <MarketingFooter />
     </div>
   );
 }

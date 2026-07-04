@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SITE_NAME } from "@/lib/brand";
 import { track } from "@/lib/product-analytics";
 import {
   Share2,
@@ -40,7 +41,7 @@ export default function ShareJobButton({ job, className, buttonSize = "sm" }: Sh
   const jobUrl = `${window.location.origin}/jobs/${job.slug}`;
   const hospitalName = job.hospital_profiles?.hospital_name || "Hospital";
   const city = job.hospital_profiles?.city || "India";
-  const shareText = `${job.title} at ${hospitalName}, ${city} — apply on MediBricks`;
+  const shareText = `${job.title} at ${hospitalName}, ${city} — apply on ${SITE_NAME}`;
 
   function taggedUrl(via: string) {
     return `${jobUrl}?via=${via}`;
@@ -56,7 +57,7 @@ export default function ShareJobButton({ job, className, buttonSize = "sm" }: Sh
       trackAndRun("native", async () => {
         try {
           await navigator.share({
-            title: `${job.title} — MediBricks`,
+            title: `${job.title} — ${SITE_NAME}`,
             text: shareText,
             url: taggedUrl("native"),
           });
@@ -100,7 +101,7 @@ export default function ShareJobButton({ job, className, buttonSize = "sm" }: Sh
     trackAndRun("email", () => {
       const subject = encodeURIComponent(`Healthcare shift: ${job.title} at ${hospitalName}`);
       const body = encodeURIComponent(
-        `Hi,\n\nI thought you might be interested in this healthcare shift on MediBricks:\n\n${job.title}\n${hospitalName} · ${city}\n\n${taggedUrl("email")}\n\n— Sent via MediBricks`
+        `Hi,\n\nI thought you might be interested in this healthcare shift on ${SITE_NAME}:\n\n${job.title}\n${hospitalName} · ${city}\n\n${taggedUrl("email")}\n\n— Sent via ${SITE_NAME}`
       );
       window.location.href = `mailto:?subject=${subject}&body=${body}`;
     });

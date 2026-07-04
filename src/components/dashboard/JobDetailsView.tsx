@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { saveJobApplyRedirect, consumePendingApply, shouldResumeApply, clearJobApplyContext } from "@/lib/auth-redirect";
@@ -6,8 +6,13 @@ import {
   canApply,
   describeMissingApplyFields,
   getMissingApplyFields,
+  markApplyOnboardingReady,
 } from "@/lib/apply-readiness";
 import { track } from "@/lib/product-analytics";
+import { useTaskAuthFlow } from "@/hooks/useTaskAuthFlow";
+import { TaskAuthSheet } from "@/components/auth/TaskAuthSheet";
+import { MinimalOnboardingSheet } from "@/components/auth/MinimalOnboardingSheet";
+import { fetchOnboardingStatus } from "@/lib/onboarding-status";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -81,6 +86,22 @@ export default function JobDetailsView({
   // Gate checks are pending only for logged-in professionals
   const checksPending = !showLoginPrompt && !isHospitalAccount && !!professionalId && missingFields === null;
 
+  const openApplyDialog = useCallback(() => {
+    track("application_dialog_opened", {
+      jobSlug: job.slug || job.id,
+      source: "task_auth_flow",
+    });
+    setShowApplyDialog(true);
+  }, [job.id, job.slug]);
+
+  const taskAuth = useTaskAuthFlow();
+
+  const finishApplyTask = useCallback(() => {
+    markApplyOnboardingReady();
+    onUpdate();
+    window.setTimeout(() => openApplyDialog(), 400);
+  }, [onUpdate, openApplyDialog]);
+
   const clearResumeParam = () => {
     if (resumeApplyParam !== "resume") return;
     const next = new URLSearchParams(searchParams);
@@ -104,16 +125,7 @@ export default function JobDetailsView({
 
     if (missing.length > 0) {
       saveJobApplyRedirect(job);
-      track("profile_started", {
-        path: "/profile",
-        source: "apply_resume",
-        jobSlug: job.slug || job.id,
-      });
-      toast({
-        title: "Almost there",
-        description: `Add ${describeMissingApplyFields(missing)} to submit this application.`,
-      });
-      navigate("/profile");
+      taskAuth.startOnboardingOnly("apply", finishApplyTask, job);
       clearResumeParam();
       return;
     }
@@ -191,47 +203,28 @@ export default function JobDetailsView({
 
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
+        const status = await fetchOnboardingStatus(session.user.id);
+        if (!status.isComplete) {
+          taskAuth.startOnboardingOnly("apply", finishApplyTask, job);
+          return;
+        }
         onUpdate();
-        toast({
-          title: "Almost there",
-          description: "Loading your profile so you can apply…",
-        });
+        openApplyDialog();
         return;
       }
 
-      toast({
-        title: "Sign in required",
-        description: "Please sign in to apply for this position.",
-      });
-      navigate("/auth");
+      taskAuth.startApplyFlow(job, finishApplyTask);
     } else if (missingFields === null) {
       // Profile check still loading — button should be disabled; ignore stray clicks.
       return;
     } else if (missingFields.length > 0) {
-      track("profile_started", {
-        path: "/profile",
-        source: "apply_gate",
-        jobSlug: job.slug || job.id,
-      });
-      toast({
-        title: "Almost there",
-        description: `Add ${describeMissingApplyFields(missingFields)} to apply.`,
-        action: (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigate("/profile")}
-          >
-            Complete Profile
-          </Button>
-        ),
-        duration: 8000,
-      });
+      // Missing name/specialization — the onboarding sheet collects exactly these.
+      taskAuth.startOnboardingOnly("apply", finishApplyTask, job);
     } else {
       track("application_dialog_opened", {
         jobSlug: job.slug || job.id,
       });
-      setShowApplyDialog(true);
+      openApplyDialog();
     }
   };
 
@@ -702,6 +695,24 @@ export default function JobDetailsView({
           </div>
         </DialogContent>
       </Dialog>
+
+      <TaskAuthSheet
+        open={taskAuth.authOpen}
+        onOpenChange={taskAuth.setAuthOpen}
+        intent={taskAuth.intent}
+        job={taskAuth.activeJob}
+        onGoogleAuth={taskAuth.handleGoogleAuth}
+        onSendOtp={taskAuth.handleSendOtp}
+        onVerifyOtp={taskAuth.handleVerifyOtp}
+        onEmailContinue={taskAuth.handleEmailContinue}
+      />
+
+      <MinimalOnboardingSheet
+        open={taskAuth.onboardingOpen}
+        onOpenChange={taskAuth.setOnboardingOpen}
+        intent={taskAuth.intent}
+        onComplete={taskAuth.handleOnboardingComplete}
+      />
     </>
   );
 }

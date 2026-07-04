@@ -1,6 +1,7 @@
 import { CheckCircle2, MapPin, Shield, FileCheck } from "lucide-react";
 import { HospitalSection } from "@/components/hospital/HospitalSection";
 import type { HospitalTrustFlags } from "@/lib/hospital-types";
+import { SITE_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
 function TrustCard({
@@ -51,7 +52,7 @@ export function HospitalTrustSection({ trust }: { trust: HospitalTrustFlags }) {
     <HospitalSection title="Trust & verification">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <TrustCard
-          title="MediBricks verified"
+          title={`${SITE_NAME} verified`}
           subtitle="Facility identity checks"
           verified={trust.isVerified}
           icon={Shield}

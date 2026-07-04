@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, MapPin, RotateCcw } from "lucide-react";
+import GoogleLocationAutocomplete from "@/components/ui/google-location-autocomplete";
 import {
   Select,
   SelectContent,
@@ -83,6 +84,7 @@ export default function PostJobDialog({
     longitude: number | null;
     hospital_name: string;
     city: string;
+    state?: string;
   }>({ address: "", latitude: null, longitude: null, hospital_name: "", city: "" });
 
   const [formData, setFormData] = useState(EMPTY_FORM);
@@ -139,6 +141,7 @@ export default function PostJobDialog({
           longitude: data.longitude,
           hospital_name: data.hospital_name || "",
           city: data.city || "",
+          state: data.state || "",
         });
       }
     } catch (error) {
@@ -200,7 +203,7 @@ export default function PostJobDialog({
     if (!isHospitalProfileReadyForPosting(location)) {
       toast({
         title: "Location required",
-        description: "Add your hospital address in Settings and pick a location from the dropdown.",
+        description: "Pick your hospital address from the dropdown below.",
         variant: "destructive",
       });
       return;
@@ -209,6 +212,20 @@ export default function PostJobDialog({
     setLoading(true);
 
     try {
+      if (hospitalId) {
+        await supabase
+          .from("hospital_profiles")
+          .update({
+            address: location.address,
+            city: location.city || null,
+            state: location.state || null,
+            latitude: location.latitude,
+            longitude: location.longitude,
+            hospital_name: location.hospital_name || undefined,
+          })
+          .eq("id", hospitalId);
+      }
+
       const { data: inserted, error } = await supabase
         .from("job_posts")
         .insert({
@@ -480,16 +497,43 @@ export default function PostJobDialog({
             </p>
           </div>
 
-          {location.address && (
+          {isHospitalProfileReadyForPosting(location) ? (
             <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 px-4 py-3">
               <MapPin className="h-4 w-4 text-muted-foreground flex-shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="text-xs text-muted-foreground mb-0.5">Location (from your profile)</p>
+                <p className="text-xs text-muted-foreground mb-0.5">Shift location</p>
                 <p className="text-sm font-medium text-foreground truncate">{location.address}</p>
               </div>
               <Badge variant="info" className="flex-shrink-0 hidden sm:inline-flex">
-                Auto-filled
+                Verified
               </Badge>
+            </div>
+          ) : (
+            <div className="space-y-2 rounded-xl border border-amber-200/80 bg-amber-50/50 dark:bg-amber-950/10 p-4">
+              <p className="text-sm font-medium text-foreground">Where is this shift?</p>
+              <p className="text-xs text-muted-foreground">
+                Pick your hospital from the dropdown so professionals can find it.
+              </p>
+              <GoogleLocationAutocomplete
+                value={{
+                  address: location.address,
+                  latitude: location.latitude,
+                  longitude: location.longitude,
+                }}
+                onChange={(loc) =>
+                  setLocation((prev) => ({
+                    ...prev,
+                    address: loc.address,
+                    latitude: loc.latitude,
+                    longitude: loc.longitude,
+                    city: loc.city || prev.city,
+                    state: loc.state || prev.state,
+                  }))
+                }
+                label="Hospital address"
+                required
+                placeholder="Search hospital name or address…"
+              />
             </div>
           )}
 

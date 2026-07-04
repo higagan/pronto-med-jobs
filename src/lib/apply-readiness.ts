@@ -2,14 +2,14 @@
  * Apply gate — one rule for everyone.
  *
  * A professional can apply when the fields a hospital needs to act on an
- * application are present: name, phone, specialization. No percentage, no
- * bypass paths: new signups and returning users pass through the same check,
- * and blocked users are told exactly which fields are missing.
+ * application are present: full name and specialization — exactly what the
+ * task-flow onboarding sheet collects, so users who finish onboarding pass
+ * the gate naturally, with no bypass paths. Blocked users are sent to the
+ * same onboarding sheet rather than shown a percentage.
  */
 
 export interface ApplyGateProfile {
   full_name?: string | null;
-  phone?: string | null;
 }
 
 export interface ApplyGateProfessional {
@@ -25,12 +25,11 @@ export function getMissingApplyFields(
 ): string[] {
   const missing: string[] = [];
   if (!filled(profile?.full_name)) missing.push("full name");
-  if (!filled(profile?.phone)) missing.push("phone number");
   if (!filled(professional?.specialization)) missing.push("specialization");
   return missing;
 }
 
-/** "your phone number" / "your full name and phone number" / "…, … and …" */
+/** "your full name" / "your full name and specialization" */
 export function describeMissingApplyFields(missing: string[]): string {
   if (missing.length === 0) return "";
   if (missing.length === 1) return `your ${missing[0]}`;
@@ -39,4 +38,49 @@ export function describeMissingApplyFields(missing: string[]): string {
 
 export function canApply(missing: string[] | null): boolean {
   return missing !== null && missing.length === 0;
+}
+
+// ── Task-flow completion flag ────────────────────────────────────────────
+// Set when the user finishes the minimal onboarding sheet mid-apply, so the
+// resumed flow can proceed without waiting on a refetch. The gate above is
+// the source of truth; this is a UX hint, not a bypass.
+
+const APPLY_READY_KEY = "mb_apply_onboarding_ready";
+
+function setPersisted(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* private mode */
+  }
+  sessionStorage.setItem(key, value);
+}
+
+function getPersisted(key: string): string | null {
+  try {
+    return localStorage.getItem(key) ?? sessionStorage.getItem(key);
+  } catch {
+    return sessionStorage.getItem(key);
+  }
+}
+
+function removePersisted(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* ignore */
+  }
+  sessionStorage.removeItem(key);
+}
+
+export function markApplyOnboardingReady() {
+  setPersisted(APPLY_READY_KEY, "1");
+}
+
+export function isApplyOnboardingReady(): boolean {
+  return getPersisted(APPLY_READY_KEY) === "1";
+}
+
+export function clearApplyOnboardingReady() {
+  removePersisted(APPLY_READY_KEY);
 }

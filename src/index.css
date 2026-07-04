@@ -2,140 +2,116 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Glassmorphism Design System — MediBricks
-   All colors HSL. Frosted glass whites, deeper blues, generous spacing. */
+/* MediBrick — clinical marketplace identity
+   Navy structure + heart red signal + gold accent */
 
 @layer base {
   :root {
-    --background: 220 20% 97%;
-    --foreground: 222 47% 11%;
+    --background: 210 40% 98%;
+    --foreground: 213 53% 24%;
 
-    --card: 0 0% 100% / 0.65;
-    --card-foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 213 53% 24%;
 
-    --popover: 0 0% 100% / 0.85;
-    --popover-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 213 53% 24%;
 
-    /* Primary: Deep Indigo Blue #1E3A8A → hsl(224 76% 33%) */
-    --primary: 224 76% 33%;
+    /* Heart red #E63946 */
+    --primary: 354 76% 56%;
     --primary-foreground: 0 0% 100%;
-    --primary-hover: 224 76% 28%;
+    --primary-hover: 354 72% 48%;
 
-    /* Secondary: Sage Green */
-    --secondary: 152 44% 49%;
+    /* Medi blue #1D4ED8 */
+    --secondary: 221 83% 53%;
     --secondary-foreground: 0 0% 100%;
 
-    --muted: 220 14% 94%;
-    --muted-foreground: 220 9% 46%;
+    --muted: 214 32% 94%;
+    --muted-foreground: 215 16% 40%;
 
-    /* Accent: Warm Gold */
-    --accent: 45 100% 51%;
-    --accent-foreground: 222 47% 11%;
+    /* Pulse gold #F4B942 */
+    --accent: 42 88% 61%;
+    --accent-foreground: 213 53% 24%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 354 76% 48%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 152 44% 49%;
+    --success: 158 55% 27%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 38 92% 50%;
-    --warning-foreground: 0 0% 100%;
+    --warning: 42 88% 45%;
+    --warning-foreground: 213 53% 24%;
 
-    --border: 220 13% 90%;
-    --input: 220 13% 90%;
-    --ring: 224 76% 33%;
+    --border: 214 32% 88%;
+    --input: 214 32% 88%;
+    --ring: 354 76% 56%;
 
-    --radius: 0.75rem;
+    --radius: 0.625rem;
 
-    /* Glass tokens */
-    --glass-bg: 0 0% 100% / 0.55;
-    --glass-border: 0 0% 100% / 0.25;
-    --glass-blur: 20px;
+    --glass-bg: 0 0% 100%;
+    --glass-border: 214 32% 88%;
+    --glass-blur: 0px;
     --glass-highlight: 0 0% 100% / 0.6;
 
-    /* Gradients */
-    --gradient-hero: linear-gradient(135deg, hsl(224 76% 33%) 0%, hsl(224 76% 25%) 50%, hsl(152 44% 49%) 100%);
-    --gradient-card: linear-gradient(180deg, hsl(0 0% 100% / 0.7) 0%, hsl(220 20% 98% / 0.5) 100%);
-    --gradient-primary: linear-gradient(135deg, hsl(224 76% 33%) 0%, hsl(224 76% 25%) 100%);
-    --gradient-secondary: linear-gradient(135deg, hsl(152 44% 49%) 0%, hsl(152 44% 42%) 100%);
+    --gradient-hero: linear-gradient(135deg, hsl(221 83% 53% / 0.06) 0%, hsl(210 40% 98%) 45%, hsl(354 76% 56% / 0.05) 100%);
+    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(210 40% 99%) 100%);
+    --gradient-primary: linear-gradient(135deg, hsl(354 76% 56%) 0%, hsl(354 72% 48%) 100%);
+    --gradient-secondary: linear-gradient(135deg, hsl(221 83% 53%) 0%, hsl(213 53% 24%) 100%);
 
-    /* Elevated shadows */
-    --shadow-sm: 0 1px 3px 0 hsl(224 76% 33% / 0.06), 0 1px 2px -1px hsl(224 76% 33% / 0.06);
-    --shadow-md: 0 4px 12px -2px hsl(224 76% 33% / 0.1), 0 2px 6px -2px hsl(224 76% 33% / 0.08);
-    --shadow-lg: 0 12px 32px -6px hsl(224 76% 33% / 0.15), 0 6px 16px -4px hsl(224 76% 33% / 0.1);
-    --shadow-xl: 0 24px 48px -8px hsl(224 76% 33% / 0.2), 0 12px 24px -8px hsl(224 76% 33% / 0.15);
-    --shadow-glass: 0 8px 32px 0 hsl(224 76% 33% / 0.08), inset 0 1px 0 0 hsl(var(--glass-highlight));
+    --shadow-sm: 0 1px 2px 0 hsl(213 53% 24% / 0.04);
+    --shadow-md: 0 4px 24px hsl(213 53% 24% / 0.08);
+    --shadow-lg: 0 8px 32px hsl(213 53% 24% / 0.1);
+    --shadow-xl: 0 16px 48px hsl(213 53% 24% / 0.12);
+    --shadow-glass: 0 4px 24px hsl(213 53% 24% / 0.08);
 
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 222 47% 11%;
-    --sidebar-primary: 224 76% 33%;
+    --sidebar-foreground: 213 53% 24%;
+    --sidebar-primary: 354 76% 56%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 14% 94%;
-    --sidebar-accent-foreground: 222 47% 11%;
-    --sidebar-border: 220 13% 90%;
-    --sidebar-ring: 224 76% 33%;
+    --sidebar-accent: 214 32% 94%;
+    --sidebar-accent-foreground: 213 53% 24%;
+    --sidebar-border: 214 32% 88%;
+    --sidebar-ring: 354 76% 56%;
+
+    --surface-tint: 214 40% 96%;
   }
 
   .dark {
-    --background: 222 47% 6%;
-    --foreground: 0 0% 96%;
+    --background: 213 40% 8%;
+    --foreground: 210 40% 96%;
 
-    --card: 222 47% 10% / 0.65;
-    --card-foreground: 0 0% 96%;
+    --card: 213 35% 11%;
+    --card-foreground: 210 40% 96%;
 
-    --popover: 222 47% 10% / 0.85;
-    --popover-foreground: 0 0% 96%;
+    --popover: 213 35% 11%;
+    --popover-foreground: 210 40% 96%;
 
-    --primary: 224 76% 55%;
+    --primary: 354 76% 58%;
     --primary-foreground: 0 0% 100%;
-    --primary-hover: 224 76% 60%;
+    --primary-hover: 354 76% 52%;
 
-    --secondary: 152 44% 55%;
+    --secondary: 221 83% 58%;
     --secondary-foreground: 0 0% 100%;
 
-    --muted: 222 30% 16%;
-    --muted-foreground: 220 9% 60%;
+    --muted: 213 25% 16%;
+    --muted-foreground: 215 16% 65%;
 
-    --accent: 45 100% 55%;
-    --accent-foreground: 222 47% 11%;
+    --accent: 42 88% 55%;
+    --accent-foreground: 213 53% 12%;
 
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 96%;
+    --destructive: 354 72% 52%;
+    --destructive-foreground: 0 0% 100%;
 
-    --success: 152 44% 55%;
+    --success: 158 48% 40%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 38 92% 55%;
-    --warning-foreground: 0 0% 100%;
+    --warning: 42 88% 50%;
+    --warning-foreground: 213 53% 12%;
 
-    --border: 222 30% 20%;
-    --input: 222 30% 20%;
-    --ring: 224 76% 55%;
+    --border: 213 20% 20%;
+    --input: 213 20% 20%;
+    --ring: 354 76% 58%;
 
-    --glass-bg: 222 47% 10% / 0.5;
-    --glass-border: 0 0% 100% / 0.08;
-    --glass-blur: 20px;
-    --glass-highlight: 0 0% 100% / 0.05;
-
-    --gradient-hero: linear-gradient(135deg, hsl(224 76% 55%) 0%, hsl(224 76% 40%) 50%, hsl(152 44% 55%) 100%);
-    --gradient-card: linear-gradient(180deg, hsl(222 47% 12% / 0.7) 0%, hsl(222 47% 8% / 0.5) 100%);
-    --gradient-primary: linear-gradient(135deg, hsl(224 76% 55%) 0%, hsl(224 76% 45%) 100%);
-    --gradient-secondary: linear-gradient(135deg, hsl(152 44% 55%) 0%, hsl(152 44% 48%) 100%);
-
-    --shadow-sm: 0 1px 3px 0 hsl(224 76% 20% / 0.3), 0 1px 2px -1px hsl(224 76% 20% / 0.3);
-    --shadow-md: 0 4px 12px -2px hsl(224 76% 20% / 0.4), 0 2px 6px -2px hsl(224 76% 20% / 0.3);
-    --shadow-lg: 0 12px 32px -6px hsl(224 76% 20% / 0.45), 0 6px 16px -4px hsl(224 76% 20% / 0.35);
-    --shadow-xl: 0 24px 48px -8px hsl(224 76% 20% / 0.5), 0 12px 24px -8px hsl(224 76% 20% / 0.45);
-    --shadow-glass: 0 8px 32px 0 hsl(0 0% 0% / 0.3), inset 0 1px 0 0 hsl(var(--glass-highlight));
-
-    --sidebar-background: 222 47% 10%;
-    --sidebar-foreground: 0 0% 96%;
-    --sidebar-primary: 224 76% 55%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 222 30% 16%;
-    --sidebar-accent-foreground: 0 0% 96%;
-    --sidebar-border: 222 30% 20%;
-    --sidebar-ring: 224 76% 55%;
+    --surface-tint: 213 30% 12%;
   }
 }
 
@@ -146,44 +122,62 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Roboto', 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
-    font-size: 16px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 15px;
     line-height: 1.6;
+    font-feature-settings: "cv11", "ss01";
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-bold tracking-tight;
-    font-family: 'Montserrat', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    line-height: 1.15;
+    @apply font-bold text-foreground;
+    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
   }
 
-  h1 {
-    font-size: clamp(2rem, 4vw, 3rem);
-  }
-
-  h2 {
-    font-size: clamp(1.75rem, 3.5vw, 2.5rem);
-  }
-
-  h3 {
-    font-size: clamp(1.375rem, 2.5vw, 1.875rem);
+  .tabular-nums,
+  [class*="tabular"] {
+    font-variant-numeric: tabular-nums;
   }
 }
 
-/* Glassmorphism utility classes */
+@layer utilities {
+  .font-mono-data {
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  .surface-tint {
+    background-color: hsl(var(--surface-tint));
+  }
+
+  .hero-marketplace {
+    background: var(--gradient-hero);
+  }
+
+  h1 {
+    font-size: clamp(2.25rem, 4.5vw, 3.5rem);
+  }
+
+  h2 {
+    font-size: clamp(1.625rem, 3vw, 2.25rem);
+  }
+
+  h3 {
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+  }
+}
+
 @layer utilities {
   .glass {
-    background: hsl(var(--glass-bg));
-    backdrop-filter: blur(var(--glass-blur));
-    -webkit-backdrop-filter: blur(var(--glass-blur));
-    border: 1px solid hsl(var(--glass-border));
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
   }
 
   .glass-strong {
-    background: hsl(0 0% 100% / 0.75);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid hsl(0 0% 100% / 0.35);
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
   }
 
   .shadow-glass {
@@ -191,7 +185,6 @@
   }
 }
 
-/* Google Maps autocomplete dropdown — must sit above Radix UI dialog overlay */
 .pac-container {
   z-index: 9999 !important;
   pointer-events: auto !important;

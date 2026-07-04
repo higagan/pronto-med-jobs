@@ -20,11 +20,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { PublicJobPost, PUBLIC_JOB_SELECT, PUBLIC_MARKETPLACE_ONLY } from "@/lib/job-types";
+import { PublicJobPost, PUBLIC_JOB_SELECT, PUBLIC_MARKETPLACE_ONLY, isPublishableMarketplaceJob } from "@/lib/job-types";
 import { buildPostAuthReturnUrl, hasPendingApply, resolveReturnPath } from "@/lib/auth-redirect";
 import { buildJobDetailSEO, buildJobsListSEO } from "@/lib/job-seo";
 import { setSentryUser, captureSupabaseError } from "@/lib/sentry";
 import { jobMatchesRoleCategories } from "@/lib/healthcare-roles";
+import { sortJobsByProximity } from "@/lib/job-sort";
+import { useIsLg } from "@/hooks/use-mobile";
 
 type JobPost = PublicJobPost;
 
@@ -36,6 +38,7 @@ export default function Jobs() {
   const [jobs, setJobs] = useState<JobPost[]>([]);
   const [filteredJobs, setFilteredJobs] = useState<JobPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [selectedJob, setSelectedJob] = useState<JobPost | null>(null);
@@ -154,7 +157,7 @@ export default function Jobs() {
     }
   };
 
-  const detectUserLocation = useCallback(() => {
+  const detectUserLocation = useCallback((opts?: { nearMeFilter?: boolean }) => {
     if (!navigator.geolocation) return;
     setLocationState("detecting");
     navigator.geolocation.getCurrentPosition(
@@ -164,6 +167,10 @@ export default function Jobs() {
           longitude: position.coords.longitude,
         });
         setLocationState("granted");
+        // Only narrow the list when the user explicitly taps "Near me" — not on passive page load.
+        if (opts?.nearMeFilter) {
+          setFilters((prev) => ({ ...prev, maxDistance: prev.maxDistance || "100" }));
+        }
       },
       () => {
         setLocationState("denied");
@@ -318,19 +325,7 @@ export default function Jobs() {
       });
     }
 
-    // ✅ Sort by distance if location available, else by date
-    if (userLocation) {
-      filtered.sort((a, b) => {
-        const getDistance = (job: JobPost) => {
-          if (!job.hospital_profiles.latitude || !job.hospital_profiles.longitude) return Infinity;
-          return calculateDistance(
-            userLocation.latitude, userLocation.longitude,
-            job.hospital_profiles.latitude, job.hospital_profiles.longitude
-          );
-        };
-        return getDistance(a) - getDistance(b);
-      });
-    }
+    filtered = sortJobsByProximity(filtered, userLocation);
 
     setFilteredJobs(filtered);
   }, [searchTerm, jobs, filters, userLocation]);
@@ -368,6 +363,7 @@ export default function Jobs() {
 
   const fetchJobs = async () => {
     try {
+      setFetchError(null);
       const { data, error } = await supabase
         .from("job_posts")
         .select(PUBLIC_JOB_SELECT)
@@ -376,10 +372,14 @@ export default function Jobs() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      setJobs(data || []);
-      setFilteredJobs(data || []);
+      const publishable = (data || []).filter(isPublishableMarketplaceJob);
+      setJobs(publishable);
+      setFilteredJobs(publishable);
     } catch (error: any) {
       console.error("Error fetching jobs:", error);
+      setFetchError("We couldn't load shifts right now. Please try again in a moment.");
+      setJobs([]);
+      setFilteredJobs([]);
       captureSupabaseError(
         { message: error?.message || "Unknown error", code: error?.code },
         { fn: "fetchJobs" }
@@ -398,8 +398,11 @@ export default function Jobs() {
     ? buildJobDetailSEO(selectedJob as PublicJobPost)
     : buildJobsListSEO(jobs.length);
 
-  // On mobile: full-screen detail whenever a job slug is in the URL.
+  const isLg = useIsLg();
+
+  // On mobile/tablet (<lg): full-screen detail whenever a job slug is in the URL.
   const showMobileDetail = !!slug && !isLandingSlug(slug);
+  const showMobileDetailPanel = showMobileDetail && !isLg;
 
   // Hide the discovery chrome (hero, search bar, filter chips, job count) on
   // mobile as soon as a slug is in the URL — even before the job finishes
@@ -467,6 +470,7 @@ export default function Jobs() {
                 variant={getActiveFilterCount() > 0 ? "default" : "outline"}
                 size="sm"
                 onClick={() => setShowFilters(true)}
+                aria-label="Filter shifts"
                 className="h-11 px-4 gap-1.5 flex-shrink-0 lg:h-12 lg:px-5 lg:text-base"
               >
                 <Filter className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
@@ -479,8 +483,9 @@ export default function Jobs() {
               </Button>
             </div>
 
-            {/* Quick filter chips — shift count pinned at left as non-scrolling metadata */}
-            <div className="flex items-center gap-1.5 lg:gap-2 mt-2.5 lg:mt-3 overflow-x-auto pb-0.5 no-scrollbar">
+            {/* Quick filter chips — shift count pinned at left; fade hints scroll on mobile */}
+            <div className="relative mt-2.5 lg:mt-3 max-lg:after:content-[''] max-lg:after:absolute max-lg:after:right-0 max-lg:after:top-0 max-lg:after:bottom-0.5 max-lg:after:w-10 max-lg:after:bg-gradient-to-l max-lg:after:from-background max-lg:after:to-transparent max-lg:after:pointer-events-none">
+            <div className="flex items-center gap-1.5 lg:gap-2 overflow-x-auto pb-0.5 no-scrollbar">
               {/* Shift count: replaces the separate list-header row */}
               {!loading && (
                 <span className="flex-shrink-0 text-xs lg:text-sm font-medium text-muted-foreground pr-2.5 lg:pr-3 mr-0.5 border-r border-border whitespace-nowrap">
@@ -549,7 +554,7 @@ export default function Jobs() {
               {/* Location pill — subtle, end of chip row */}
               {locationState === "idle" && (
                 <button
-                  onClick={detectUserLocation}
+                  onClick={() => detectUserLocation({ nearMeFilter: true })}
                   className="flex-shrink-0 flex items-center gap-1 text-xs lg:text-sm font-medium px-3 py-1.5 lg:px-4 lg:py-2 rounded-full border border-border text-muted-foreground hover:border-primary/40 hover:text-foreground transition-all whitespace-nowrap"
                 >
                   <LocateFixed className="h-3 w-3 lg:h-3.5 lg:w-3.5" />
@@ -578,6 +583,7 @@ export default function Jobs() {
                 </button>
               )}
             </div>
+            </div>
           </div>
         </div>
 
@@ -588,6 +594,11 @@ export default function Jobs() {
               <div className="h-12 w-12 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
             </div>
             <p className="text-sm text-muted-foreground animate-pulse">Finding shifts near you…</p>
+          </div>
+        ) : fetchError ? (
+          <div className="flex flex-col items-center justify-center py-32 gap-4 px-6 text-center">
+            <p className="text-sm text-muted-foreground max-w-md">{fetchError}</p>
+            <Button onClick={() => { setLoading(true); void fetchJobs(); }}>Try again</Button>
           </div>
         ) : filteredJobs.length === 0 ? (
           <EmptyState
@@ -662,8 +673,8 @@ export default function Jobs() {
             </div>
 
             {/* Mobile — full-screen detail view (replaces the old 60vh stacked panel) */}
-            {showMobileDetail && (
-              <div className="lg:hidden flex-1 flex flex-col bg-background overflow-hidden">
+            {showMobileDetailPanel && (
+              <div className="flex-1 flex flex-col bg-background overflow-hidden">
                 {/* Sticky back button */}
                 <div className="flex-shrink-0 sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border px-4 py-2">
                   <button
