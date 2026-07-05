@@ -249,6 +249,17 @@ export default function JobDetailsView({
 
       // application_submitted is recorded by DB trigger (trg_application_submitted_analytics)
 
+      // Notify the hospital (fire-and-forget) — this is the promise the
+      // post-shift success dialog makes ("You'll be notified when someone
+      // applies"); the previous apply surface never actually sent it.
+      if (inserted?.id) {
+        supabase.functions
+          .invoke("send-notification", {
+            body: { type: "new_application", applicationId: inserted.id },
+          })
+          .catch(console.error);
+      }
+
       clearJobApplyContext();
 
       setShowApplyDialog(false);
