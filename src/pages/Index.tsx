@@ -58,6 +58,7 @@ const VERIFICATION = [
 ];
 
 const HERO_IMAGE = "/images/hero-healthcare-facility.jpg";
+const HERO_IMAGE_WEBP = "/images/hero-healthcare-facility.webp";
 
 export default function Index() {
   const navigate = useNavigate();
@@ -121,12 +122,17 @@ export default function Index() {
             {/* Hero visual — warm photo + floating shift card */}
             <div className="relative">
               <div className="relative aspect-[4/3] rounded-[14px] overflow-hidden border border-border bg-muted">
-                <img
-                  src={HERO_IMAGE}
-                  alt="Healthcare facility corridor"
-                  className="h-full w-full object-cover saturate-[0.85] contrast-[1.02]"
-                  loading="eager"
-                />
+                <picture>
+                  <source srcSet={HERO_IMAGE_WEBP} type="image/webp" />
+                  <img
+                    src={HERO_IMAGE}
+                    alt="Healthcare facility corridor"
+                    className="h-full w-full object-cover saturate-[0.85] contrast-[1.02]"
+                    loading="eager"
+                    width={1200}
+                    height={817}
+                  />
+                </picture>
                 <div className="absolute inset-0 bg-gradient-to-t from-foreground/25 via-transparent to-transparent" />
               </div>
 
