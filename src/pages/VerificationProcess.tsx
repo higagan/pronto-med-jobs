@@ -4,20 +4,20 @@ import MarketingFooter from "@/components/MarketingFooter";
 import SEO from "@/components/SEO";
 
 const STEPS = [
-  { n: "01", title: "Credential verification", desc: "Degrees, qualifications and identity documents are checked before any professional profile becomes visible to hospitals." },
-  { n: "02", title: "License validation", desc: "Medical, nursing, AYUSH and specialty council registrations are validated for currency and authenticity." },
-  { n: "03", title: "Profile review", desc: "Every profile is reviewed for completeness, accuracy and appropriate scope of practice before going live." },
-  { n: "04", title: "Ratings & reviews", desc: "Two-way ratings after every shift — hospitals rate professionals, professionals rate hospitals." },
-  { n: "05", title: "Platform moderation", desc: "User reports are reviewed by the MediBrick team and bad actors are removed from the marketplace." },
-  { n: "06", title: "Secure & compliant", desc: "Encrypted data, role-based access controls, and an India-first approach to healthcare data handling." },
+  { n: "01", title: "You submit your credentials", desc: "Professionals add their registration number and upload a supporting document from their dashboard. It's optional, and you can apply for shifts without it." },
+  { n: "02", title: "Our team reviews them", desc: "Someone at MediBrick checks what you sent. If something is missing or unclear, we tell you what to fix and you can resubmit." },
+  { n: "03", title: "You get a Verified badge", desc: "Hospitals see it on every application you send. Only MediBrick can grant it, and changing your registration number or document removes it until we've looked again." },
+  { n: "04", title: "Hospitals see the status", desc: "Every applicant is marked Verified or Unverified. Unverified means we haven't approved that person's credentials." },
+  { n: "05", title: "Your documents stay private", desc: "Only you and the MediBrick team can open what you upload. Hospitals see the badge, not the document." },
+  { n: "06", title: "Hospitals still do their checks", desc: "A badge doesn't replace a facility's own checks. Confirm identity and registration before the shift starts." },
 ];
 
 export default function VerificationProcess() {
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title="Verification & Trust on MediBrick — Credential and License Checks"
-        description="How MediBrick verifies every healthcare professional: credential verification, license validation, profile review, two-way ratings, platform moderation, and secure data handling."
+        title="How Verification Works on MediBrick"
+        description="What the Verified badge on MediBrick means, how professionals get one, and what hospitals should still check."
         path="/verification-process"
       />
       <Navigation />
@@ -28,11 +28,11 @@ export default function VerificationProcess() {
             Verification & trust
           </p>
           <h1 className="font-heading font-extrabold text-foreground leading-tight mb-5">
-            Built on verification, not promises.
+            What the Verified badge means.
           </h1>
           <p className="text-base md:text-lg text-muted-foreground leading-relaxed max-w-2xl">
-            Hospitals need confidence in candidate quality and professionals need confidence in
-            the facilities they work at. MediBrick builds that into every profile.
+            A badge means our team has reviewed the registration details and document a
+            professional sent us. Not everyone on MediBrick has one, and we always show who does.
           </p>
         </div>
       </section>
@@ -40,7 +40,7 @@ export default function VerificationProcess() {
       <section className="py-20 md:py-28">
         <div className="container mx-auto px-6 max-w-5xl">
           <div className="mb-10 max-w-xl">
-            <h2 className="font-heading font-bold text-foreground">How every profile is verified</h2>
+            <h2 className="font-heading font-bold text-foreground">How it works</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {STEPS.map((s) => (
@@ -57,17 +57,17 @@ export default function VerificationProcess() {
       <section className="py-20 md:py-28 bg-foreground text-background border-t border-border">
         <div className="container mx-auto px-6 max-w-3xl text-center space-y-6">
           <h2 className="font-heading font-bold text-background">
-            Trust is infrastructure, not marketing.
+            Ready to get verified?
           </h2>
           <p className="text-background/70 leading-relaxed">
-            Every shift on MediBrick runs on verified profiles, validated licenses, and
-            two-way accountability after the work is done.
+            Submit your registration and document from your dashboard. You can apply for shifts
+            while we review them.
           </p>
           <Link
-            to="/jobs"
+            to="/dashboard"
             className="inline-block text-sm font-medium text-background/80 hover:text-background transition-colors"
           >
-            Browse verified opportunities →
+            Go to your dashboard →
           </Link>
         </div>
       </section>

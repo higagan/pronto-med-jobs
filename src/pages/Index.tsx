@@ -12,26 +12,25 @@ import { FOOTER_SHOW_BLOG, SITE_NAME } from "@/lib/brand";
 import { navigateToPostShiftAuth } from "@/lib/post-shift-nav";
 
 const TRUST_INLINE = [
-  "Verified credentials",
-  "License checks",
-  "Two-way ratings",
-  "Secure platform",
+  "Verified badges",
+  "Clear hourly pay",
+  "Confirmed bookings",
 ];
 
 const HOSPITAL_STEPS = [
   { n: "01", title: "Post shift", desc: "Date, role, department, rate." },
-  { n: "02", title: "Receive applications", desc: "Verified professionals apply." },
-  { n: "03", title: "Review profiles", desc: "Credentials, ratings, experience." },
-  { n: "04", title: "Select professional", desc: "Confirm the right fit." },
-  { n: "05", title: "Complete assignment", desc: "Shift fulfilled, rated." },
+  { n: "02", title: "Receive applications", desc: "Professionals apply for your shift." },
+  { n: "03", title: "Review profiles", desc: "Specialty, experience, verification status." },
+  { n: "04", title: "Send an offer", desc: "Accept the person you want." },
+  { n: "05", title: "They confirm", desc: "The shift is filled and contacts are shared." },
 ];
 
 const PROFESSIONAL_STEPS = [
   { n: "01", title: "Browse opportunities", desc: "Filter shifts nearby." },
-  { n: "02", title: "Apply", desc: "One tap with your verified profile." },
-  { n: "03", title: "Get selected", desc: "Hospital confirms you." },
-  { n: "04", title: "Complete shift", desc: "Show up. Get paid." },
-  { n: "05", title: "Build reputation", desc: "Collect verified ratings." },
+  { n: "02", title: "Apply", desc: "Send your profile with an optional note." },
+  { n: "03", title: "Get an offer", desc: "The hospital picks you." },
+  { n: "04", title: "Confirm", desc: "The shift is yours. Get their contact details." },
+  { n: "05", title: "Work the shift", desc: "Paid by the hospital at the rate listed." },
 ];
 
 const CATEGORIES = [
@@ -44,16 +43,16 @@ const CATEGORIES = [
 
 const VERIFICATION = [
   {
-    title: "Credential verification",
-    desc: "Degrees, qualifications and IDs checked before profiles go live.",
+    title: "Professionals submit credentials",
+    desc: "Anyone can send their registration number and a supporting document for review.",
   },
   {
-    title: "License validation",
-    desc: "NMC, state council and specialty licenses validated for currency.",
+    title: "Our team reviews them",
+    desc: "Approved profiles get a Verified badge. Nobody can give one to themselves.",
   },
   {
-    title: "Two-way ratings",
-    desc: "Hospitals and professionals rate each other after every shift.",
+    title: "Hospitals see the status",
+    desc: "Every application is marked Verified or Unverified, so you know before you accept.",
   },
 ];
 
@@ -67,7 +66,7 @@ export default function Index() {
     <div className="min-h-screen bg-background">
       <SEO
         title="MediBrick — Healthcare Staffing Marketplace for India"
-        description="MediBrick connects hospitals and clinics with verified doctors, nurses, AYUSH practitioners and technicians — credential-checked, rated, ready to cover the shift."
+        description="MediBrick connects hospitals and clinics with doctors, nurses, AYUSH practitioners and technicians. Post a shift, review applicants, and confirm who's coming."
         path="/"
       />
       <Navigation />
@@ -82,13 +81,13 @@ export default function Index() {
               </p>
 
               <h1 className="font-heading font-extrabold text-foreground max-w-xl">
-                Staff every shift.{" "}
-                <span className="text-primary">Trusted</span> in hours.
+                Staff every shift,{" "}
+                <span className="text-primary">one booking</span> at a time.
               </h1>
 
               <p className="text-base md:text-lg text-muted-foreground leading-relaxed max-w-lg">
-                MediBrick connects hospitals with verified doctors, nurses, AYUSH practitioners
-                and technicians — credential-checked, two-way rated, ready to cover the shift.
+                MediBrick connects hospitals with doctors, nurses, AYUSH practitioners and
+                technicians. Post a shift, review who applies, and confirm who's coming.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-3">
@@ -138,7 +137,7 @@ export default function Index() {
 
               <div className="absolute -bottom-4 left-4 right-4 md:left-auto md:right-6 md:bottom-6 md:w-72 rounded-[14px] border border-border bg-card p-4 shadow-md">
                 <p className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground mb-1">
-                  Open shift
+                  Example shift
                 </p>
                 <p className="font-heading font-semibold text-foreground text-sm">
                   ICU Duty Doctor
@@ -164,7 +163,7 @@ export default function Index() {
               Two workflows. One marketplace.
             </h2>
             <p className="text-muted-foreground">
-              Hospitals post shifts. Professionals apply. Verification and ratings keep both sides honest.
+              Hospitals post shifts. Professionals apply. Both sides confirm before a shift is booked.
             </p>
           </div>
 
@@ -265,12 +264,12 @@ export default function Index() {
                 Staff your facility — without the hiring drag.
               </h2>
               <p className="text-muted-foreground leading-relaxed">
-                Post a shift in minutes and reach pre-verified professionals across India.
+                Post a shift in minutes and choose from the professionals who apply.
               </p>
               <ul className="space-y-3">
                 {[
                   "Fill staffing gaps quickly",
-                  "Access verified professionals",
+                  "See who has verified credentials",
                   "Review profiles before confirming",
                   "Reduce hiring overhead",
                   "Flexible, on-demand staffing",
@@ -293,11 +292,11 @@ export default function Index() {
             </div>
             <div className="rounded-[14px] border border-border bg-card p-10">
               <p className="font-heading font-semibold text-foreground text-xl mb-2">
-                Pre-vetted talent. On your terms.
+                You decide who to accept.
               </p>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Every professional on MediBrick goes through credential and license checks before
-                their profile becomes visible to hospitals.
+                Each applicant shows their specialty, experience and whether MediBrick has verified
+                their credentials. Check the documents you need before the shift starts.
               </p>
             </div>
           </div>
@@ -310,11 +309,11 @@ export default function Index() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div className="order-2 lg:order-1 rounded-[14px] border border-border bg-card p-10">
               <p className="font-heading font-semibold text-foreground text-xl mb-2">
-                Your schedule. Your reputation.
+                Your schedule. Your choice.
               </p>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Pick shifts that fit your week, get rated by hospitals you work with, and grow a
-                profile that earns you better opportunities.
+                Pick shifts that fit your week. See the hourly rate, date and location before you
+                apply, and confirm only the offers you want.
               </p>
             </div>
             <div className="order-1 lg:order-2 space-y-6">
@@ -325,15 +324,15 @@ export default function Index() {
                 Work where and when you want.
               </h2>
               <p className="text-muted-foreground leading-relaxed">
-                Discover flexible locum and per-diem shifts at verified healthcare facilities.
+                Discover flexible locum and per-diem shifts at hospitals and clinics.
               </p>
               <ul className="space-y-3">
                 {[
                   "Flexible work opportunities",
                   "Discover shifts nearby",
-                  "Build a verified professional reputation",
-                  "Manage your availability",
-                  "Receive ratings and reviews",
+                  "Earn a Verified badge",
+                  "See pay before you apply",
+                  "Track every application",
                 ].map((b) => (
                   <li key={b} className="flex items-start gap-3 text-sm text-foreground">
                     <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
@@ -361,11 +360,11 @@ export default function Index() {
           <div className="max-w-2xl mb-14">
             <div className="h-px w-12 bg-accent mb-6" />
             <h2 className="font-heading font-bold text-background mb-4">
-              Built on verification, not promises.
+              Know who you're booking.
             </h2>
             <p className="text-background/70 leading-relaxed">
-              Healthcare organizations need confidence in candidate quality. MediBrick builds
-              that confidence into every profile on the platform.
+              Verification is optional for professionals, and always visible to hospitals. An
+              Unverified label means we haven't checked that person's credentials.
             </p>
           </div>
 
@@ -391,7 +390,7 @@ export default function Index() {
       <section className="py-20 md:py-28 border-t border-border">
         <div className="container mx-auto px-6 max-w-3xl text-center space-y-6">
           <h2 className="font-heading font-bold text-foreground">
-            Join India's trusted healthcare staffing marketplace.
+            Fill your next shift, or find one.
           </h2>
           <p className="text-muted-foreground">
             Whether you&apos;re staffing a facility or looking for your next shift — get started today.
@@ -416,7 +415,7 @@ export default function Index() {
               <MediBricksLogo variant="default" size="md" showPulse />
               <p className="text-sm text-muted-foreground leading-relaxed">
                 Healthcare marketplace for Indian hospitals — connecting facilities with
-                verified professionals.
+                healthcare professionals.
               </p>
             </div>
             <div>

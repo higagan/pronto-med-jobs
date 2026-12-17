@@ -798,14 +798,14 @@ function EmptyState({
           </>
         ) : (
           <>
-            <h3 className="text-xl font-bold text-foreground mb-2">Shifts are filling up fast</h3>
+            <h3 className="text-xl font-bold text-foreground mb-2">No open shifts right now</h3>
             <p className="text-sm text-muted-foreground mb-8 max-w-sm mx-auto">
-              New high-paying, flexible shifts are posted daily. Sign up free to get notified the moment one opens near you.
+              Check back soon. You can set up your profile now, so you're ready to apply when one opens.
             </p>
 
             {/* Trust signals */}
             <div className="flex justify-center gap-6 mb-8 text-xs text-muted-foreground">
-              {["Free to join", "No commission", "Instant apply"].map((t) => (
+              {["Free to join", "Pay shown upfront", "Apply with your profile"].map((t) => (
                 <div key={t} className="flex items-center gap-1.5">
                   <span className="h-1.5 w-1.5 rounded-full bg-secondary inline-block" />
                   {t}
@@ -814,7 +814,7 @@ function EmptyState({
             </div>
 
             <Button size="lg" onClick={onNavigate} className="w-full sm:w-auto shadow-md">
-              Get notified — it's free
+              Create your profile
             </Button>
           </>
         )}

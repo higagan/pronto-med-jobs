@@ -563,7 +563,7 @@ export default function PostJobDialog({
                 <p className="text-sm font-medium text-foreground truncate">{location.address}</p>
               </div>
               <Badge variant="info" className="flex-shrink-0 hidden sm:inline-flex">
-                Verified
+                On map
               </Badge>
             </div>
           ) : (

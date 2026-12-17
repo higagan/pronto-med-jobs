@@ -10,27 +10,15 @@ import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Edit, Save, Loader2, CheckCircle2, User, Briefcase } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RoleSpecialtyPicker } from "@/components/auth/RoleSpecialtyPicker";
+import { SwitchAccountType } from "@/components/SwitchAccountType";
+import {
+  formatProfessionalSpecialization,
+  parseProfessionalSpecialization,
+  type HealthcareRoleCategory,
+} from "@/lib/healthcare-roles";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
-
-const SPECIALIZATIONS = [
-  "Registered Nurse (RN)",
-  "Licensed Practical Nurse (LPN)",
-  "Nurse Practitioner (NP)",
-  "Certified Nursing Assistant (CNA)",
-  "Emergency Room Nurse",
-  "ICU Nurse",
-  "Pediatric Nurse",
-  "Surgical Nurse",
-  "Oncology Nurse",
-  "Psychiatry Nurse",
-  "Geriatric Nurse",
-  "Cardiac Nurse",
-  "Neonatal Nurse",
-  "Critical Care Nurse",
-  "Other",
-];
 
 export default function ProfessionalProfile() {
   const { id } = useParams<{ id?: string }>();
@@ -44,7 +32,8 @@ export default function ProfessionalProfile() {
   const [userProfile, setUserProfile] = useState<any>(null);
   const [profileCompletion, setProfileCompletion] = useState(0);
   const [formData, setFormData] = useState({
-    specialization: "",
+    role: "" as HealthcareRoleCategory | "",
+    specialty: "",
     experience_years: "",
     qualifications: "",
     bio: "",
@@ -100,7 +89,7 @@ export default function ProfessionalProfile() {
       setUserProfile(userData);
       setProfileCompletion(calculateProfileCompletion(profData, userData));
       setFormData({
-        specialization: profData.specialization || "",
+        ...parseProfessionalSpecialization(profData.specialization),
         experience_years: profData.experience_years?.toString() || "",
         qualifications: profData.qualifications || "",
         bio: profData.bio || "",
@@ -116,6 +105,10 @@ export default function ProfessionalProfile() {
   };
 
   const handleSave = async () => {
+    if (formData.role && !formData.specialty) {
+      toast({ title: "Select your specialty", variant: "destructive" });
+      return;
+    }
     setSaving(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -123,7 +116,10 @@ export default function ProfessionalProfile() {
 
       const [{ error: profError }, { error: userError }] = await Promise.all([
         supabase.from("professional_profiles").update({
-          specialization: formData.specialization,
+          // Older free-text values stay as they are until a role is picked.
+          ...(formData.role
+            ? { specialization: formatProfessionalSpecialization(formData.role, formData.specialty) }
+            : {}),
           experience_years: formData.experience_years ? parseInt(formData.experience_years) : null,
           qualifications: formData.qualifications,
           bio: formData.bio,
@@ -285,21 +281,17 @@ export default function ProfessionalProfile() {
               </h2>
               {isEditing ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="specialization">Specialization *</Label>
-                    <Select
-                      value={formData.specialization}
-                      onValueChange={(v) => setFormData({ ...formData, specialization: v })}
-                    >
-                      <SelectTrigger id="specialization">
-                        <SelectValue placeholder="Select specialization" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {SPECIALIZATIONS.map((s) => (
-                          <SelectItem key={s} value={s}>{s}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                  <div className="sm:col-span-2 space-y-1.5">
+                    <RoleSpecialtyPicker
+                      role={formData.role}
+                      specialty={formData.specialty}
+                      onChange={(role, specialty) => setFormData({ ...formData, role, specialty })}
+                    />
+                    {!formData.role && profile?.specialization && (
+                      <p className="text-xs text-muted-foreground">
+                        Currently shown as "{profile.specialization}".
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="experience_years">Years of Experience</Label>
@@ -385,6 +377,12 @@ export default function ProfessionalProfile() {
                     </Button>
                   )}
                 </div>
+              </>
+            )}
+            {isOwnProfile && !isEditing && (
+              <>
+                <Separator />
+                <SwitchAccountType current="professional" />
               </>
             )}
           </CardContent>

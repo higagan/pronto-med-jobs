@@ -102,7 +102,7 @@ export default function HospitalProfile() {
           <Building2 className="h-11 w-11 text-muted-foreground/35 mx-auto mb-4" />
           <h1 className="text-lg font-semibold mb-2">This hospital profile isn’t available</h1>
           <p className="text-sm text-muted-foreground mb-6">
-            The link may be outdated. You can still explore open shifts from verified facilities near you.
+            The link may be outdated. You can still explore open shifts near you.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Button onClick={() => navigate("/jobs")}>Browse open shifts</Button>

@@ -4,9 +4,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getBookingState } from "@/lib/bookings";
+import { clearPostShiftIntent } from "@/lib/auth-redirect";
+import { SwitchAccountType } from "@/components/SwitchAccountType";
 import { useToast } from "@/hooks/use-toast";
 import { LogOut, Briefcase, Search, UserCircle, CheckCircle2, Clock4, XCircle, ArrowRight, Settings } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import ApplicationsTracking from "./ApplicationsTracking";
 import ProfileCompletionCard from "./ProfileCompletionCard";
 import ProfessionalVerificationCard from "./ProfessionalVerificationCard";
@@ -23,6 +25,14 @@ interface ProfessionalDashboardProps {
 export default function ProfessionalDashboard({ user }: ProfessionalDashboardProps) {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const wantedToPost = searchParams.get("action") === "post-shift";
+
+  useEffect(() => {
+    // Can't be acted on from this account, so don't carry it into the next visit.
+    if (wantedToPost) clearPostShiftIntent();
+  }, [wantedToPost]);
+
   const [professionalProfile, setProfessionalProfile] = useState<any>(null);
   const [userProfile, setUserProfile] = useState<any>(null);
   const [stats, setStats] = useState({ total: 0, pending: 0, offered: 0, booked: 0 });
@@ -156,6 +166,17 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
           />
         )}
 
+        {wantedToPost && (
+          <Card>
+            <CardContent className="p-5 space-y-3">
+              <p className="text-sm text-foreground">
+                Posting shifts needs a hospital or clinic account.
+              </p>
+              <SwitchAccountType current="professional" />
+            </CardContent>
+          </Card>
+        )}
+
         {stats.offered > 0 && (
           <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
             <p className="font-medium text-foreground">
@@ -230,7 +251,7 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
               <div>
                 <p className="font-semibold text-foreground">Ready to find your first shift?</p>
                 <p className="text-sm text-muted-foreground mt-0.5">
-                  Browse verified facilities near you and apply in seconds.
+                  Browse open shifts and apply with your profile.
                 </p>
               </div>
               <Button onClick={() => navigate("/jobs")} className="flex-shrink-0 w-full sm:w-auto">

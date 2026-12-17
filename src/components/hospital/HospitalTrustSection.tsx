@@ -1,4 +1,4 @@
-import { CheckCircle2, MapPin, Shield, FileCheck } from "lucide-react";
+import { CheckCircle2, Shield, FileCheck } from "lucide-react";
 import { HospitalSection } from "@/components/hospital/HospitalSection";
 import type { HospitalTrustFlags } from "@/lib/hospital-types";
 import { SITE_NAME } from "@/lib/brand";
@@ -43,7 +43,6 @@ export function HospitalTrustSection({ trust }: { trust: HospitalTrustFlags }) {
     trust.isVerified ||
     trust.licenseVerified ||
     trust.gstVerified ||
-    trust.addressVerified ||
     trust.nabhAccredited;
 
   if (!hasAny) return null;
@@ -68,12 +67,6 @@ export function HospitalTrustSection({ trust }: { trust: HospitalTrustFlags }) {
           subtitle="Quality & patient safety standards"
           verified={trust.nabhAccredited}
           icon={Shield}
-        />
-        <TrustCard
-          title="Address verified"
-          subtitle="GPS location & documentation"
-          verified={trust.addressVerified}
-          icon={MapPin}
         />
         {trust.gstVerified && (
           <TrustCard title="GST verified" subtitle="Business registration" verified icon={FileCheck} />

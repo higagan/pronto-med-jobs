@@ -7,9 +7,9 @@ import SEO from "@/components/SEO";
 import { navigateToPostShiftAuth } from "@/lib/post-shift-nav";
 
 const BENEFITS = [
-  { title: "Fill staffing gaps quickly", desc: "Post a shift and start receiving applications from verified professionals within hours." },
-  { title: "Access verified professionals", desc: "Every doctor, nurse and technician has cleared credential and license checks." },
-  { title: "Review candidate profiles", desc: "Compare experience, specialties, ratings and reviews before confirming." },
+  { title: "Fill staffing gaps quickly", desc: "Post a shift in a few minutes. Professionals can apply as soon as it's live." },
+  { title: "See who is verified", desc: "Each applicant is marked Verified or Unverified, so you know whose credentials we have reviewed." },
+  { title: "Review candidate profiles", desc: "Compare specialty, experience and qualifications before you send an offer." },
   { title: "Reduce hiring overhead", desc: "Skip agencies and long contracts — staff per-shift, per-day or per-week." },
   { title: "Flexible staffing", desc: "Cover leaves, surges and seasonal demand without committing to full-time hires." },
 ];
@@ -20,7 +20,7 @@ export default function ForHospitals() {
     <div className="min-h-screen bg-background">
       <SEO
         title="For Hospitals & Clinics — Post Shifts on MediBrick"
-        description="Post healthcare shifts on MediBrick and access verified doctors, nurses, AYUSH practitioners and technicians across India. Fill staffing gaps fast, on your terms."
+        description="Post healthcare shifts on MediBrick and review applications from doctors, nurses, AYUSH practitioners and technicians. Offer the shift, and they confirm."
         path="/for-hospitals"
       />
       <Navigation />
@@ -31,7 +31,7 @@ export default function ForHospitals() {
             For hospitals & clinics
           </p>
           <h1 className="font-heading font-extrabold text-foreground leading-tight mb-5">
-            Staff your facility with verified healthcare professionals.
+            Staff your facility, one shift at a time.
           </h1>
           <p className="text-base md:text-lg text-muted-foreground leading-relaxed max-w-2xl mb-8">
             MediBrick gives hospitals, clinics and diagnostic centres a faster, cleaner way to

@@ -720,6 +720,7 @@ export type Database = {
         Args: { p_action: string; p_application_id: string }
         Returns: Database["public"]["Tables"]["applications"]["Row"]
       }
+      reset_account_type: { Args: never; Returns: undefined }
       review_professional_verification: {
         Args: { p_approve: boolean; p_notes?: string; p_profile_id: string }
         Returns: {
