@@ -1,4 +1,5 @@
 import { SITE_URL } from "./job-constants.js";
+import { isPastShift } from "./shift-date.js";
 
 export type HospitalType =
   | "hospital"
@@ -233,7 +234,7 @@ export function parseHospitalProfilePayload(raw: Record<string, unknown>): Hospi
       professionalsHired30d: Number(hiring.professionalsHired30d ?? 0),
       topSpecialties: (hiring.topSpecialties ?? []) as HospitalHiringActivity["topSpecialties"],
     },
-    openJobs: (raw.openJobs ?? []) as HospitalPublicJob[],
+    openJobs: ((raw.openJobs ?? []) as HospitalPublicJob[]).filter((job) => !isPastShift(job.shift_date)),
     isFollowing: Boolean(raw.isFollowing),
   };
 }

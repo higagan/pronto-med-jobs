@@ -16,7 +16,9 @@ import {
   Clock4,
   FileText,
   Loader2,
-  Filter
+  Filter,
+  Mail,
+  Phone
 } from "lucide-react";
 import {
   Select,
@@ -35,14 +37,27 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
+import { track } from "@/lib/product-analytics";
+import {
+  fetchBookingContact,
+  getBookingState,
+  transitionApplication,
+  type BookingContact,
+  type BookingState,
+} from "@/lib/bookings";
+import { isPastShift } from "@/lib/shift-date";
 
 interface ApplicationsTrackingProps {
   professionalId: string;
+  /** Called after a status change so the dashboard can refresh its counts */
+  onChanged?: () => void;
 }
 
 interface Application {
   id: string;
   status: "pending" | "accepted" | "rejected" | "withdrawn";
+  status_reason: string | null;
+  confirmed_at: string | null;
   cover_letter: string | null;
   created_at: string;
   updated_at: string;
@@ -65,7 +80,38 @@ interface Application {
   };
 }
 
-export default function ApplicationsTracking({ professionalId }: ApplicationsTrackingProps) {
+/** Why an application ended, when it wasn't a plain rejection. */
+const REJECTED_COPY: Record<string, { label: string; detail: string }> = {
+  shift_filled: { label: "Shift filled", detail: "This shift has been filled by someone else." },
+  shift_closed: { label: "Shift closed", detail: "The facility closed this shift." },
+  offer_withdrawn: { label: "Offer withdrawn", detail: "The facility withdrew its offer." },
+  cancelled_by_hospital: {
+    label: "Facility cancelled",
+    detail: "The facility cancelled this booking. Please don't travel to the shift.",
+  },
+};
+
+function canConfirm(app: Application): boolean {
+  return (
+    getBookingState(app) === "offered" &&
+    app.job_posts.status === "open" &&
+    !isPastShift(app.job_posts.shift_date)
+  );
+}
+
+const LEAVE_LABEL: Partial<Record<BookingState, string>> = {
+  pending: "Withdraw application",
+  offered: "Decline offer",
+  booked: "Cancel booking",
+};
+
+function canLeave(app: Application): boolean {
+  const state = getBookingState(app);
+  if (state === "booked") return !isPastShift(app.job_posts.shift_date);
+  return state === "pending" || state === "offered";
+}
+
+export default function ApplicationsTracking({ professionalId, onChanged }: ApplicationsTrackingProps) {
   const { toast } = useToast();
   const [applications, setApplications] = useState<Application[]>([]);
   const [filteredApplications, setFilteredApplications] = useState<Application[]>([]);
@@ -73,14 +119,30 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selectedApplication, setSelectedApplication] = useState<Application | null>(null);
   const [showDetailsDialog, setShowDetailsDialog] = useState(false);
-  const [withdrawing, setWithdrawing] = useState(false);
+  const [working, setWorking] = useState(false);
   const [confirmingWithdraw, setConfirmingWithdraw] = useState(false);
+  const [contact, setContact] = useState<BookingContact | null>(null);
 
   useEffect(() => {
     if (professionalId) {
       fetchApplications();
     }
   }, [professionalId]);
+
+  // Contact details exist only for a confirmed booking.
+  useEffect(() => {
+    setContact(null);
+    if (!selectedApplication || getBookingState(selectedApplication) !== "booked") return;
+    let cancelled = false;
+    fetchBookingContact(selectedApplication.id)
+      .then((details) => {
+        if (!cancelled) setContact(details);
+      })
+      .catch((error) => console.error("Error fetching booking contact:", error));
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedApplication]);
 
   useEffect(() => {
     if (statusFilter === "all") {
@@ -90,8 +152,9 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
     }
   }, [statusFilter, applications]);
 
-  const fetchApplications = async () => {
-    setLoading(true);
+  /** Pass an id to refresh in place, keeping that application's dialog open. */
+  const fetchApplications = async (keepOpenId?: string) => {
+    if (!keepOpenId) setLoading(true);
     try {
       const { data, error } = await supabase
         .from("applications")
@@ -120,7 +183,9 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
 
       if (error) throw error;
       setApplications(data || []);
-      setFilteredApplications(data || []);
+      if (keepOpenId) {
+        setSelectedApplication((data || []).find((a) => a.id === keepOpenId) ?? null);
+      }
     } catch (error: any) {
       toast({
         title: "Error",
@@ -132,62 +197,71 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
     }
   };
 
-  const handleWithdraw = async (applicationId: string) => {
-    setWithdrawing(true);
+  const handleAction = async (application: Application, action: "confirm" | "withdraw") => {
+    const state = getBookingState(application);
+    setWorking(true);
     try {
-      // RLS only permits the owner to move pending → withdrawn.
-      const { data, error } = await supabase
-        .from("applications")
-        .update({ status: "withdrawn" })
-        .eq("id", applicationId)
-        .eq("status", "pending")
-        .select("id");
-
-      if (error) throw error;
-      // RLS silently filters rows it won't update — verify something changed.
-      if (!data || data.length === 0) {
-        throw new Error("This application can no longer be withdrawn.");
-      }
-
-      toast({
-        title: "Application withdrawn",
-        description: "The facility will see this application as withdrawn.",
+      await transitionApplication(application.id, action);
+      track(action === "confirm" ? "booking_confirmed" : "application_withdrawn", {
+        applicationId: application.id,
+        from: state,
       });
-
-      fetchApplications();
-      setShowDetailsDialog(false);
-    } catch (error: any) {
+      toast(
+        action === "confirm"
+          ? { title: "Shift confirmed", description: "It's yours. Contact the facility for reporting instructions." }
+          : state === "booked"
+            ? { title: "Booking cancelled", description: "We've told the facility." }
+            : state === "offered"
+              ? { title: "Offer declined", description: "We've told the facility." }
+              : { title: "Application withdrawn", description: "The facility will see it as withdrawn." },
+      );
+      if (action === "withdraw") setShowDetailsDialog(false);
+    } catch (error) {
       toast({
-        title: "Error",
-        description: error.message || "Failed to withdraw application",
+        title: "Couldn't update application",
+        description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive",
       });
     } finally {
-      setWithdrawing(false);
+      setConfirmingWithdraw(false);
+      await fetchApplications(application.id);
+      onChanged?.();
+      setWorking(false);
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "accepted":
+  const getStatusBadge = (application: Application) => {
+    switch (getBookingState(application)) {
+      case "booked":
         return (
           <Badge className="bg-success text-success-foreground flex items-center gap-1">
             <CheckCircle2 className="h-3 w-3" />
-            Accepted
+            Booked
+          </Badge>
+        );
+      case "offered":
+        return (
+          <Badge variant="warning" className="flex items-center gap-1">
+            <Clock4 className="h-3 w-3" />
+            {canConfirm(application) ? "Offer: please confirm" : "Offer expired"}
           </Badge>
         );
       case "rejected":
         return (
-          <Badge variant="destructive" className="flex items-center gap-1">
+          <Badge variant="outline" className="flex items-center gap-1 text-muted-foreground">
             <XCircle className="h-3 w-3" />
-            Rejected
+            {REJECTED_COPY[application.status_reason ?? ""]?.label ?? "Not selected"}
           </Badge>
         );
       case "withdrawn":
         return (
           <Badge variant="outline" className="flex items-center gap-1 text-muted-foreground">
             <XCircle className="h-3 w-3" />
-            Withdrawn
+            {application.status_reason === "offer_declined"
+              ? "Offer declined"
+              : application.status_reason === "cancelled_by_professional"
+                ? "You cancelled"
+                : "Withdrawn"}
           </Badge>
         );
       default:
@@ -275,7 +349,7 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
                     Accepted ({statusCounts.accepted})
                   </SelectItem>
                   <SelectItem value="rejected">
-                    Rejected ({statusCounts.rejected})
+                    Not selected ({statusCounts.rejected})
                   </SelectItem>
                   {statusCounts.withdrawn > 0 && (
                     <SelectItem value="withdrawn">
@@ -352,7 +426,7 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
                         </div>
                         <div className="flex items-center justify-between mt-4">
                           <div className="flex items-center gap-2">
-                            {getStatusBadge(application.status)}
+                            {getStatusBadge(application)}
                             <span className="text-xs text-muted-foreground">
                               Applied {formatDate(application.created_at)}
                             </span>
@@ -400,7 +474,7 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
                       {selectedApplication.job_posts.hospital_profiles.hospital_name}
                     </DialogDescription>
                   </div>
-                  {getStatusBadge(selectedApplication.status)}
+                  {getStatusBadge(selectedApplication)}
                 </div>
               </DialogHeader>
 
@@ -408,6 +482,100 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
 
               <ScrollArea className="max-h-[60vh] pr-4">
                 <div className="space-y-6">
+                  {/* Status-specific messages */}
+                  {getBookingState(selectedApplication) === "offered" && (
+                    <div className="bg-primary/5 border border-primary/20 rounded-lg p-4">
+                      <p className="font-semibold text-foreground mb-1">
+                        {canConfirm(selectedApplication)
+                          ? "You've been offered this shift"
+                          : "This offer can no longer be confirmed"}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {canConfirm(selectedApplication)
+                          ? "Confirm to book it. The shift isn't yours until you do, and you'll get the facility's contact details straight away."
+                          : "The shift has closed or its date has passed."}
+                      </p>
+                    </div>
+                  )}
+
+                  {getBookingState(selectedApplication) === "booked" && (
+                    <div className="bg-success/10 border border-success/20 rounded-lg p-4 space-y-3">
+                      <div className="flex items-start gap-2">
+                        <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-semibold text-success mb-1">This shift is yours</p>
+                          <p className="text-sm text-muted-foreground">
+                            Contact the facility for reporting instructions.
+                          </p>
+                        </div>
+                      </div>
+                      {contact && (
+                        <div className="text-sm space-y-1.5 pl-7">
+                          <p className="font-medium text-foreground">{contact.hospital_name}</p>
+                          {contact.phone && (
+                            <a href={`tel:${contact.phone}`} className="flex items-center gap-2 text-primary hover:underline">
+                              <Phone className="h-4 w-4" />
+                              {contact.phone}
+                            </a>
+                          )}
+                          {contact.email && (
+                            <a href={`mailto:${contact.email}`} className="flex items-center gap-2 text-primary hover:underline break-all">
+                              <Mail className="h-4 w-4 flex-shrink-0" />
+                              {contact.email}
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {selectedApplication.status === "rejected" && (
+                    <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4">
+                      <div className="flex items-start gap-2">
+                        <XCircle className="h-5 w-5 text-destructive flex-shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-semibold text-destructive mb-1">{REJECTED_COPY[selectedApplication.status_reason ?? ""]?.label ?? "Not selected"}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {REJECTED_COPY[selectedApplication.status_reason ?? ""]?.detail ??
+                              "The facility chose not to go ahead with your application."}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedApplication.status === "withdrawn" && (
+                    <div className="bg-muted rounded-lg p-4">
+                      <div className="flex items-start gap-2">
+                        <XCircle className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-semibold mb-1">Application Withdrawn</p>
+                          <p className="text-sm text-muted-foreground">
+                            {selectedApplication.status_reason === "offer_declined"
+                              ? "You declined this offer."
+                              : selectedApplication.status_reason === "cancelled_by_professional"
+                                ? "You cancelled this booking."
+                                : "You withdrew this application. The facility can see it was withdrawn."}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedApplication.status === "pending" && (
+                    <div className="bg-muted rounded-lg p-4">
+                      <div className="flex items-start gap-2">
+                        <Clock4 className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-semibold mb-1">Application Under Review</p>
+                          <p className="text-sm text-muted-foreground">
+                            The hospital is reviewing your application. You'll be notified once a decision is made.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Job Details */}
                   <div>
                     <h3 className="font-semibold mb-3 flex items-center gap-2">
@@ -504,63 +672,6 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
                       )}
                     </div>
                   </div>
-
-                  {/* Status-specific messages */}
-                  {selectedApplication.status === "accepted" && (
-                    <div className="bg-success/10 border border-success/20 rounded-lg p-4">
-                      <div className="flex items-start gap-2">
-                        <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0 mt-0.5" />
-                        <div>
-                          <p className="font-semibold text-success mb-1">Congratulations!</p>
-                          <p className="text-sm text-muted-foreground">
-                            Your application has been accepted. The hospital will contact you with further details.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {selectedApplication.status === "rejected" && (
-                    <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4">
-                      <div className="flex items-start gap-2">
-                        <XCircle className="h-5 w-5 text-destructive flex-shrink-0 mt-0.5" />
-                        <div>
-                          <p className="font-semibold text-destructive mb-1">Application Not Selected</p>
-                          <p className="text-sm text-muted-foreground">
-                            Unfortunately, this position has been filled or your application was not selected. Keep applying to find your perfect match!
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {selectedApplication.status === "withdrawn" && (
-                    <div className="bg-muted rounded-lg p-4">
-                      <div className="flex items-start gap-2">
-                        <XCircle className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
-                        <div>
-                          <p className="font-semibold mb-1">Application Withdrawn</p>
-                          <p className="text-sm text-muted-foreground">
-                            You withdrew this application. The facility can see it was withdrawn.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {selectedApplication.status === "pending" && (
-                    <div className="bg-muted rounded-lg p-4">
-                      <div className="flex items-start gap-2">
-                        <Clock4 className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
-                        <div>
-                          <p className="font-semibold mb-1">Application Under Review</p>
-                          <p className="text-sm text-muted-foreground">
-                            The hospital is reviewing your application. You'll be notified once a decision is made.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
                 </div>
               </ScrollArea>
 
@@ -573,16 +684,28 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
                 >
                   Close
                 </Button>
-                {selectedApplication.status === "pending" && !confirmingWithdraw && (
-                  <Button
-                    variant="outline"
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => setConfirmingWithdraw(true)}
-                  >
-                    Withdraw Application
-                  </Button>
+                {canLeave(selectedApplication) && !confirmingWithdraw && (
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button
+                      variant="outline"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => setConfirmingWithdraw(true)}
+                      disabled={working}
+                    >
+                      {LEAVE_LABEL[getBookingState(selectedApplication)]}
+                    </Button>
+                    {canConfirm(selectedApplication) && (
+                      <Button
+                        onClick={() => handleAction(selectedApplication, "confirm")}
+                        disabled={working}
+                      >
+                        {working && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Confirm shift
+                      </Button>
+                    )}
+                  </div>
                 )}
-                {selectedApplication.status === "pending" && confirmingWithdraw && (
+                {canLeave(selectedApplication) && confirmingWithdraw && (
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-muted-foreground hidden sm:inline">
                       This can't be undone.
@@ -591,24 +714,18 @@ export default function ApplicationsTracking({ professionalId }: ApplicationsTra
                       variant="ghost"
                       size="sm"
                       onClick={() => setConfirmingWithdraw(false)}
-                      disabled={withdrawing}
+                      disabled={working}
                     >
-                      Keep it
+                      Go back
                     </Button>
                     <Button
                       variant="destructive"
                       size="sm"
-                      onClick={() => handleWithdraw(selectedApplication.id)}
-                      disabled={withdrawing}
+                      onClick={() => handleAction(selectedApplication, "withdraw")}
+                      disabled={working}
                     >
-                      {withdrawing ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Withdrawing...
-                        </>
-                      ) : (
-                        "Yes, withdraw"
-                      )}
+                      {working && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      Yes, {LEAVE_LABEL[getBookingState(selectedApplication)]?.toLowerCase()}
                     </Button>
                   </div>
                 )}

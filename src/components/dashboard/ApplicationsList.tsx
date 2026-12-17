@@ -11,7 +11,17 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
+import { canBeReconsidered, getBookingState, transitionApplication } from "@/lib/bookings";
 import { User, Mail, Clock, FileText, Loader2, CheckCircle, XCircle, ShieldCheck } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -21,12 +31,17 @@ interface ApplicationsListProps {
   onOpenChange: (open: boolean) => void;
   jobId: string;
   jobTitle: string;
+  /** Shift is open and still ahead, so an applicant can be accepted */
+  canOffer: boolean;
+  isPast: boolean;
   onUpdate: () => void;
 }
 
 interface Application {
   id: string;
   status: string;
+  status_reason: string | null;
+  confirmed_at: string | null;
   cover_letter: string;
   created_at: string;
   professional_profiles: {
@@ -50,12 +65,15 @@ export default function ApplicationsList({
   onOpenChange,
   jobId,
   jobTitle,
+  canOffer,
+  isPast,
   onUpdate,
 }: ApplicationsListProps) {
   const { toast } = useToast();
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<Application | null>(null);
 
   useEffect(() => {
     if (open && jobId) {
@@ -114,58 +132,148 @@ export default function ApplicationsList({
     }
   };
 
-  const handleStatusUpdate = async (applicationId: string, newStatus: "accepted" | "rejected") => {
-    setActionLoading(applicationId);
+  const handleAction = async (application: Application, action: "accept" | "reject") => {
+    const state = getBookingState(application);
+    setActionLoading(application.id);
     try {
-      const { error } = await supabase
-        .from("applications")
-        .update({ status: newStatus })
-        .eq("id", applicationId);
+      await transitionApplication(application.id, action);
 
-      if (error) throw error;
-
-      track(newStatus === "accepted" ? "professional_accepted" : "professional_rejected", {
+      track(action === "accept" ? "professional_accepted" : "professional_rejected", {
         jobTitle,
-        applicationId,
+        applicationId: application.id,
       });
 
+      toast(
+        action === "accept"
+          ? {
+              title: "Offer sent",
+              description: `${application.profiles.full_name} needs to confirm before the shift is filled.`,
+            }
+          : state === "booked"
+            ? { title: "Booking cancelled", description: "The shift is open for applications again." }
+            : state === "offered"
+              ? { title: "Offer withdrawn", description: "You can now accept someone else." }
+              : { title: "Application rejected" },
+      );
+    } catch (error) {
       toast({
-        title: newStatus === "accepted" ? "Application Accepted" : "Application Rejected",
-        description: `The application has been ${newStatus}.`,
-      });
-
-      // Send email notification (fire-and-forget)
-      supabase.functions.invoke("send-notification", {
-        body: { type: "application_status_changed", applicationId },
-      }).catch(console.error);
-
-      fetchApplications();
-      onUpdate();
-    } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to update application",
+        title: "Couldn't update application",
+        description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive",
       });
     } finally {
       setActionLoading(null);
+      setCancelTarget(null);
+      fetchApplications();
+      onUpdate();
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "accepted":
-        return <Badge className="bg-success text-success-foreground">Accepted</Badge>;
+  const getStatusBadge = (application: Application) => {
+    switch (getBookingState(application)) {
+      case "booked":
+        return <Badge className="bg-success text-success-foreground">Booked</Badge>;
+      case "offered":
+        return <Badge variant="warning">Awaiting their reply</Badge>;
       case "rejected":
-        return <Badge variant="destructive">Rejected</Badge>;
+        if (canBeReconsidered(application)) {
+          return <Badge variant="outline" className="text-muted-foreground">Not selected</Badge>;
+        }
+        return application.status_reason === "cancelled_by_hospital" ? (
+          <Badge variant="outline" className="text-muted-foreground">Booking cancelled</Badge>
+        ) : (
+          <Badge variant="destructive">Rejected</Badge>
+        );
       case "withdrawn":
-        return <Badge variant="outline" className="text-muted-foreground">Withdrawn by applicant</Badge>;
+        return (
+          <Badge variant="outline" className="text-muted-foreground">
+            {application.status_reason === "offer_declined"
+              ? "Declined your offer"
+              : application.status_reason === "cancelled_by_professional"
+                ? "Cancelled booking"
+                : "Withdrawn by applicant"}
+          </Badge>
+        );
       default:
         return <Badge variant="secondary">Pending</Badge>;
     }
   };
 
+  const hasActiveOffer = applications.some((a) => a.status === "accepted");
+
+  const renderActions = (application: Application) => {
+    const state = getBookingState(application);
+    const busy = actionLoading !== null;
+    const spinner = actionLoading === application.id && (
+      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+    );
+
+    if (state === "offered" || (state === "booked" && !isPast)) {
+      return (
+        <>
+          <Separator />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">
+              {state === "offered"
+                ? "Offer sent. The shift is filled once they confirm."
+                : "Confirmed for this shift. Contact them to share reporting details."}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() =>
+                state === "booked" ? setCancelTarget(application) : handleAction(application, "reject")
+              }
+            >
+              {spinner}
+              {state === "offered" ? "Withdraw offer" : "Cancel booking"}
+            </Button>
+          </div>
+        </>
+      );
+    }
+
+    const canAccept = canOffer && (state === "pending" || canBeReconsidered(application));
+    if (!canAccept && state !== "pending") return null;
+
+    return (
+      <>
+        <Separator />
+        {canAccept && hasActiveOffer && (
+          <p className="text-sm text-muted-foreground">
+            You already have an offer out. Withdraw it to accept someone else.
+          </p>
+        )}
+        <div className="flex gap-3">
+          {canAccept && (
+            <Button
+              className="flex-1"
+              onClick={() => handleAction(application, "accept")}
+              disabled={busy || hasActiveOffer}
+            >
+              {spinner || <CheckCircle className="mr-2 h-4 w-4" />}
+              Accept
+            </Button>
+          )}
+          {state === "pending" && (
+            <Button
+              variant="outline"
+              className="flex-1"
+              onClick={() => handleAction(application, "reject")}
+              disabled={busy}
+            >
+              <XCircle className="mr-2 h-4 w-4" />
+              Reject
+            </Button>
+          )}
+        </div>
+      </>
+    );
+  };
+
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh]">
         <DialogHeader>
@@ -219,7 +327,7 @@ export default function ApplicationsList({
                           )}
                         </CardDescription>
                       </div>
-                      {getStatusBadge(application.status)}
+                      {getStatusBadge(application)}
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
@@ -272,38 +380,7 @@ export default function ApplicationsList({
                       </div>
                     )}
 
-                    {application.status === "pending" && (
-                      <>
-                        <Separator />
-                        <div className="flex gap-3">
-                          <Button
-                            className="flex-1"
-                            onClick={() => handleStatusUpdate(application.id, "accepted")}
-                            disabled={actionLoading === application.id}
-                          >
-                            {actionLoading === application.id ? (
-                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            ) : (
-                              <CheckCircle className="mr-2 h-4 w-4" />
-                            )}
-                            Accept Application
-                          </Button>
-                          <Button
-                            variant="outline"
-                            className="flex-1"
-                            onClick={() => handleStatusUpdate(application.id, "rejected")}
-                            disabled={actionLoading === application.id}
-                          >
-                            {actionLoading === application.id ? (
-                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            ) : (
-                              <XCircle className="mr-2 h-4 w-4" />
-                            )}
-                            Reject
-                          </Button>
-                        </div>
-                      </>
-                    )}
+                    {renderActions(application)}
                   </CardContent>
                 </Card>
               ))}
@@ -312,5 +389,28 @@ export default function ApplicationsList({
         </ScrollArea>
       </DialogContent>
     </Dialog>
+
+    <AlertDialog open={!!cancelTarget} onOpenChange={(next) => !next && setCancelTarget(null)}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Cancel this booking?</AlertDialogTitle>
+          <AlertDialogDescription>
+            We'll tell {cancelTarget?.profiles.full_name} the booking is cancelled, and reopen the
+            shift for applications.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={actionLoading !== null}>Keep booking</AlertDialogCancel>
+          <Button
+            variant="destructive"
+            disabled={actionLoading !== null}
+            onClick={() => cancelTarget && handleAction(cancelTarget, "reject")}
+          >
+            Cancel booking
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }

@@ -13,7 +13,7 @@ export default function AdminLogin() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const from = searchParams.get("from") || "/admin/metrics";
+  const from = searchParams.get("from") || "/admin/manage";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -25,7 +25,7 @@ export default function AdminLogin() {
         setError(result.error || "Incorrect password");
         return;
       }
-      navigate(from.startsWith("/admin") ? from : "/admin/metrics", { replace: true });
+      navigate(from.startsWith("/admin") ? from : "/admin/manage", { replace: true });
     } catch {
       setError("Could not reach server. Try again.");
     } finally {
@@ -43,10 +43,10 @@ export default function AdminLogin() {
         <div className="rounded-2xl border border-border bg-card p-8 shadow-sm">
           <div className="flex items-center gap-2 mb-1">
             <Lock className="h-5 w-5 text-primary" />
-            <h1 className="text-lg font-semibold text-foreground">Founder access</h1>
+            <h1 className="text-lg font-semibold text-foreground">Admin access</h1>
           </div>
           <p className="text-sm text-muted-foreground mb-6">
-            Enter the team password to view admin tools and metrics.
+            Enter the team password to open the admin tools.
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-4">

@@ -27,6 +27,8 @@ import { format } from "date-fns";
 import { calculateDistance, formatDistance, extractLocality } from "@/lib/distance";
 import { hospitalProfilePath } from "@/lib/hospital-types";
 import { cn } from "@/lib/utils";
+import { notifyNewApplication } from "@/lib/bookings";
+import { isPastShift } from "@/lib/shift-date";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -230,7 +232,16 @@ export default function JobDetailsView({
   };
 
   const handleApply = async () => {
-    if (!professionalId) return;
+    if (!professionalId) {
+      toast({
+        title: isHospitalAccount ? "This is a hospital account" : "Still loading your profile",
+        description: isHospitalAccount
+          ? "Sign in with a professional account to apply for shifts."
+          : "Give it a moment and submit again.",
+        variant: "destructive",
+      });
+      return;
+    }
     setLoading(true);
 
     try {
@@ -253,11 +264,7 @@ export default function JobDetailsView({
       // post-shift success dialog makes ("You'll be notified when someone
       // applies"); the previous apply surface never actually sent it.
       if (inserted?.id) {
-        supabase.functions
-          .invoke("send-notification", {
-            body: { type: "new_application", applicationId: inserted.id },
-          })
-          .catch(console.error);
+        notifyNewApplication(inserted.id);
       }
 
       clearJobApplyContext();
@@ -317,6 +324,8 @@ export default function JobDetailsView({
     }
     return job.hospital_profiles?.city || "Location not set";
   };
+
+  const acceptingApplications = job.status === "open" && !isPastShift(job.shift_date);
 
   const showSpecialization =
     job.required_specialization &&
@@ -392,7 +401,7 @@ export default function JobDetailsView({
             <div className="flex-shrink-0 hidden lg:flex items-center gap-2 lg:gap-3">
               {!isHospitalAccount && <SaveJobButton jobId={job.id} jobSlug={job.slug} />}
               <ShareJobButton job={job} buttonSize="default" className="h-11 px-4 text-base" />
-              {job.status === "open" && (
+              {acceptingApplications && (
                 !isHospitalAccount && hasApplied ? (
                   <Button
                     variant="outline"
@@ -423,6 +432,12 @@ export default function JobDetailsView({
               )}
             </div>
           </div>
+
+          {!acceptingApplications && (
+            <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+              This shift is no longer taking applications.
+            </p>
+          )}
 
           {/* Compensation - Clean Display */}
           <div className="pb-6 lg:pb-8 border-b border-border">
@@ -519,13 +534,13 @@ export default function JobDetailsView({
           )}
 
           {/* What happens next (trust + clarity) */}
-          {job.status === "open" && (
+          {acceptingApplications && (
             <div className="pt-6 lg:pt-8 border-t border-border space-y-3 lg:space-y-4">
               <h2 className="text-base lg:text-lg font-semibold text-foreground">What happens next</h2>
               <ul className="text-sm lg:text-base text-muted-foreground space-y-1.5 lg:space-y-2">
                 <li>1) You submit your application (optional note).</li>
-                <li>2) The facility reviews and contacts you if selected.</li>
-                <li>3) You confirm availability and final details.</li>
+                <li>2) The facility reviews it and sends you an offer if selected.</li>
+                <li>3) You confirm, the shift is yours, and you get their contact details.</li>
               </ul>
               <p className="text-xs text-muted-foreground">
                 We never share sensitive details publicly. Applications are submitted through our secure platform.
@@ -536,7 +551,7 @@ export default function JobDetailsView({
       </div>
 
       {/* Sticky mobile apply bar (thumb-friendly) */}
-      {job.status === "open" && (
+      {acceptingApplications && (
         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
           <div className="max-w-3xl mx-auto px-4 py-3">
             {isHospitalAccount ? (
@@ -693,8 +708,8 @@ export default function JobDetailsView({
             </div>
             <DialogTitle className="text-center">Application submitted</DialogTitle>
             <DialogDescription className="text-center">
-              {job.hospital_profiles?.hospital_name || "The facility"} will review it and
-              contact you if selected — usually within a couple of days.
+              {job.hospital_profiles?.hospital_name || "The facility"} will review it. If
+              they pick you, confirm the offer from your dashboard to book the shift.
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm">
@@ -726,7 +741,7 @@ export default function JobDetailsView({
 
       <TaskAuthSheet
         open={taskAuth.authOpen}
-        onOpenChange={taskAuth.setAuthOpen}
+        onOpenChange={taskAuth.handleSheetOpenChange}
         intent={taskAuth.intent}
         job={taskAuth.activeJob}
         onGoogleAuth={taskAuth.handleGoogleAuth}
@@ -737,7 +752,7 @@ export default function JobDetailsView({
 
       <MinimalOnboardingSheet
         open={taskAuth.onboardingOpen}
-        onOpenChange={taskAuth.setOnboardingOpen}
+        onOpenChange={taskAuth.handleSheetOpenChange}
         intent={taskAuth.intent}
         onComplete={taskAuth.handleOnboardingComplete}
       />

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Heart, Calendar, Clock, X } from "lucide-react";
 import { format } from "date-fns";
+import { isPastShift } from "@/lib/shift-date";
 import { fetchSavedJobs, unsaveJob, type SavedJobRow } from "@/lib/saved-jobs";
 
 interface SavedShiftsCardProps {
@@ -58,7 +59,7 @@ export default function SavedShiftsCard({ userId }: SavedShiftsCardProps) {
         {rows.map((row) => {
           const job = row.job_posts;
           if (!job) return null;
-          const closed = job.status !== "open";
+          const closed = job.status !== "open" || isPastShift(job.shift_date);
           return (
             <div
               key={row.job_id}

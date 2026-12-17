@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { isPastShift, todayInIndia } from "@/lib/shift-date";
 import { isHospitalProfileReadyForPosting } from "@/lib/hospital-profile-readiness";
 import {
   CLINICAL_DEPARTMENTS,
@@ -46,13 +47,21 @@ export type ShiftDuplicateSeed = {
   preserveTitle?: boolean;
 };
 
+/** An existing shift being changed in place. */
+export type ShiftEditSeed = ShiftDuplicateSeed & {
+  id: string;
+  shift_date: string;
+  pendingApplicants: number;
+};
+
 interface PostJobDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: (posted: PostedShiftSummary) => void;
   hospitalId: string;
   duplicateFrom?: ShiftDuplicateSeed | null;
-  onDuplicateConsumed?: () => void;
+  editing?: ShiftEditSeed | null;
+  onEdited?: () => void;
 }
 
 const EMPTY_FORM = {
@@ -73,7 +82,8 @@ export default function PostJobDialog({
   onSuccess,
   hospitalId,
   duplicateFrom,
-  onDuplicateConsumed,
+  editing,
+  onEdited,
 }: PostJobDialogProps) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
@@ -89,7 +99,7 @@ export default function PostJobDialog({
 
   const [formData, setFormData] = useState(EMPTY_FORM);
 
-  const applyDuplicateSeed = useCallback((seed: ShiftDuplicateSeed) => {
+  const applySeed = useCallback((seed: ShiftDuplicateSeed, shiftDate: string) => {
     setFormData({
       title: seed.title,
       roleCategory: isHealthcareRoleCategory(seed.roleCategory)
@@ -98,7 +108,7 @@ export default function PostJobDialog({
       department: seed.department,
       specialty: seed.specialty,
       description: seed.description,
-      shift_date: "",
+      shift_date: shiftDate,
       shift_start_time: seed.shift_start_time,
       shift_end_time: seed.shift_end_time,
       compensation: seed.compensation,
@@ -112,14 +122,20 @@ export default function PostJobDialog({
 
   useEffect(() => {
     if (!open) return;
+    if (editing) {
+      applySeed(editing, editing.shift_date);
+      return;
+    }
     if (duplicateFrom) {
-      applyDuplicateSeed(duplicateFrom);
-      onDuplicateConsumed?.();
+      applySeed(duplicateFrom, "");
       return;
     }
     setFormData(EMPTY_FORM);
     setTitleManuallyEdited(false);
-  }, [open, duplicateFrom, applyDuplicateSeed, onDuplicateConsumed]);
+    // Fill the form only when the dialog opens. Re-running on every dashboard
+    // refresh would wipe what the hospital has typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const fetchHospitalLocation = async () => {
     try {
@@ -191,7 +207,7 @@ export default function PostJobDialog({
       return;
     }
 
-    if (formData.shift_date && new Date(formData.shift_date) < new Date(new Date().toDateString())) {
+    if (isPastShift(formData.shift_date)) {
       toast({
         title: "Invalid shift date",
         description: "Shift date cannot be in the past. Please select a future date.",
@@ -210,6 +226,41 @@ export default function PostJobDialog({
     }
 
     setLoading(true);
+
+    if (editing) {
+      try {
+        const { data: updated, error } = await supabase
+          .from("job_posts")
+          .update({
+            title: formData.title.trim(),
+            department: formData.department,
+            description: formData.description,
+            shift_date: formData.shift_date,
+            shift_start_time: formData.shift_start_time,
+            shift_end_time: formData.shift_end_time,
+            required_specialization: formData.roleCategory,
+            specialty: formData.specialty,
+            compensation: parseFloat(formData.compensation),
+          })
+          .eq("id", editing.id)
+          .select("id");
+        if (error) throw new Error(error.message);
+        if (!updated?.length) throw new Error("This shift can no longer be edited.");
+        track("job_edited", { jobId: editing.id });
+        toast({ title: "Shift updated" });
+        onEdited?.();
+        onOpenChange(false);
+      } catch (error: unknown) {
+        toast({
+          title: "Couldn't update shift",
+          description: error instanceof Error ? error.message : "Please try again.",
+          variant: "destructive",
+        });
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
 
     try {
       if (hospitalId) {
@@ -286,7 +337,8 @@ export default function PostJobDialog({
       setTitleManuallyEdited(false);
       onOpenChange(false);
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "Failed to post shift";
+      // Supabase errors are plain objects, not Error instances.
+      const message = (error as { message?: string } | null)?.message || "Failed to post shift";
       toast({
         title: "Error",
         description: message,
@@ -317,22 +369,28 @@ export default function PostJobDialog({
       >
         <DialogHeader className="pb-2">
           <DialogTitle className="text-xl">
-            {duplicateFrom ? "Duplicate shift" : "Post a shift"}
+            {editing ? "Edit shift" : duplicateFrom ? "Duplicate shift" : "Post a shift"}
           </DialogTitle>
           <DialogDescription>
-            {duplicateFrom
+            {editing
+              ? editing.pendingApplicants > 0
+                ? `${editing.pendingApplicants} ${editing.pendingApplicants === 1 ? "person has" : "people have"} already applied. Contact them if you change the date, time or pay.`
+                : "Changes show to professionals straight away."
+              : duplicateFrom
               ? "Adjust the date and publish — everything else is pre-filled."
               : "Who do you need, where, and when? We'll help professionals find this shift."}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto space-y-5 pb-2">
+          {/* Radix Select reports "" when its options change after its value does (e.g. the
+              specialty list when a role is picked). Ignore it or prefilled values vanish. */}
           {/* Role — primary decision */}
           <div className="space-y-2">
             <Label className="text-sm font-medium">Role needed *</Label>
             <Select
               value={formData.roleCategory}
-              onValueChange={(value) => handleRoleChange(value as HealthcareRoleCategory)}
+              onValueChange={(value) => value && handleRoleChange(value as HealthcareRoleCategory)}
             >
               <SelectTrigger className="h-11">
                 <SelectValue placeholder="Select role (Doctor, Nurse, …)" />
@@ -352,7 +410,7 @@ export default function PostJobDialog({
               <Label className="text-sm font-medium">Department / unit *</Label>
               <Select
                 value={formData.department}
-                onValueChange={(value) => updateForm({ department: value })}
+                onValueChange={(value) => value && updateForm({ department: value })}
               >
                 <SelectTrigger className="h-11">
                   <SelectValue placeholder="Where is the gap?" />
@@ -371,7 +429,7 @@ export default function PostJobDialog({
               <Label className="text-sm font-medium">Specialty *</Label>
               <Select
                 value={formData.specialty}
-                onValueChange={(value) => updateForm({ specialty: value })}
+                onValueChange={(value) => value && updateForm({ specialty: value })}
                 disabled={!formData.roleCategory}
               >
                 <SelectTrigger className="h-11">
@@ -439,7 +497,7 @@ export default function PostJobDialog({
                 type="date"
                 value={formData.shift_date}
                 onChange={(e) => setFormData({ ...formData, shift_date: e.target.value })}
-                min={new Date().toISOString().split("T")[0]}
+                min={todayInIndia()}
                 required
                 className="h-11"
               />
@@ -558,7 +616,7 @@ export default function PostJobDialog({
             </Button>
             <Button type="submit" disabled={loading}>
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {duplicateFrom ? "Publish shift" : "Post shift"}
+              {editing ? "Save changes" : duplicateFrom ? "Publish shift" : "Post shift"}
             </Button>
           </div>
         </form>

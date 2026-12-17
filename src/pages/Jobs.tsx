@@ -21,7 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { PublicJobPost, PUBLIC_JOB_SELECT, PUBLIC_MARKETPLACE_ONLY, isPublishableMarketplaceJob } from "@/lib/job-types";
-import { buildPostAuthReturnUrl, hasPendingApply, resolveReturnPath } from "@/lib/auth-redirect";
+import { buildPostAuthReturnUrl, clearAuthRedirect, clearPendingApply, hasPendingApply, resolveReturnPath } from "@/lib/auth-redirect";
 import { readJobSnapshot, readJobsSnapshot } from "@/lib/jobs-snapshot";
 import { buildJobDetailSEO, buildJobsListSEO } from "@/lib/job-seo";
 import { setSentryUser, captureSupabaseError } from "@/lib/sentry";
@@ -96,14 +96,23 @@ export default function Jobs() {
 
   // Safety net: if auth completed on another route but user lands on /jobs list, restore job detail.
   useEffect(() => {
-    if (!hasPendingApply()) return;
-    const redirect = resolveReturnPath();
-    if (!redirect) return;
-    const destination = buildPostAuthReturnUrl(redirect);
-    const targetPath = destination.split("?")[0];
-    if (window.location.pathname === targetPath) return;
-    if (slug && (targetPath.endsWith(`/${slug}`) || targetPath.endsWith(`/${slug}/`))) return;
-    navigate(destination, { replace: true });
+    if (slug || !hasPendingApply()) return;
+    let cancelled = false;
+    void supabase.auth.getSession().then(({ data: { session } }) => {
+      // Signed out means the user is just browsing — never pull them back.
+      if (cancelled || !session || !hasPendingApply()) return;
+      const redirect = resolveReturnPath();
+      if (!redirect) return;
+      const destination = buildPostAuthReturnUrl(redirect);
+      if (destination.split("?")[0] === window.location.pathname) return;
+      // One return trip only; ?apply=resume carries the intent from here.
+      clearPendingApply();
+      clearAuthRedirect();
+      navigate(destination, { replace: true });
+    });
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 

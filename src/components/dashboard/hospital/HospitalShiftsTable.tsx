@@ -18,7 +18,25 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Copy, Search } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useToast } from "@/hooks/use-toast";
+import { setShiftStatus, type ShiftStatus } from "@/lib/bookings";
+import { isPastShift } from "@/lib/shift-date";
+import { CheckCircle2, Copy, MoreHorizontal, Pencil, RotateCcw, Search, XCircle } from "lucide-react";
 import ApplicationsList from "@/components/dashboard/ApplicationsList";
 import { cn } from "@/lib/utils";
 
@@ -40,9 +58,37 @@ export type HospitalShiftRow = {
 
 type StatusTab = "all" | "open" | "filled" | "drafts";
 
-type ApplicantStats = {
+export type ApplicantStats = {
   total: number;
   pending: number;
+  /** Accepted, waiting for the professional to confirm */
+  offered: number;
+  booked: number;
+};
+
+const STATUS_ACTIONS: Record<
+  ShiftStatus,
+  { title: string; description: string; confirm: string; done: string }
+> = {
+  filled: {
+    title: "Mark this shift as filled?",
+    description:
+      "Use this if you found someone outside MediBrick. It stops new applications and tells everyone who applied.",
+    confirm: "Mark as filled",
+    done: "Shift marked as filled",
+  },
+  closed: {
+    title: "Close this shift?",
+    description: "It stops new applications and tells everyone who applied. You can reopen it before the shift date.",
+    confirm: "Close shift",
+    done: "Shift closed",
+  },
+  open: {
+    title: "Reopen this shift?",
+    description: "Professionals will be able to see it and apply again.",
+    confirm: "Reopen shift",
+    done: "Shift reopened",
+  },
 };
 
 function statusBadge(status: string) {
@@ -66,6 +112,7 @@ export function HospitalShiftsTable({
   onUpdate,
   onPostShift,
   onDuplicateShift,
+  onEditShift,
 }: {
   jobs: HospitalShiftRow[];
   applicantStats: Record<string, ApplicantStats>;
@@ -74,7 +121,34 @@ export function HospitalShiftsTable({
   onUpdate: () => void;
   onPostShift: () => void;
   onDuplicateShift: (job: HospitalShiftRow) => void;
+  onEditShift: (job: HospitalShiftRow) => void;
 }) {
+  const { toast } = useToast();
+  const [statusChange, setStatusChange] = useState<{
+    job: HospitalShiftRow;
+    status: ShiftStatus;
+  } | null>(null);
+  const [changingStatus, setChangingStatus] = useState(false);
+
+  const applyStatusChange = async () => {
+    if (!statusChange) return;
+    setChangingStatus(true);
+    try {
+      await setShiftStatus(statusChange.job.id, statusChange.status);
+      toast({ title: STATUS_ACTIONS[statusChange.status].done });
+      setStatusChange(null);
+    } catch (error) {
+      toast({
+        title: "Couldn't update shift",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setChangingStatus(false);
+      onUpdate();
+    }
+  };
+
   const [tab, setTab] = useState<StatusTab>(
     initialTab === "candidates" ? "all" : (initialTab as StatusTab) ?? "all"
   );
@@ -83,7 +157,9 @@ export function HospitalShiftsTable({
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [applicationsJob, setApplicationsJob] = useState<HospitalShiftRow | null>(null);
+  const [applicationsJobId, setApplicationsJobId] = useState<string | null>(null);
+  // Look the shift up each time so its status stays current while the dialog is open.
+  const applicationsJob = jobs.find((j) => j.id === applicationsJobId) ?? null;
 
   const departments = useMemo(
     () => Array.from(new Set(jobs.map((j) => j.department).filter(Boolean))).sort(),
@@ -237,7 +313,10 @@ export function HospitalShiftsTable({
                 </TableHeader>
                 <TableBody>
                   {pageItems.map((job) => {
-                    const stats = applicantStats[job.id] ?? { total: 0, pending: 0 };
+                    const stats = applicantStats[job.id] ?? { total: 0, pending: 0, offered: 0, booked: 0 };
+                    const past = isPastShift(job.shift_date);
+                    const isOpen = job.status === "open" && !past;
+                    const locked = stats.offered > 0 || stats.booked > 0;
                     return (
                       <TableRow key={job.id} className="hover:bg-muted/20 border-border/40">
                         <TableCell>
@@ -258,43 +337,79 @@ export function HospitalShiftsTable({
                           </p>
                         </TableCell>
                         <TableCell className="hidden sm:table-cell font-semibold">
-                          ₹ {job.compensation.toLocaleString("en-IN")}/hr
+                          {job.compensation != null ? `₹ ${job.compensation.toLocaleString("en-IN")}/hr` : "—"}
                         </TableCell>
                         <TableCell>
                           <p className="text-sm font-medium">{stats.total} applicants</p>
                           {stats.pending > 0 && (
                             <p className="text-xs text-primary font-medium">{stats.pending} new</p>
                           )}
+                          {stats.offered > 0 && (
+                            <p className="text-xs text-muted-foreground">Offer sent, awaiting reply</p>
+                          )}
+                          {stats.booked > 0 && (
+                            <p className="text-xs text-success font-medium">Booked</p>
+                          )}
                         </TableCell>
-                        <TableCell>{statusBadge(job.status)}</TableCell>
+                        <TableCell>{statusBadge(past && job.status === "open" ? "closed" : job.status)}</TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">
                             <Button
                               size="sm"
                               variant="outline"
-                              className="rounded-lg h-8 hidden sm:inline-flex"
-                              onClick={() => onDuplicateShift(job)}
-                            >
-                              <Copy className="h-3.5 w-3.5 mr-1" />
-                              Duplicate
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
                               className="rounded-lg h-8"
-                              onClick={() => setApplicationsJob(job)}
+                              onClick={() => setApplicationsJobId(job.id)}
                             >
-                              View
+                              Applicants
                             </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-8 w-8 sm:hidden"
-                              aria-label="Duplicate shift"
-                              onClick={() => onDuplicateShift(job)}
-                            >
-                              <Copy className="h-4 w-4" />
-                            </Button>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-8 w-8"
+                                  aria-label={`Manage ${job.title}`}
+                                >
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                {isOpen && (
+                                  <DropdownMenuItem disabled={locked} onSelect={() => onEditShift(job)}>
+                                    <Pencil className="h-4 w-4 mr-2" />
+                                    {locked ? "Edit (offer is out)" : "Edit"}
+                                  </DropdownMenuItem>
+                                )}
+                                <DropdownMenuItem onSelect={() => onDuplicateShift(job)}>
+                                  <Copy className="h-4 w-4 mr-2" />
+                                  Duplicate
+                                </DropdownMenuItem>
+                                {isOpen && (
+                                  <>
+                                    <DropdownMenuItem
+                                      onSelect={() => setStatusChange({ job, status: "filled" })}
+                                    >
+                                      <CheckCircle2 className="h-4 w-4 mr-2" />
+                                      Mark as filled
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      onSelect={() => setStatusChange({ job, status: "closed" })}
+                                    >
+                                      <XCircle className="h-4 w-4 mr-2" />
+                                      Close shift
+                                    </DropdownMenuItem>
+                                  </>
+                                )}
+                                {job.status !== "open" && !past && stats.booked === 0 && (
+                                  <DropdownMenuItem
+                                    onSelect={() => setStatusChange({ job, status: "open" })}
+                                  >
+                                    <RotateCcw className="h-4 w-4 mr-2" />
+                                    Reopen
+                                  </DropdownMenuItem>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -341,12 +456,38 @@ export function HospitalShiftsTable({
         </div>
       </div>
 
+      <AlertDialog
+        open={!!statusChange}
+        onOpenChange={(open) => !open && !changingStatus && setStatusChange(null)}
+      >
+        <AlertDialogContent>
+          {statusChange && (
+            <>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{STATUS_ACTIONS[statusChange.status].title}</AlertDialogTitle>
+                <AlertDialogDescription>
+                  {STATUS_ACTIONS[statusChange.status].description}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={changingStatus}>Cancel</AlertDialogCancel>
+                <Button onClick={applyStatusChange} disabled={changingStatus}>
+                  {STATUS_ACTIONS[statusChange.status].confirm}
+                </Button>
+              </AlertDialogFooter>
+            </>
+          )}
+        </AlertDialogContent>
+      </AlertDialog>
+
       {applicationsJob && (
         <ApplicationsList
           open={!!applicationsJob}
-          onOpenChange={(open) => !open && setApplicationsJob(null)}
+          onOpenChange={(open) => !open && setApplicationsJobId(null)}
           jobId={applicationsJob.id}
           jobTitle={applicationsJob.title}
+          canOffer={applicationsJob.status === "open" && !isPastShift(applicationsJob.shift_date)}
+          isPast={isPastShift(applicationsJob.shift_date)}
           onUpdate={onUpdate}
         />
       )}
