@@ -3,6 +3,7 @@ import { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { getBookingState } from "@/lib/bookings";
 import { useToast } from "@/hooks/use-toast";
 import { LogOut, Briefcase, Search, UserCircle, CheckCircle2, Clock4, XCircle, ArrowRight, Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -24,7 +25,7 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
   const navigate = useNavigate();
   const [professionalProfile, setProfessionalProfile] = useState<any>(null);
   const [userProfile, setUserProfile] = useState<any>(null);
-  const [stats, setStats] = useState({ total: 0, pending: 0, accepted: 0, rejected: 0 });
+  const [stats, setStats] = useState({ total: 0, pending: 0, offered: 0, booked: 0 });
   const [profileComplete, setProfileComplete] = useState(true);
 
   useEffect(() => {
@@ -56,15 +57,15 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
       if (profData?.id) {
         const { data: apps } = await supabase
           .from("applications")
-          .select("status")
+          .select("status, confirmed_at")
           .eq("professional_id", profData.id);
 
         const appList = apps || [];
         setStats({
           total: appList.length,
-          pending: appList.filter(a => a.status === "pending").length,
-          accepted: appList.filter(a => a.status === "accepted").length,
-          rejected: appList.filter(a => a.status === "rejected").length,
+          pending: appList.filter(a => getBookingState(a) === "pending").length,
+          offered: appList.filter(a => getBookingState(a) === "offered").length,
+          booked: appList.filter(a => getBookingState(a) === "booked").length,
         });
       }
     } catch (error) {
@@ -155,6 +156,17 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
           />
         )}
 
+        {stats.offered > 0 && (
+          <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
+            <p className="font-medium text-foreground">
+              {stats.offered === 1 ? "You have an offer" : `You have ${stats.offered} offers`}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Open it under My Applications and confirm to book the shift.
+            </p>
+          </div>
+        )}
+
         {/* Stats row */}
         <div className="grid grid-cols-3 gap-4">
           <Card>
@@ -180,10 +192,10 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
           <Card>
             <CardContent className="p-5">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Accepted</span>
+                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Booked</span>
                 <CheckCircle2 className="h-4 w-4 text-success" />
               </div>
-              <div className="text-3xl font-bold text-success">{stats.accepted}</div>
+              <div className="text-3xl font-bold text-success">{stats.booked}</div>
               <p className="text-xs text-muted-foreground mt-1">shifts confirmed</p>
             </CardContent>
           </Card>
@@ -194,7 +206,7 @@ export default function ProfessionalDashboard({ user }: ProfessionalDashboardPro
 
         {/* My Applications — the hero section */}
         {professionalProfile?.id ? (
-          <ApplicationsTracking professionalId={professionalProfile.id} />
+          <ApplicationsTracking professionalId={professionalProfile.id} onChanged={fetchData} />
         ) : (
           <Card className="border-dashed">
             <CardContent className="py-16 text-center">

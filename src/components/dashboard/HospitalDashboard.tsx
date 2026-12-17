@@ -6,7 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Settings, CalendarDays } from "lucide-react";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { format } from "date-fns";
-import PostJobDialog, { type ShiftDuplicateSeed } from "./PostJobDialog";
+import PostJobDialog, { type ShiftDuplicateSeed, type ShiftEditSeed } from "./PostJobDialog";
 import PostShiftSuccessDialog, { type PostedShiftSummary } from "./PostShiftSuccessDialog";
 import { resolveJobRoleCategory } from "@/lib/healthcare-roles";
 import { HospitalProfileMissingFields } from "./HospitalProfileMissingFields";
@@ -16,7 +16,8 @@ import {
 import { clearPostShiftIntent } from "@/lib/auth-redirect";
 import { HospitalDashboardShell } from "./hospital/HospitalDashboardShell";
 import { HospitalKpiCards } from "./hospital/HospitalKpiCards";
-import { HospitalShiftsTable, type HospitalShiftRow } from "./hospital/HospitalShiftsTable";
+import { getBookingState } from "@/lib/bookings";
+import { HospitalShiftsTable, type ApplicantStats, type HospitalShiftRow } from "./hospital/HospitalShiftsTable";
 
 interface HospitalDashboardProps {
   user: User;
@@ -30,13 +31,14 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
   const tab = searchParams.get("tab");
   const [jobs, setJobs] = useState<HospitalShiftRow[]>([]);
   const [applicantStats, setApplicantStats] = useState<
-    Record<string, { total: number; pending: number }>
+    Record<string, ApplicantStats>
   >({});
   const [loading, setLoading] = useState(true);
   const [showPostDialog, setShowPostDialog] = useState(false);
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
   const [postedShift, setPostedShift] = useState<PostedShiftSummary | null>(null);
   const [duplicateSeed, setDuplicateSeed] = useState<ShiftDuplicateSeed | null>(null);
+  const [editSeed, setEditSeed] = useState<ShiftEditSeed | null>(null);
   const [hospitalProfile, setHospitalProfile] = useState<any>(null);
 
   const profileReady = isHospitalProfileReadyForPosting(hospitalProfile);
@@ -102,7 +104,7 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
 
     const { data, error } = await supabase
       .from("applications")
-      .select("job_id, status")
+      .select("job_id, status, confirmed_at")
       .in("job_id", jobIds);
 
     if (error) {
@@ -110,11 +112,14 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
       return;
     }
 
-    const stats: Record<string, { total: number; pending: number }> = {};
+    const stats: Record<string, ApplicantStats> = {};
     for (const row of data ?? []) {
-      if (!stats[row.job_id]) stats[row.job_id] = { total: 0, pending: 0 };
+      if (!stats[row.job_id]) stats[row.job_id] = { total: 0, pending: 0, offered: 0, booked: 0 };
       stats[row.job_id].total += 1;
-      if (row.status === "pending") stats[row.job_id].pending += 1;
+      const state = getBookingState(row);
+      if (state === "pending" || state === "offered" || state === "booked") {
+        stats[row.job_id][state] += 1;
+      }
     }
     setApplicantStats(stats);
   };
@@ -156,7 +161,26 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
     void fetchJobs();
   };
 
+  const handleEditShift = (job: HospitalShiftRow) => {
+    setDuplicateSeed(null);
+    setEditSeed({
+      id: job.id,
+      title: job.title,
+      roleCategory: resolveJobRoleCategory(job),
+      department: job.department,
+      specialty: job.specialty || "",
+      description: job.description || "",
+      shift_date: job.shift_date,
+      shift_start_time: job.shift_start_time,
+      shift_end_time: job.shift_end_time,
+      compensation: String(job.compensation ?? ""),
+      pendingApplicants: applicantStats[job.id]?.pending ?? 0,
+    });
+    setShowPostDialog(true);
+  };
+
   const handleDuplicateShift = (job: HospitalShiftRow) => {
+    setEditSeed(null);
     setDuplicateSeed({
       title: job.title,
       roleCategory: resolveJobRoleCategory(job),
@@ -174,6 +198,7 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
   const tryOpenPostDialog = () => {
     clearPostShiftIntent();
     setDuplicateSeed(null);
+    setEditSeed(null);
     setShowPostDialog(true);
   };
 
@@ -263,6 +288,7 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
             onUpdate={fetchJobs}
             onPostShift={tryOpenPostDialog}
             onDuplicateShift={handleDuplicateShift}
+            onEditShift={handleEditShift}
           />
         </div>
       </div>
@@ -271,12 +297,16 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
         open={showPostDialog}
         onOpenChange={(open) => {
           setShowPostDialog(open);
-          if (!open) setDuplicateSeed(null);
+          if (!open) {
+            setDuplicateSeed(null);
+            setEditSeed(null);
+          }
         }}
         onSuccess={handleJobPosted}
         hospitalId={hospitalProfile?.id}
         duplicateFrom={duplicateSeed}
-        onDuplicateConsumed={() => setDuplicateSeed(null)}
+        editing={editSeed}
+        onEdited={fetchJobs}
       />
 
       <PostShiftSuccessDialog

@@ -13,7 +13,6 @@
     "review:capture-nav": "node scripts/product-review/capture-nav-review.mjs",
     "review:validate-apply": "node scripts/product-review/validate-apply-flow.mjs",
     "review:test-apply-readiness": "node scripts/product-review/test-apply-readiness.mjs",
-    "review:test-product-events": "node scripts/product-review/test-product-events.mjs",
     "review:verify": "node scripts/product-review/run-manual-verification.mjs",
     "review:gallery": "node scripts/product-review/build-gallery.mjs",
     "review:audit-auth": "node scripts/product-review/deep-page-audit-auth.mjs",

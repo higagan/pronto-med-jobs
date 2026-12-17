@@ -52,7 +52,6 @@ The product is optimized for **95%+ mobile web** usage, with WhatsApp as a prima
 - Role-based access: professional, hospital, admin
 
 ### Observability
-- Product analytics events (funnel, sharing, search, filters)
 - Sentry error boundaries and Supabase error capture
 - Business metrics SQL view (`business_metrics`)
 

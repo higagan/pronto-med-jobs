@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { BarChart3, Loader2, LogOut } from "lucide-react";
+import { Loader2, LogOut, Newspaper } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AdminUserManagement from "@/components/admin/AdminUserManagement";
@@ -26,10 +26,10 @@ export default function Admin() {
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
           <h1 className="text-2xl font-bold text-foreground">Operations</h1>
           <div className="flex items-center gap-2">
-            <Button asChild variant="default" size="sm">
-              <Link to="/admin/metrics">
-                <BarChart3 className="h-4 w-4 mr-2" />
-                Dashboard
+            <Button asChild variant="outline" size="sm">
+              <Link to="/admin/blog">
+                <Newspaper className="h-4 w-4 mr-2" />
+                Blog
               </Link>
             </Button>
             <Button onClick={logout} variant="outline" size="sm">

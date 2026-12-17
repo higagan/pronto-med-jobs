@@ -1,6 +1,6 @@
 import { getMissingHospitalProfileFields, type HospitalProfileRecord } from "@/lib/hospital-profile-readiness";
 import { cn } from "@/lib/utils";
-import { Circle } from "lucide-react";
+import { CheckCircle2, Circle } from "lucide-react";
 
 export function HospitalProfileMissingFields({
   profile,

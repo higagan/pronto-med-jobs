@@ -6,7 +6,7 @@ import {
   verifyFounderGateToken,
 } from "@/lib/founder-gate";
 
-/** Simple password gate for /admin founder pages (no Supabase login). */
+/** Simple password gate for /admin pages (no Supabase login). */
 export function useAdminGate() {
   const navigate = useNavigate();
   const location = useLocation();

@@ -1,3 +1,5 @@
+import { isPastShift } from "./shift-date.js";
+
 export interface HospitalProfileSummary {
   id?: string;
   hospital_name: string;
@@ -55,7 +57,7 @@ export const PUBLIC_JOB_SELECT = `
   )
 `;
 
-/** Hide malformed or test listings from the public marketplace. */
+/** Hide expired, malformed or test listings from the public marketplace. */
 export function isPublishableMarketplaceJob(job: PublicJobPost): boolean {
   const title = job.title?.trim() ?? "";
   const department = job.department?.trim() ?? "";
@@ -66,6 +68,9 @@ export function isPublishableMarketplaceJob(job: PublicJobPost): boolean {
   if (!title || !department || !specialization || !hospitalName || !slug || !job.shift_date) {
     return false;
   }
+
+  // The database refuses applications to past shifts, so never advertise them.
+  if (isPastShift(job.shift_date)) return false;
 
   // Reject obvious placeholder titles (e.g. lowercase single-word "intensivist")
   const isSingleToken = !title.includes(" ");

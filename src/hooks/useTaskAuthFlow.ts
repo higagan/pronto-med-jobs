@@ -4,7 +4,7 @@ import { track } from "@/lib/product-analytics";
 import { useToast } from "@/hooks/use-toast";
 import { normalizePhoneNumber, isLikelyE164, storeAuthMethod } from "@/lib/auth-methods";
 import { fetchOnboardingStatus } from "@/lib/onboarding-status";
-import { saveJobApplyRedirect, savePostShiftIntent } from "@/lib/auth-redirect";
+import { clearTaskIntent, saveJobApplyRedirect, savePostShiftIntent } from "@/lib/auth-redirect";
 
 export type TaskAuthIntent = "apply" | "post_shift";
 
@@ -25,12 +25,26 @@ export function useTaskAuthFlow() {
   const [activeJob, setActiveJob] = useState<JobLike | null>(null);
   const onCompleteRef = useRef<(() => void) | null>(null);
   const verifyInFlight = useRef(false);
+  // Closing the sheet after signing up by email is expected: the user leaves to
+  // open the verification link, and we still want to bring them back.
+  const awaitingEmailRef = useRef(false);
 
   const completeFlow = useCallback(() => {
     setAuthOpen(false);
     setOnboardingOpen(false);
+    // Signed in without leaving the page, so there is nothing to come back to.
+    clearTaskIntent();
     onCompleteRef.current?.();
     onCompleteRef.current = null;
+  }, []);
+
+  /** Closing either sheet cancels the task; a kept intent would pull the user back here. */
+  const handleSheetOpenChange = useCallback((open: boolean) => {
+    if (open) return;
+    setAuthOpen(false);
+    setOnboardingOpen(false);
+    onCompleteRef.current = null;
+    if (!awaitingEmailRef.current) clearTaskIntent();
   }, []);
 
   const afterAuthSuccess = useCallback(
@@ -47,6 +61,7 @@ export function useTaskAuthFlow() {
   );
 
   const startApplyFlow = useCallback((job: JobLike, onComplete: () => void) => {
+    awaitingEmailRef.current = false;
     saveJobApplyRedirect(job);
     setIntent("apply");
     setActiveJob(job);
@@ -56,6 +71,7 @@ export function useTaskAuthFlow() {
   }, []);
 
   const startPostShiftFlow = useCallback((onComplete: () => void) => {
+    awaitingEmailRef.current = false;
     savePostShiftIntent();
     setIntent("post_shift");
     setActiveJob(null);
@@ -141,6 +157,7 @@ export function useTaskAuthFlow() {
         return;
       }
 
+      awaitingEmailRef.current = true;
       toast({
         title: "Check your email",
         description: "We sent a verification link. Open it, then return here to continue.",
@@ -156,6 +173,7 @@ export function useTaskAuthFlow() {
 
   const startOnboardingOnly = useCallback(
     (taskIntent: TaskAuthIntent, onComplete: () => void, job?: JobLike) => {
+      awaitingEmailRef.current = false;
       if (taskIntent === "apply" && job) {
         saveJobApplyRedirect(job);
         setActiveJob(job);
@@ -173,9 +191,8 @@ export function useTaskAuthFlow() {
 
   return {
     authOpen,
-    setAuthOpen,
     onboardingOpen,
-    setOnboardingOpen,
+    handleSheetOpenChange,
     intent,
     activeJob,
     startApplyFlow,

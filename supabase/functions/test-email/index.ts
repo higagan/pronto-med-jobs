@@ -142,7 +142,7 @@ Deno.serve(async (req) => {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: "MediBrick <onboarding@resend.dev>", to: [to], subject, html }),
+      body: JSON.stringify({ from: Deno.env.get("RESEND_FROM_EMAIL") || "MediBrick <notifications@medibrick.com>", to: [to], subject, html }),
     });
     return res.json();
   };

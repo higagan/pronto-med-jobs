@@ -8,12 +8,21 @@ const corsHeaders = {
 };
 
 interface NotificationPayload {
-  type: "application_status_changed" | "new_application" | "verification_decision";
+  type:
+    | "application_status_changed"
+    | "new_application"
+    | "shift_status_changed"
+    | "verification_decision";
   applicationId?: string;
+  jobId?: string;
   profileId?: string;
 }
 
-const APP_URL = Deno.env.get("APP_URL") || "https://id-preview--0470c19c-90a8-4f47-b96f-12e2c0ce5fd7.lovable.app";
+const APP_URL = (Deno.env.get("APP_URL") || "https://medibrick.com").replace(/\/$/, "");
+
+// The domain must be verified in Resend. Their shared onboarding@resend.dev
+// sender only delivers to the Resend account owner, so never fall back to it.
+const FROM_EMAIL = Deno.env.get("RESEND_FROM_EMAIL") || "MediBrick <notifications@medibrick.com>";
 
 // ── Brand colors (exact match from index.css) ─────────────────────────────────
 const brand = {
@@ -99,7 +108,7 @@ function emailShell(bodyContent: string): string {
           <!-- ══ FOOTER ══ -->
           <tr>
             <td style="background:${brand.primary};border-radius:0 0 14px 14px;padding:24px 40px;text-align:center;">
-              <p style="margin:0;color:rgba(255,255,255,0.5);font-size:11px;letter-spacing:1px;text-transform:uppercase;font-family:'Helvetica Neue',Arial,sans-serif;">© 2025 MediBrick · Healthcare Staffing Platform</p>
+              <p style="margin:0;color:rgba(255,255,255,0.5);font-size:11px;letter-spacing:1px;text-transform:uppercase;font-family:'Helvetica Neue',Arial,sans-serif;">© ${new Date().getFullYear()} MediBrick · Healthcare Staffing Platform</p>
               <p style="margin:8px 0 0;color:rgba(255,255,255,0.3);font-size:11px;font-family:'Helvetica Neue',Arial,sans-serif;">This is an automated notification. Please do not reply to this email.</p>
             </td>
           </tr>
@@ -113,13 +122,24 @@ function emailShell(bodyContent: string): string {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+/** Names, notes and titles are typed by users — never put them in HTML as is. */
+function esc(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** Label and value are plain text; both are escaped here. */
 function infoRow(label: string, value: string): string {
   return `<tr>
     <td style="padding:9px 0;border-bottom:1px solid ${brand.border};">
       <table width="100%" cellpadding="0" cellspacing="0">
         <tr>
-          <td width="38%" style="color:${brand.muted};font-size:12px;font-weight:600;letter-spacing:0.3px;text-transform:uppercase;">${label}</td>
-          <td style="color:${brand.foreground};font-size:14px;font-weight:700;">${value}</td>
+          <td width="38%" style="color:${brand.muted};font-size:12px;font-weight:600;letter-spacing:0.3px;text-transform:uppercase;">${esc(label)}</td>
+          <td style="color:${brand.foreground};font-size:14px;font-weight:700;">${esc(value)}</td>
         </tr>
       </table>
     </td>
@@ -141,302 +161,365 @@ function ctaButton(href: string, label: string): string {
   </div>`;
 }
 
-function statusBanner(accepted: boolean): string {
-  const bg = accepted ? "#f0fdf4" : "#fff1f2";
-  const border = accepted ? brand.secondary : "#fda4af";
-  const color = accepted ? "#166534" : "#9f1239";
-  const stripe = accepted ? brand.secondary : "#e63946";
-  const icon = accepted ? "✓" : "✕";
-  const label = accepted ? "Application Accepted" : "Application Not Progressed";
-  return `<div style="background:${bg};border:1px solid ${border};border-left:5px solid ${stripe};border-radius:0 10px 10px 0;padding:16px 20px;margin-bottom:24px;display:flex;align-items:center;gap:12px;">
-    <span style="font-size:22px;font-weight:900;color:${stripe};line-height:1;">${icon}</span>
-    <span style="font-size:15px;font-weight:800;color:${color};font-family:'Helvetica Neue',Arial,sans-serif;">${label}</span>
+function statusBanner(good: boolean, label: string): string {
+  const bg = good ? "#f0fdf4" : "#fff1f2";
+  const border = good ? brand.secondary : "#fda4af";
+  const color = good ? "#166534" : "#9f1239";
+  const stripe = good ? brand.secondary : "#e63946";
+  return `<div style="background:${bg};border:1px solid ${border};border-left:5px solid ${stripe};border-radius:0 10px 10px 0;padding:16px 20px;margin-bottom:24px;">
+    <span style="font-size:15px;font-weight:800;color:${color};font-family:'Helvetica Neue',Arial,sans-serif;">${esc(label)}</span>
   </div>`;
 }
 
-function calloutBox(title: string, text: string, color: string = brand.primary): string {
-  return `<div style="background:#eff6ff;border-left:4px solid ${color};border-radius:0 10px 10px 0;padding:16px 20px;margin-bottom:24px;">
-    <p style="margin:0 0 5px;font-size:12px;font-weight:800;color:${color};letter-spacing:0.5px;text-transform:uppercase;">${title}</p>
-    <p style="margin:0;font-size:13px;color:#1e40af;line-height:1.7;">${text}</p>
-  </div>`;
+/** Greeting + paragraph that opens every email. `html` must already be escaped. */
+function intro(name: string, html: string): string {
+  return `
+    <p style="font-size:16px;color:${brand.foreground};margin:0 0 6px;font-weight:700;font-family:'Helvetica Neue',Arial,sans-serif;">Dear ${esc(name)},</p>
+    <p style="font-size:14px;color:${brand.muted};line-height:1.8;margin:0 0 24px;">${html}</p>`;
+}
+
+const strong = (text: unknown) =>
+  `<strong style="color:${brand.foreground};">${esc(text)}</strong>`;
+
+const formatDate = (d: string) =>
+  new Date(d).toLocaleDateString("en-IN", {
+    weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "UTC",
+  });
+const formatTime = (t: string) => t?.slice(0, 5) ?? "—";
+
+// ── What to send for each application state ───────────────────────────────────
+type Email = { to: "professional" | "hospital"; subject: string; body: string };
+
+function eventKey(app: any): string {
+  if (app.status === "accepted") return app.confirmed_at ? "booked" : "offered";
+  return app.status_reason || app.status;
+}
+
+function buildEmails(app: any, pro: any, hospitalUser: any): Email[] {
+  const job = app.job_posts;
+  const hospital = job.hospital_profiles;
+  const professional = app.professional_profiles;
+  const proName = pro?.full_name || "Healthcare Professional";
+  const hospitalName = hospital.hospital_name || "The facility";
+  const dashboard = `${APP_URL}/dashboard`;
+
+  const shift = sectionBox(
+    "Shift Details",
+    infoRow("Position", job.title) +
+      infoRow("Facility", hospitalName) +
+      infoRow("Location", [hospital.address, hospital.city].filter(Boolean).join(", ") || "—") +
+      infoRow("Shift Date", formatDate(job.shift_date)) +
+      infoRow("Shift Time", `${formatTime(job.shift_start_time)} – ${formatTime(job.shift_end_time)}`) +
+      (job.compensation ? infoRow("Pay", `₹${job.compensation}/hour`) : ""),
+  );
+
+  const toPro = (subject: string, text: string, good: boolean, banner: string, cta: string, extra = ""): Email => ({
+    to: "professional",
+    subject,
+    body: intro(proName, text) + statusBanner(good, banner) + shift + extra + ctaButton(dashboard, cta),
+  });
+  const toHospital = (subject: string, text: string, extra: string, cta: string): Email => ({
+    to: "hospital",
+    subject,
+    body: intro(hospitalName, text) + shift + extra + ctaButton(dashboard, cta),
+  });
+  const contact = (title: string, name: string, phone?: string | null, email?: string | null) =>
+    sectionBox(
+      title,
+      infoRow("Name", name) + (phone ? infoRow("Phone", phone) : "") + (email ? infoRow("Email", email) : ""),
+    );
+
+  switch (eventKey(app)) {
+    case "pending":
+      return [
+        toHospital(
+          `New application: ${job.title} · ${proName}`,
+          `${strong(proName)} has applied for your shift. Review their profile and accept or reject the application.`,
+          sectionBox(
+            "Applicant",
+            infoRow("Name", proName) +
+              infoRow("Specialization", professional.specialization ?? "—") +
+              (professional.experience_years ? infoRow("Experience", `${professional.experience_years} years`) : "") +
+              infoRow("Credentials", professional.verification_status === "verified" ? "Verified by MediBrick" : "Not verified yet"),
+          ) + (app.cover_letter ? sectionBox("Cover Letter", infoRow("Note", app.cover_letter)) : ""),
+          "Review Application",
+        ),
+      ];
+    case "offered":
+      return [
+        toPro(
+          `Please confirm: ${job.title} at ${hospitalName}`,
+          `${strong(hospitalName)} has offered you this shift. It isn't booked until you confirm it on your dashboard.`,
+          true, "You have an offer", "Confirm Shift",
+        ),
+      ];
+    case "booked":
+      return [
+        toPro(
+          `Booked: ${job.title} at ${hospitalName}`,
+          `Your shift at ${strong(hospitalName)} is confirmed. Contact them for reporting instructions.`,
+          true, "Shift confirmed", "View Booking",
+          contact("Facility Contact", hospitalName, hospital.phone || hospitalUser?.phone, hospitalUser?.email),
+        ),
+        toHospital(
+          `Shift filled: ${job.title} · ${proName}`,
+          `${strong(proName)} has confirmed. The shift is now filled. Contact them to share reporting instructions.`,
+          contact("Professional Contact", proName, pro?.phone, pro?.email),
+          "View Booking",
+        ),
+      ];
+    case "offer_declined":
+      return [
+        toHospital(
+          `Offer declined: ${job.title}`,
+          `${strong(proName)} declined your offer. The shift is still open, so you can accept someone else.`,
+          "", "Review Applicants",
+        ),
+      ];
+    case "cancelled_by_professional":
+      return [
+        toHospital(
+          `Booking cancelled: ${job.title}`,
+          `${strong(proName)} can no longer work this shift. It is open again, and you can accept another applicant.`,
+          "", "Find a Replacement",
+        ),
+      ];
+    case "withdrawn":
+      return [
+        toHospital(
+          `Application withdrawn: ${job.title}`,
+          `${strong(proName)} has withdrawn their application.`,
+          "", "View Applicants",
+        ),
+      ];
+    case "cancelled_by_hospital":
+      return [
+        toPro(
+          `Booking cancelled: ${job.title} at ${hospitalName}`,
+          `${strong(hospitalName)} has cancelled this booking. Please don't travel to the shift.`,
+          false, "Booking cancelled", "Browse Other Shifts",
+        ),
+      ];
+    case "offer_withdrawn":
+      return [
+        toPro(
+          `Offer withdrawn: ${job.title}`,
+          `${strong(hospitalName)} has withdrawn its offer for this shift.`,
+          false, "Offer withdrawn", "Browse Other Shifts",
+        ),
+      ];
+    case "shift_filled":
+      return [
+        toPro(
+          `Shift filled: ${job.title}`,
+          `This shift at ${strong(hospitalName)} has been filled. Thank you for applying.`,
+          false, "Shift filled", "Browse Other Shifts",
+        ),
+      ];
+    case "shift_closed":
+      return [
+        toPro(
+          `Shift closed: ${job.title}`,
+          `${strong(hospitalName)} has closed this shift and is no longer taking applications.`,
+          false, "Shift closed", "Browse Other Shifts",
+        ),
+      ];
+    case "rejected":
+      return [
+        toPro(
+          `Update on your application: ${job.title}`,
+          `${strong(hospitalName)} has decided not to go ahead with your application. Other shifts are open on MediBrick.`,
+          false, "Not selected", "Browse Other Shifts",
+        ),
+      ];
+    default:
+      return [];
+  }
 }
 
 // ── Main handler ──────────────────────────────────────────────────────────────
+const APPLICATION_SELECT = `
+  id, status, status_reason, confirmed_at, notified_event, cover_letter, job_id,
+  job_posts!inner (
+    id, title, shift_date, shift_start_time, shift_end_time, compensation,
+    hospital_profiles!inner ( hospital_name, city, address, phone, user_id )
+  ),
+  professional_profiles!inner ( id, specialization, experience_years, verification_status, user_id )
+`;
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-  const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-  const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
-  const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
+    const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
-  if (!RESEND_API_KEY || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
-    return new Response(JSON.stringify({ error: "Missing environment variables" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
-
-  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-  const payload: NotificationPayload = await req.json();
-  const { type, applicationId, profileId } = payload;
-
-  const sendEmailRaw = async (to: string, subject: string, html: string) => {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: "MediBrick <onboarding@resend.dev>", to: [to], subject, html }),
-    });
-    return { ok: res.ok, data: await res.json() };
-  };
-
-  // ── Verification decision → email to professional ─────────────────────────
-  // Handled before the application lookup: this payload has no applicationId.
-  if (type === "verification_decision") {
-    if (!profileId) {
-      return new Response(JSON.stringify({ error: "profileId required" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    if (!RESEND_API_KEY || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+      return json({ error: "Missing environment variables" }, 500);
     }
 
-    const { data: prof, error: profError } = await supabase
-      .from("professional_profiles")
-      .select("id, user_id, verification_status, verification_notes, specialization")
-      .eq("id", profileId)
-      .single();
+    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    if (profError || !prof) {
-      return new Response(JSON.stringify({ error: "Profile not found" }), {
-        status: 404,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    // This function uses the service role, so it checks the caller itself.
+    const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+    const { data: auth } = await supabase.auth.getUser(token);
+    const callerId = auth?.user?.id;
+    if (!callerId) return json({ error: "Sign in required" }, 401);
 
-    const { data: person } = await supabase
-      .from("profiles")
-      .select("full_name, email")
-      .eq("id", prof.user_id)
-      .single();
+    const { type, applicationId, jobId, profileId }: NotificationPayload = await req.json();
 
-    const verified = prof.verification_status === "verified";
-    const subject = verified
-      ? "✓ You're verified on MediBrick"
-      : "Update on your MediBrick verification";
-
-    const body = `
-      <p style="font-size:16px;color:${brand.foreground};margin:0 0 6px;font-weight:700;font-family:'Helvetica Neue',Arial,sans-serif;">Dear ${person?.full_name ?? "Healthcare Professional"},</p>
-      <p style="font-size:14px;color:${brand.muted};line-height:1.8;margin:0 0 24px;">
-        ${verified
-          ? `Your credentials have been reviewed and <strong style="color:${brand.foreground};">verified</strong>. Hospitals now see a verified badge on your applications — verified professionals get noticed faster.`
-          : `We reviewed your credential submission but couldn't verify it this time.${prof.verification_notes ? ` Reviewer note: <strong style="color:${brand.foreground};">${prof.verification_notes}</strong>.` : ""} You can fix the issue and resubmit from your dashboard.`
-        }
-      </p>
-      ${calloutBox(
-        verified ? "What this means" : "Next step",
-        verified
-          ? "Your verified badge appears automatically on every application you submit."
-          : "Update your license details or upload a clearer document, then resubmit for review."
-      )}
-      ${ctaButton(`${APP_URL}/dashboard`, verified ? "Browse Shifts" : "Fix & Resubmit")}
-    `;
-
-    const results: any[] = [];
-    if (person?.email) {
-      const result = await sendEmailRaw(person.email, subject, emailShell(body));
+    /** Send one email and log the outcome. Returns whether Resend accepted it. */
+    const deliver = async (
+      notificationType: string,
+      to: string | null | undefined,
+      subject: string,
+      body: string,
+      forApplication?: string,
+    ): Promise<boolean> => {
+      let ok = false;
+      let problem: string | null = null;
+      if (!to) {
+        problem = "Recipient has no email address";
+      } else {
+        const res = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from: FROM_EMAIL,
+            to: [to],
+            subject: subject.replace(/[\r\n]+/g, " "),
+            html: emailShell(body),
+          }),
+        });
+        ok = res.ok;
+        if (!ok) problem = await res.text();
+      }
       await supabase.from("notification_delivery_log").insert({
-        notification_type: "verification_decision",
-        recipient: person.email,
-        status: result.ok ? "success" : "failed",
-        error_message: result.ok ? null : JSON.stringify(result.data),
+        notification_type: notificationType,
+        application_id: forApplication ?? null,
+        recipient: to || null,
+        status: ok ? "success" : "failed",
+        error_message: problem,
       });
-      results.push({ to: "professional", email: person.email, result: result.data });
+      return ok;
+    };
+
+    // ── Verification decision → professional (admins only) ───────────────────
+    if (type === "verification_decision") {
+      const { data: adminRole } = await supabase
+        .from("user_roles").select("role").eq("user_id", callerId).eq("role", "admin").maybeSingle();
+      if (!adminRole) return json({ error: "Admin access required" }, 403);
+
+      const { data: prof } = await supabase
+        .from("professional_profiles")
+        .select("id, user_id, verification_status, verification_notes")
+        .eq("id", profileId ?? "")
+        .maybeSingle();
+      if (!prof) return json({ error: "Profile not found" }, 404);
+
+      const { data: person } = await supabase
+        .from("profiles").select("full_name, email").eq("id", prof.user_id).maybeSingle();
+
+      const verified = prof.verification_status === "verified";
+      const body =
+        intro(
+          person?.full_name || "Healthcare Professional",
+          verified
+            ? `Your credentials have been reviewed and ${strong("verified")}. Hospitals now see a verified badge on your applications.`
+            : `We reviewed your credentials but couldn't verify them this time.${
+                prof.verification_notes ? ` Reviewer note: ${strong(prof.verification_notes)}.` : ""
+              } You can fix the issue and resubmit from your dashboard.`,
+        ) + ctaButton(`${APP_URL}/${verified ? "jobs" : "dashboard"}`, verified ? "Browse Shifts" : "Fix & Resubmit");
+
+      const sent = await deliver(
+        "verification_decision",
+        person?.email,
+        verified ? "You're verified on MediBrick" : "Update on your MediBrick verification",
+        body,
+      );
+      return json({ success: sent });
     }
 
-    return new Response(JSON.stringify({ success: true, results }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
+    // ── Application emails ───────────────────────────────────────────────────
+    // The email always follows the application's current state in the database,
+    // never what the caller claims happened.
+    const sendForApplication = async (app: any): Promise<number> => {
+      const key = eventKey(app);
+      if (app.notified_event === key) return 0;
 
-  const { data: application, error: appError } = await supabase
-    .from("applications")
-    .select(`
-      id, status, cover_letter, professional_id, job_id,
-      job_posts (
-        id, title, department, shift_date, shift_start_time, shift_end_time, compensation, hospital_id,
-        hospital_profiles ( hospital_name, city, state, address, user_id )
-      ),
-      professional_profiles ( id, specialization, experience_years, user_id )
-    `)
-    .eq("id", applicationId)
-    .single();
+      // Claim the event first so two simultaneous calls can't both send it.
+      const claim = supabase
+        .from("applications").update({ notified_event: key }).eq("id", app.id);
+      const { data: claimed } = await (app.notified_event === null
+        ? claim.is("notified_event", null)
+        : claim.eq("notified_event", app.notified_event)
+      ).select("id");
+      if (!claimed?.length) return 0;
 
-  if (appError || !application) {
-    return new Response(JSON.stringify({ error: "Application not found", details: appError }), {
-      status: 404,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
+      const proId = app.professional_profiles.user_id;
+      const hospitalId = app.job_posts.hospital_profiles.user_id;
+      const { data: people } = await supabase
+        .from("profiles").select("id, full_name, email, phone").in("id", [proId, hospitalId]);
+      const pro = people?.find((p: any) => p.id === proId);
+      const hospitalUser = people?.find((p: any) => p.id === hospitalId);
 
-  const job = application.job_posts as any;
-  const hospital = job?.hospital_profiles as any;
-  const professional = application.professional_profiles as any;
-
-  const [{ data: professionalProfile }, { data: hospitalProfile }] = await Promise.all([
-    supabase.from("profiles").select("full_name, email").eq("id", professional?.user_id).single(),
-    supabase.from("profiles").select("full_name, email").eq("id", hospital?.user_id).single(),
-  ]);
-
-  const sendEmail = async (to: string, subject: string, html: string) => {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: "MediBrick <onboarding@resend.dev>", to: [to], subject, html }),
-    });
-    return { ok: res.ok, data: await res.json() };
-  };
-
-  const logNotification = async (
-    notifType: string,
-    status: "success" | "failed",
-    recipient: string | null,
-    errorMessage?: string
-  ) => {
-    await supabase.from("notification_delivery_log").insert({
-      notification_type: notifType,
-      application_id: applicationId,
-      recipient,
-      status,
-      error_message: errorMessage ?? null,
-    });
-  };
-
-  const formatDate = (d: string) =>
-    new Date(d).toLocaleDateString("en-IN", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
-  const formatTime = (t: string) => t?.slice(0, 5) ?? "—";
-
-  const results: any[] = [];
-
-  // ── Application status changed → email to professional ────────────────────
-  if (type === "application_status_changed") {
-    const isAccepted = application.status === "accepted";
-    const subject = isAccepted
-      ? `🎉 Your application for ${job?.title} has been accepted`
-      : `Update on your application — ${job?.title}`;
-
-    const location = [hospital?.city, hospital?.state].filter(Boolean).join(", ");
-
-    const positionRows =
-      infoRow("Position", job?.title ?? "—") +
-      infoRow("Hospital", hospital?.hospital_name ?? "—") +
-      infoRow("Location", location || "—") +
-      infoRow("Department", job?.department ?? "—") +
-      infoRow("Shift Date", job?.shift_date ? formatDate(job.shift_date) : "—") +
-      infoRow("Shift Time", `${formatTime(job?.shift_start_time)} – ${formatTime(job?.shift_end_time)}`) +
-      (job?.compensation ? infoRow("Compensation", `₹${job.compensation}/hour`) : "");
-
-    const body = `
-      <p style="font-size:16px;color:${brand.foreground};margin:0 0 6px;font-weight:700;font-family:'Helvetica Neue',Arial,sans-serif;">Dear ${professionalProfile?.full_name ?? "Healthcare Professional"},</p>
-      <p style="font-size:14px;color:${brand.muted};line-height:1.8;margin:0 0 24px;">
-        ${isAccepted
-          ? `We're delighted to inform you that <strong style="color:${brand.foreground};">${hospital?.hospital_name}</strong> has reviewed your application and decided to move forward with you. The hospital team will be in touch shortly to confirm your shift details.`
-          : `Thank you for applying through MediBrick. After careful consideration, <strong style="color:${brand.foreground};">${hospital?.hospital_name}</strong> has decided not to proceed with your application for this role. We encourage you to keep exploring other open shifts on the platform.`
-        }
-      </p>
-      ${statusBanner(isAccepted)}
-      ${sectionBox("Shift Details", positionRows)}
-      ${isAccepted ? calloutBox("Next Steps", "The hospital will contact you directly. Log in to your dashboard to view the full shift details and hospital contact information.") : ""}
-      ${ctaButton(`${APP_URL}/dashboard`, isAccepted ? "View My Applications" : "Browse Other Shifts")}
-    `;
-
-    if (professionalProfile?.email) {
-      const result = await sendEmail(professionalProfile.email, subject, emailShell(body));
-      if (result.ok) {
-        await logNotification("application_status_changed", "success", professionalProfile.email);
-      } else {
-        await logNotification(
-          "application_status_changed",
-          "failed",
-          professionalProfile.email,
-          JSON.stringify(result.data)
-        );
+      let sent = 0;
+      for (const email of buildEmails(app, pro, hospitalUser)) {
+        const to = email.to === "professional" ? pro?.email : hospitalUser?.email;
+        if (await deliver(key, to, email.subject, email.body, app.id)) sent += 1;
       }
-      results.push({ to: "professional", email: professionalProfile.email, result: result.data });
-    }
-  }
+      return sent;
+    };
 
-  // ── New application → email to hospital ───────────────────────────────────
-  if (type === "new_application") {
-    const professionalName = professionalProfile?.full_name ?? "A Healthcare Professional";
-    const subject = `New Application — ${job?.title} · ${professionalName}`;
+    /** Everyone turned away because this shift was filled or closed. */
+    const sendForTurnedAway = async (forJobId: string): Promise<number> => {
+      const { data: others, error } = await supabase
+        .from("applications")
+        .select(APPLICATION_SELECT)
+        .eq("job_id", forJobId)
+        .eq("status", "rejected")
+        .in("status_reason", ["shift_filled", "shift_closed"]);
+      if (error) throw error;
+      let sent = 0;
+      for (const other of others ?? []) sent += await sendForApplication(other);
+      return sent;
+    };
 
-    const positionRows =
-      infoRow("Position", job?.title ?? "—") +
-      infoRow("Department", job?.department ?? "—") +
-      infoRow("Shift Date", job?.shift_date ? formatDate(job.shift_date) : "—") +
-      infoRow("Shift Time", `${formatTime(job?.shift_start_time)} – ${formatTime(job?.shift_end_time)}`);
-
-    const applicantRows =
-      infoRow("Name", professionalName) +
-      infoRow("Specialization", professional?.specialization ?? "—") +
-      (professional?.experience_years ? infoRow("Experience", `${professional.experience_years} years`) : "");
-
-    const coverLetterBlock = application.cover_letter
-      ? `<div style="background:${brand.bgSection};border:1px solid ${brand.border};border-radius:10px;padding:20px 24px;margin-bottom:24px;">
-          <p style="margin:0 0 10px;font-size:10px;font-weight:800;color:${brand.muted};letter-spacing:1.5px;text-transform:uppercase;">Cover Letter</p>
-          <p style="margin:0;font-size:14px;color:#334155;line-height:1.8;font-style:italic;">"${application.cover_letter}"</p>
-        </div>`
-      : "";
-
-    const body = `
-      <p style="font-size:16px;color:${brand.foreground};margin:0 0 6px;font-weight:700;font-family:'Helvetica Neue',Arial,sans-serif;">Dear ${hospitalProfile?.full_name ?? hospital?.hospital_name ?? "Team"},</p>
-      <p style="font-size:14px;color:${brand.muted};line-height:1.8;margin:0 0 24px;">
-        A healthcare professional has submitted an application for one of your open shifts on <strong style="color:${brand.foreground};">MediBrick</strong>. Please review their profile and respond at your earliest convenience.
-      </p>
-      ${sectionBox("Shift Details", positionRows)}
-      ${sectionBox("Applicant Profile", applicantRows)}
-      ${coverLetterBlock}
-      ${calloutBox("Action Required", "Log in to your MediBrick dashboard to view the complete applicant profile and accept or reject this application.")}
-      ${ctaButton(`${APP_URL}/dashboard`, "Review Application")}
-    `;
-
-    if (hospitalProfile?.email) {
-      const result = await sendEmail(hospitalProfile.email, subject, emailShell(body));
-      if (result.ok) {
-        await logNotification("new_application", "success", hospitalProfile.email);
-      } else {
-        await logNotification(
-          "new_application",
-          "failed",
-          hospitalProfile.email,
-          JSON.stringify(result.data)
-        );
+    if (type === "shift_status_changed") {
+      const { data: job } = await supabase
+        .from("job_posts").select("id, hospital_profiles!inner ( user_id )").eq("id", jobId ?? "").maybeSingle();
+      if (!job || (job.hospital_profiles as any).user_id !== callerId) {
+        return json({ error: "Shift not found" }, 404);
       }
-      results.push({ to: "hospital", email: hospitalProfile.email, result: result.data });
+      return json({ success: true, sent: await sendForTurnedAway(job.id) });
     }
-  }
 
-  return new Response(JSON.stringify({ success: true, results }), {
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
+    if (type === "new_application" || type === "application_status_changed") {
+      const { data: app } = await supabase
+        .from("applications").select(APPLICATION_SELECT).eq("id", applicationId ?? "").maybeSingle();
+      const parties = app && [
+        (app.professional_profiles as any).user_id,
+        (app.job_posts as any).hospital_profiles.user_id,
+      ];
+      if (!app || !parties.includes(callerId)) return json({ error: "Application not found" }, 404);
+
+      let sent = await sendForApplication(app);
+      if (eventKey(app) === "booked") sent += await sendForTurnedAway(app.job_id);
+      return json({ success: true, sent });
+    }
+
+    return json({ error: "Unknown notification type" }, 400);
   } catch (err) {
     console.error("[send-notification] unhandled error:", err);
-    try {
-      const supabase = createClient(
-        Deno.env.get("SUPABASE_URL")!,
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-      );
-      await supabase.from("notification_delivery_log").insert({
-        notification_type: "unhandled",
-        status: "failed",
-        error_message: String(err),
-      });
-    } catch { /* ignore */ }
-    return new Response(JSON.stringify({ error: "Internal server error" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return json({ error: "Internal server error" }, 500);
   }
 });

@@ -208,6 +208,14 @@ export function clearPendingApply() {
   clearApplyIntent();
 }
 
+/** Forget the task in progress, e.g. when the user closes the sign-in sheet. */
+export function clearTaskIntent() {
+  clearPendingApply();
+  clearPostShiftIntent();
+  clearAuthRedirect();
+  clearJobApplyContext();
+}
+
 /** Append query flag so job detail can reopen apply after auth navigation. */
 export function buildPostAuthReturnUrl(path?: string | null): string {
   const safe = safeRedirect(path ?? resolveReturnPath());

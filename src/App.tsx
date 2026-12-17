@@ -4,14 +4,12 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
-import { PageViewTracker } from "./components/analytics/PageViewTracker";
 
 // Eager: the two highest-traffic entry points paint without a second fetch.
 import Index from "./pages/Index";
 import Jobs from "./pages/Jobs";
 
-// Everything else loads on demand — admin analytics alone is a large chunk
-// (recharts et al) that no professional's phone should ever download.
+// Everything else loads on demand.
 const Auth = lazy(() => import("./pages/Auth"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const HospitalSettings = lazy(() => import("./pages/HospitalSettings"));
@@ -26,9 +24,6 @@ const Blog = lazy(() => import("./pages/Blog"));
 const BlogPost = lazy(() => import("./pages/BlogPost"));
 const BlogList = lazy(() => import("./pages/admin/BlogList"));
 const BlogEditor = lazy(() => import("./pages/admin/BlogEditor"));
-const AnalyticsShell = lazy(() =>
-  import("./pages/admin/analytics/AnalyticsShell").then((m) => ({ default: m.AnalyticsShell }))
-);
 const NotFound = lazy(() => import("./pages/NotFound"));
 const ForHospitals = lazy(() => import("./pages/ForHospitals"));
 const ForProfessionals = lazy(() => import("./pages/ForProfessionals"));
@@ -63,7 +58,6 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <PageViewTracker />
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/" element={<Index />} />
@@ -78,10 +72,10 @@ const App = () => (
             <Route path="/profile" element={<ProfessionalProfile />} />
             <Route path="/profile/:id" element={<ProfessionalProfile />} />
             <Route path="/admin/login" element={<AdminLogin />} />
-            <Route path="/admin" element={<Navigate to="/admin/analytics/actions" replace />} />
-            <Route path="/admin/metrics" element={<Navigate to="/admin/analytics/actions" replace />} />
+            <Route path="/admin" element={<Navigate to="/admin/manage" replace />} />
+            <Route path="/admin/metrics" element={<Navigate to="/admin/manage" replace />} />
             <Route path="/admin/manage" element={<Admin />} />
-            <Route path="/admin/analytics/*" element={<AnalyticsShell />} />
+            <Route path="/admin/analytics/*" element={<Navigate to="/admin/manage" replace />} />
             <Route path="/nearby" element={<NearbyJobs />} />
             <Route path="/hospitals/:slug" element={<HospitalProfile />} />
             <Route path="/facility/:slug" element={<FacilityRedirect />} />
