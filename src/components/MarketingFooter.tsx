@@ -14,7 +14,7 @@ export default function MarketingFooter() {
             <MediBricksLogo variant="default" size="md" showPulse />
             <p className="text-sm text-muted-foreground leading-relaxed">
               Healthcare marketplace for Indian hospitals — connecting facilities with
-              verified professionals.
+              healthcare professionals.
             </p>
           </div>
           <div>

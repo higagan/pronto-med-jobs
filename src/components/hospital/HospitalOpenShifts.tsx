@@ -67,7 +67,7 @@ export function HospitalOpenShifts({
         <div className="text-center py-6">
           <Stethoscope className="h-8 w-8 text-muted-foreground/30 mx-auto mb-3" />
           <p className="text-sm font-medium">No shifts right now</p>
-          <p className="text-xs text-muted-foreground mt-1 mb-4">Follow this hospital to get notified.</p>
+          <p className="text-xs text-muted-foreground mt-1 mb-4">Check back soon for new shifts.</p>
           <Button variant="outline" size="sm" onClick={() => navigate("/jobs")}>
             Browse all shifts
           </Button>

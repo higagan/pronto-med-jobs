@@ -8,9 +8,9 @@ import SEO from "@/components/SEO";
 const BENEFITS = [
   { title: "Flexible work opportunities", desc: "Pick shifts that fit your schedule — locum, per-diem, weekends, nights." },
   { title: "Discover shifts nearby", desc: "Location-aware job discovery surfaces facilities close to you." },
-  { title: "Build professional reputation", desc: "Verified ratings and reviews after every shift you complete." },
-  { title: "Manage availability", desc: "Set when you're open to work and let opportunities come to you." },
-  { title: "Ratings and reviews", desc: "Transparent two-way ratings keep the marketplace honest for everyone." },
+  { title: "Earn a Verified badge", desc: "Submit your registration and a document. Once approved, hospitals see the badge on your applications." },
+  { title: "See pay upfront", desc: "Every shift lists its hourly rate, date and times before you apply." },
+  { title: "Confirm on your terms", desc: "An offer isn't a booking until you confirm it. Then you get the facility's contact details." },
 ];
 
 export default function ForProfessionals() {
@@ -19,7 +19,7 @@ export default function ForProfessionals() {
     <div className="min-h-screen bg-background">
       <SEO
         title="For Healthcare Professionals — Find Shifts on MediBrick"
-        description="Find flexible, verified healthcare shifts on MediBrick. Doctors, nurses, AYUSH practitioners and technicians across India can browse, apply, and build their professional reputation."
+        description="Find flexible healthcare shifts on MediBrick. Doctors, nurses, AYUSH practitioners and technicians can browse shifts, see the hourly rate, and apply."
         path="/for-professionals"
       />
       <Navigation />
@@ -30,11 +30,11 @@ export default function ForProfessionals() {
             For healthcare professionals
           </p>
           <h1 className="font-heading font-extrabold text-foreground leading-tight mb-5">
-            Flexible healthcare shifts at verified facilities.
+            Flexible healthcare shifts, with the pay listed.
           </h1>
           <p className="text-base md:text-lg text-muted-foreground leading-relaxed max-w-2xl mb-8">
-            Browse opportunities, apply in one tap, and build a reputation that opens doors —
-            all on staffing infrastructure built for medical professionals.
+            Browse shifts at hospitals and clinics, apply with your profile, and confirm the
+            offers you want.
           </p>
           <div className="flex flex-wrap gap-3">
             <Button size="lg" onClick={() => navigate("/jobs")} className="group">
@@ -55,7 +55,7 @@ export default function ForProfessionals() {
               Why MediBrick
             </p>
             <h2 className="font-heading font-bold text-foreground">
-              Your schedule. Your reputation. Verified facilities.
+              Your schedule. Clear pay. Confirmed bookings.
             </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

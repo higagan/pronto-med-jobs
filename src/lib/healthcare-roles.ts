@@ -164,3 +164,32 @@ export function defaultSpecialtyForRole(role: HealthcareRoleCategory | string): 
   const list = SPECIALTIES_BY_ROLE[role as HealthcareRoleCategory];
   return list?.[0] ?? "Other";
 }
+
+// ── A professional's own role + specialty ────────────────────────────────
+// Stored in professional_profiles.specialization as "Doctor · Cardiology",
+// or just "Doctor" when the specialty is "Other".
+
+const SEPARATOR = " · ";
+
+export function formatProfessionalSpecialization(
+  role: HealthcareRoleCategory,
+  specialty: string,
+): string {
+  return specialty && specialty !== "Other" ? `${role}${SEPARATOR}${specialty}` : role;
+}
+
+/** Splits a stored value back up. Older free-text values give an empty role. */
+export function parseProfessionalSpecialization(value: string | null | undefined): {
+  role: HealthcareRoleCategory | "";
+  specialty: string;
+} {
+  const [role = "", specialty = ""] = (value ?? "").split(SEPARATOR);
+  if (!isHealthcareRoleCategory(role)) return { role: "", specialty: "" };
+  return { role, specialty: specialty || "Other" };
+}
+
+/** "General" was saved for everyone who signed up without being asked. */
+export function isSpecializationSet(value: string | null | undefined): boolean {
+  const v = value?.trim() ?? "";
+  return v !== "" && v !== "General";
+}

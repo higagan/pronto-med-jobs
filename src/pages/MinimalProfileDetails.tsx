@@ -1,189 +1,115 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { track } from "@/lib/product-analytics";
 import { supabase } from "@/integrations/supabase/client";
 import {
   buildPostAuthReturnUrl,
   clearAuthRedirect,
   clearPostShiftIntent,
+  clearTaskIntent,
   getRoleDefaultPath,
   hasPendingApply,
   hasPendingPostShift,
   resolveReturnPath,
 } from "@/lib/auth-redirect";
 import { markApplyOnboardingReady } from "@/lib/apply-readiness";
+import { loadOnboardingDefaults, saveOnboarding, type OnboardingInput } from "@/lib/onboarding";
+import type { UserRole } from "@/lib/onboarding-status";
+import { OnboardingFields } from "@/components/auth/OnboardingFields";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Building2, UserCircle } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import { AuthLegalNotice } from "@/components/auth/AuthLegalNotice";
-import {
-  HEALTHCARE_ROLE_CATEGORIES,
-  type HealthcareRoleCategory,
-} from "@/lib/healthcare-roles";
-import { cn } from "@/lib/utils";
 
-type UserRole = "hospital" | "professional";
+/** Where to go once the account is set up: back to the task, or the role's home. */
+function destinationFor(role: UserRole): string {
+  const returnPath = resolveReturnPath();
+  return returnPath
+    ? buildPostAuthReturnUrl(returnPath)
+    : getRoleDefaultPath(role, hasPendingPostShift());
+}
 
 export default function MinimalProfileDetails() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(false);
-  const [applyIntent] = useState(() => hasPendingApply());
-  const [postIntent] = useState(() => hasPendingPostShift());
-  const taskFlow = applyIntent || postIntent;
+  const [locked, setLocked] = useState(false);
 
-  const [selectedRole, setSelectedRole] = useState<UserRole>(
-    postIntent ? "hospital" : "professional",
+  // Coming from Apply or Post a shift is a hint, not proof, of who this is:
+  // it preselects the account type and they can change it.
+  const [intendedType] = useState<UserRole | null>(() =>
+    hasPendingPostShift() ? "hospital" : hasPendingApply() ? "professional" : null,
   );
-  const [fullName, setFullName] = useState("");
-  const [roleCategory, setRoleCategory] = useState<HealthcareRoleCategory | "">("");
-  const [city, setCity] = useState("");
+  const requestedType = searchParams.get("type") === "hospital" ? "hospital" : "professional";
+  const [form, setForm] = useState<OnboardingInput>({
+    accountType: intendedType ?? requestedType,
+    name: "",
+    role: "",
+    specialty: "",
+    city: "",
+  });
+  const continuesTask = intendedType !== null && form.accountType === intendedType;
 
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
+    const load = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
         navigate("/auth");
         return;
       }
-
-      const userId = session.user.id;
-      const [{ data: profile }, { data: roleRow }] = await Promise.all([
-        supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
-        supabase.from("user_roles").select("role").eq("user_id", userId).maybeSingle(),
-      ]);
-
-      if (profile?.full_name?.trim() && roleRow?.role) {
-        const destination =
-          buildPostAuthReturnUrl(resolveReturnPath()) ??
-          getRoleDefaultPath(roleRow.role, hasPendingPostShift());
-        navigate(destination, { replace: true });
+      const { name, role } = await loadOnboardingDefaults();
+      if (name && role) {
+        navigate(destinationFor(role), { replace: true });
         return;
       }
-
-      track("profile_started", { path: "/complete-profile", taskFlow });
-    });
-  }, [navigate, taskFlow]);
+      setLocked(!!role);
+      setForm((f) => {
+        const accountType = role ?? f.accountType;
+        // A person's name is never a facility's name.
+        return { ...f, accountType, name: f.name || (accountType === "professional" ? name : "") };
+      });
+      track("profile_started", { path: "/complete-profile", taskFlow: intendedType !== null });
+    };
+    load().catch(console.error);
+  }, [navigate, intendedType]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("No user found");
-
-      const role = taskFlow
-        ? postIntent
-          ? "hospital"
-          : "professional"
-        : selectedRole;
-
-      const name = fullName.trim();
-
-      if (!name) throw new Error("Name is required");
-      if (role === "hospital" && !city.trim()) {
-        throw new Error("City is required");
-      }
-      if (role === "professional" && taskFlow && !roleCategory) {
-        throw new Error("Select your role");
-      }
-
-      const { error: profileError } = await supabase.from("profiles").upsert({
-        id: user.id,
-        full_name: name,
-        email: user.email || null,
-        phone: user.phone || null,
-      });
-      if (profileError) throw profileError;
-
-      const { data: existingRole } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (!existingRole) {
-        const { error: roleError } = await supabase.from("user_roles").insert({
-          user_id: user.id,
-          role,
-        });
-        if (roleError) throw roleError;
-      }
-
-      if (role === "hospital") {
-        track("hospital_signup_started", { source: "complete_profile" });
-        const { error: hospitalError } = await supabase.from("hospital_profiles").upsert({
-          user_id: user.id,
-          hospital_name: name,
-          city: city.trim(),
-        });
-        if (hospitalError) throw hospitalError;
-        track("hospital_signup_completed", { source: "complete_profile" });
-      } else {
-        const { error: professionalError } = await supabase.from("professional_profiles").upsert({
-          user_id: user.id,
-          specialization: roleCategory || "General",
-        });
-        if (professionalError) throw professionalError;
-      }
-
+      await saveOnboarding(form);
       track("profile_completed", {
-        role,
-        source: taskFlow ? "task_flow_complete_profile" : "complete_profile",
+        role: form.accountType,
+        source: continuesTask ? "task_flow_complete_profile" : "complete_profile",
       });
 
-      if (role === "professional" && hasPendingApply()) {
-        markApplyOnboardingReady();
-      }
+      // Picked the other account type, so the original task no longer applies.
+      if (intendedType && !continuesTask) clearTaskIntent();
+      if (continuesTask && form.accountType === "professional") markApplyOnboardingReady();
 
-      if (postIntent) {
-        clearPostShiftIntent();
-      }
-
-      const destination = buildPostAuthReturnUrl(resolveReturnPath());
+      const destination = destinationFor(form.accountType);
+      clearPostShiftIntent();
       clearAuthRedirect();
 
       toast({
-        title: taskFlow ? "You're all set" : "Profile completed!",
-        description: taskFlow
-          ? postIntent
+        title: "You're all set",
+        description: continuesTask
+          ? form.accountType === "hospital"
             ? "Continuing to post your shift…"
             : "Finishing your application…"
-          : "Your profile has been set up successfully.",
+          : "Your account is ready.",
       });
-
       navigate(destination);
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : "Failed to complete profile";
-      toast({ title: "Error", description: msg, variant: "destructive" });
+      toast({ title: "Couldn't save", description: msg, variant: "destructive" });
     } finally {
       setLoading(false);
     }
   };
-
-  const title = taskFlow
-    ? postIntent
-      ? "Your facility"
-      : "Almost there"
-    : "Complete your profile";
-  const subtitle = taskFlow
-    ? postIntent
-      ? "Two details — then you can publish your shift."
-      : "Two details — then we'll finish your application."
-    : "Tell us who you are to get started.";
-
-  const submitLabel = taskFlow
-    ? postIntent
-      ? "Continue posting"
-      : "Continue & apply"
-    : "Complete profile";
 
   return (
     <div className="min-h-screen bg-background">
@@ -191,134 +117,27 @@ export default function MinimalProfileDetails() {
       <div className="flex flex-col items-center justify-center p-4 min-h-[calc(100vh-73px)]">
         <Card className="w-full max-w-md shadow-lg border border-border">
           <CardHeader className="space-y-1">
-            <h1 className="text-2xl font-bold text-center font-heading">{title}</h1>
-            <CardDescription className="text-center">{subtitle}</CardDescription>
+            <h1 className="text-2xl font-bold text-center font-heading">
+              {continuesTask ? "Almost there" : "Set up your account"}
+            </h1>
+            <CardDescription className="text-center">
+              {continuesTask
+                ? form.accountType === "hospital"
+                  ? "A few details, then you can publish your shift."
+                  : "A few details, then we'll finish your application."
+                : "Tell us who you are to get started."}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
-              {taskFlow && postIntent ? (
-                <>
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Hospital / clinic name</Label>
-                    <Input
-                      id="name"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="e.g. Apollo Multispeciality"
-                      className="h-11"
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="city">City</Label>
-                    <Input
-                      id="city"
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      placeholder="e.g. Indore"
-                      className="h-11"
-                      required
-                    />
-                  </div>
-                </>
-              ) : taskFlow && applyIntent ? (
-                <>
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Your full name</Label>
-                    <Input
-                      id="name"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="As it appears on your license"
-                      className="h-11"
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>I am a</Label>
-                    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                      {HEALTHCARE_ROLE_CATEGORIES.map((role) => (
-                        <button
-                          key={role}
-                          type="button"
-                          onClick={() => setRoleCategory(role)}
-                          className={cn(
-                            "rounded-full border px-3.5 py-2 text-sm font-medium transition-colors text-left sm:text-center",
-                            roleCategory === role
-                              ? "border-primary bg-primary text-primary-foreground"
-                              : "border-border bg-card hover:bg-muted/60",
-                          )}
-                        >
-                          {role}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Full name</Label>
-                    <Input
-                      id="name"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder={
-                        selectedRole === "hospital"
-                          ? "e.g. Apollo Multispeciality"
-                          : "Enter your full name"
-                      }
-                      className="h-11"
-                      required
-                    />
-                  </div>
-                  <div className="space-y-3">
-                    <Label>I am a</Label>
-                    <RadioGroup
-                      value={selectedRole}
-                      onValueChange={(value) => setSelectedRole(value as UserRole)}
-                    >
-                      <div className="flex items-center space-x-3 p-4 border rounded-lg cursor-pointer hover:bg-muted/50">
-                        <RadioGroupItem value="professional" id="professional" />
-                        <Label htmlFor="professional" className="flex items-center cursor-pointer flex-1">
-                          <UserCircle className="mr-3 h-5 w-5 text-primary" />
-                          <div>
-                            <div className="font-medium">Healthcare Professional</div>
-                            <div className="text-xs text-muted-foreground">Find and apply for shifts</div>
-                          </div>
-                        </Label>
-                      </div>
-                      <div className="flex items-center space-x-3 p-4 border rounded-lg cursor-pointer hover:bg-muted/50">
-                        <RadioGroupItem value="hospital" id="hospital" />
-                        <Label htmlFor="hospital" className="flex items-center cursor-pointer flex-1">
-                          <Building2 className="mr-3 h-5 w-5 text-primary" />
-                          <div>
-                            <div className="font-medium">Healthcare Facility</div>
-                            <div className="text-xs text-muted-foreground">Post jobs and find staff</div>
-                          </div>
-                        </Label>
-                      </div>
-                    </RadioGroup>
-                  </div>
-                  {selectedRole === "hospital" && (
-                    <div className="space-y-2">
-                      <Label htmlFor="city">City</Label>
-                      <Input
-                        id="city"
-                        value={city}
-                        onChange={(e) => setCity(e.target.value)}
-                        placeholder="e.g. Indore"
-                        className="h-11"
-                        required
-                      />
-                    </div>
-                  )}
-                </>
-              )}
-
+              <OnboardingFields value={form} onChange={setForm} lockAccountType={locked} />
               <Button type="submit" className="w-full h-11" disabled={loading}>
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {submitLabel}
+                {continuesTask
+                  ? form.accountType === "hospital"
+                    ? "Continue posting"
+                    : "Continue & apply"
+                  : "Create account"}
               </Button>
             </form>
           </CardContent>

@@ -69,7 +69,7 @@ export default function HospitalDashboard({ user }: HospitalDashboardProps) {
     }
   }, [searchParams]);
 
-  // First-run nudge: a verified hospital with zero shifts has nothing to do here.
+  // First-run nudge: a hospital ready to post with zero shifts has nothing to do here.
   // Open Post Shift once per session so their first action is the one that creates liquidity.
   useEffect(() => {
     if (loading || !profileReady || jobs.length > 0) return;

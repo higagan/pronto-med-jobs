@@ -20,6 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2, Phone, Mail, Eye, EyeOff, AtSign, Key, ArrowLeft } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import { GoogleSignInIcon } from "@/components/auth/GoogleSignInIcon";
+import { continueWithEmail } from "@/lib/auth-methods";
 import { AuthLegalNotice } from "@/components/auth/AuthLegalNotice";
 
 function jobAnalyticsProps(ctx: JobApplyContext) {
@@ -52,6 +53,8 @@ function trackAuthCompleted(method: string, extras: Record<string, string | bool
 export default function Auth() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  // The sign-in sheets link here for password resets
+  const resetRequested = searchParams.get("reset") === "1";
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [authSucceeded, setAuthSucceeded] = useState(false);
@@ -77,8 +80,8 @@ export default function Auth() {
   const [showPhoneForm, setShowPhoneForm] = useState(false);
 
   // View mode: 'signup' | 'login' | 'forgot' (only for email)
-  const [mode, setMode] = useState<"login" | "forgot">("login");
-  const [showEmailForm, setShowEmailForm] = useState(false);
+  const [mode, setMode] = useState<"login" | "forgot">(resetRequested ? "forgot" : "login");
+  const [showEmailForm, setShowEmailForm] = useState(resetRequested);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotSent, setForgotSent] = useState(false);
   const verifyOtpInFlight = useRef(false);
@@ -256,10 +259,10 @@ export default function Auth() {
     : fromJobApply
       ? "Your profile is sent directly to the facility."
       : fromPostShift
-        ? "Reach verified professionals in your city."
+        ? "Professionals can apply as soon as it's live."
         : fromCreateProfile
           ? "One profile. Apply to any shift on MediBrick."
-          : "Find flexible shifts or staff your facility with verified professionals.";
+          : "Find flexible shifts, or staff your facility by the shift.";
 
   const handleContinueExistingSession = async () => {
     if (!existingUserId) return;
@@ -332,29 +335,13 @@ export default function Auth() {
     sessionStorage.setItem("mb_auth_method", "email");
 
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: loginEmail,
-        password: loginPassword,
-      });
-
-      if (!error && data.user) {
+      const result = await continueWithEmail(loginEmail.trim(), loginPassword);
+      if (result.status === "signed_in") {
         setAuthSucceeded(true);
-        toast({ title: "Welcome back!", description: "Continuing where you left off…" });
-        await ensureAuthRedirect(data.user.id);
-        return;
-      }
-
-      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-        email: loginEmail,
-        password: loginPassword,
-        options: { emailRedirectTo: `${window.location.origin}/auth` },
-      });
-
-      if (signUpError) throw signUpError;
-
-      if (signUpData.session && signUpData.user) {
-        setAuthSucceeded(true);
-        await ensureAuthRedirect(signUpData.user.id);
+        if (!result.isNew) {
+          toast({ title: "Welcome back!", description: "Continuing where you left off…" });
+        }
+        await ensureAuthRedirect(result.userId);
         return;
       }
 
@@ -627,7 +614,7 @@ export default function Auth() {
           )}
           {!fromJobApply && !fromPostShift && !fromCreateProfile && !authSucceeded && (
             <ul className="mt-5 flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-1 text-sm text-muted-foreground">
-              {["Verified facilities", "Your details stay private", "Apply in seconds"].map((item, i) => (
+              {["Free to join", "Pay shown upfront", "Documents stay private"].map((item, i) => (
                 <li key={item} className="flex items-center">
                   {i > 0 && (
                     <span className="hidden sm:inline mx-2 text-border select-none" aria-hidden="true">

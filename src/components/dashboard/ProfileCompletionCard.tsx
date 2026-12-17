@@ -1,3 +1,4 @@
+import { isSpecializationSet } from "@/lib/healthcare-roles";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -93,7 +94,7 @@ export default function ProfileCompletionCard({ userId, professionalProfileId, o
           key: "specialization",
           label: "Specialization",
           icon: <Briefcase className="h-4 w-4" />,
-          completed: !!(profData?.specialization && profData.specialization.trim() !== ""),
+          completed: isSpecializationSet(profData?.specialization),
           section: "professional",
         },
         {

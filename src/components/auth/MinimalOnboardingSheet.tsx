@@ -1,9 +1,7 @@
-import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { track } from "@/lib/product-analytics";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Sheet,
   SheetContent,
@@ -13,11 +11,11 @@ import {
 } from "@/components/ui/sheet";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { HEALTHCARE_ROLE_CATEGORIES, type HealthcareRoleCategory } from "@/lib/healthcare-roles";
+import { OnboardingFields } from "@/components/auth/OnboardingFields";
 import { markApplyOnboardingReady } from "@/lib/apply-readiness";
-import { hasPendingApply } from "@/lib/auth-redirect";
+import { clearTaskIntent } from "@/lib/auth-redirect";
+import { loadOnboardingDefaults, saveOnboarding, type OnboardingInput } from "@/lib/onboarding";
 import type { TaskAuthIntent } from "@/hooks/useTaskAuthFlow";
-import { cn } from "@/lib/utils";
 
 type MinimalOnboardingSheetProps = {
   open: boolean;
@@ -26,6 +24,14 @@ type MinimalOnboardingSheetProps = {
   onComplete: () => void;
 };
 
+const emptyForm = (intent: TaskAuthIntent): OnboardingInput => ({
+  accountType: intent === "post_shift" ? "hospital" : "professional",
+  name: "",
+  role: "",
+  specialty: "",
+  city: "",
+});
+
 export function MinimalOnboardingSheet({
   open,
   onOpenChange,
@@ -33,79 +39,51 @@ export function MinimalOnboardingSheet({
   onComplete,
 }: MinimalOnboardingSheetProps) {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [fullName, setFullName] = useState("");
-  const [roleCategory, setRoleCategory] = useState<HealthcareRoleCategory | "">("");
-  const [hospitalName, setHospitalName] = useState("");
-  const [city, setCity] = useState("");
+  const [locked, setLocked] = useState(false);
+  const [form, setForm] = useState<OnboardingInput>(() => emptyForm(intent));
 
-  const isHospital = intent === "post_shift";
-  const title = isHospital ? "Your facility" : "Almost there";
-  const subtitle = isHospital
-    ? "Two details — then you can publish your shift."
-    : "Two details — then we'll finish your application.";
+  // The button they pressed is only a guess at who they are, so it preselects
+  // the account type and they can change it.
+  const intendedType = intent === "post_shift" ? "hospital" : "professional";
+  const continuesTask = form.accountType === intendedType;
+
+  useEffect(() => {
+    if (!open) return;
+    setForm(emptyForm(intent));
+    let cancelled = false;
+    loadOnboardingDefaults()
+      .then(({ name, role }) => {
+        if (cancelled) return;
+        setLocked(!!role);
+        setForm((f) => {
+          const accountType = role ?? f.accountType;
+          // A person's name is never a facility's name.
+          return { ...f, accountType, name: f.name || (accountType === "professional" ? name : "") };
+        });
+      })
+      .catch(console.error);
+    return () => {
+      cancelled = true;
+    };
+  }, [open, intent]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not signed in");
+      await saveOnboarding(form);
+      track("profile_completed", { role: form.accountType, source: "minimal_onboarding_sheet", intent });
 
-      const selectedRole = isHospital ? "hospital" : "professional";
-      const name = isHospital ? hospitalName.trim() : fullName.trim();
-
-      if (!name) throw new Error("Name is required");
-      if (isHospital && !city.trim()) throw new Error("City is required");
-      if (!isHospital && !roleCategory) throw new Error("Select your role");
-
-      await supabase.from("profiles").upsert({
-        id: user.id,
-        full_name: name,
-        email: user.email || null,
-        phone: user.phone || null,
-      });
-
-      const { data: existingRole } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (!existingRole) {
-        const { error: roleError } = await supabase.from("user_roles").insert({
-          user_id: user.id,
-          role: selectedRole,
-        });
-        if (roleError) throw roleError;
+      if (!continuesTask) {
+        // They opened this to apply but run a facility, or the reverse.
+        clearTaskIntent();
+        onOpenChange(false);
+        navigate(form.accountType === "hospital" ? "/dashboard" : "/jobs");
+        return;
       }
-
-      if (isHospital) {
-        await supabase.from("hospital_profiles").upsert({
-          user_id: user.id,
-          hospital_name: hospitalName.trim(),
-          city: city.trim(),
-        });
-        track("hospital_signup_completed", { source: "minimal_onboarding_sheet" });
-      } else {
-        await supabase.from("professional_profiles").upsert({
-          user_id: user.id,
-          specialization: roleCategory,
-        });
-        if (hasPendingApply()) {
-          markApplyOnboardingReady();
-        }
-      }
-
-      track("profile_completed", {
-        role: selectedRole,
-        source: "minimal_onboarding_sheet",
-        intent,
-      });
-
+      if (form.accountType === "professional") markApplyOnboardingReady();
       onComplete();
       onOpenChange(false);
     } catch (error: unknown) {
@@ -118,77 +96,27 @@ export function MinimalOnboardingSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="rounded-t-2xl px-6 pb-8">
+      <SheetContent side="bottom" className="rounded-t-2xl px-6 pb-8 max-h-[92vh] overflow-y-auto">
         <SheetHeader className="text-left pb-4">
-          <SheetTitle className="text-xl font-heading">{title}</SheetTitle>
-          <SheetDescription>{subtitle}</SheetDescription>
+          <SheetTitle className="text-xl font-heading">Almost there</SheetTitle>
+          <SheetDescription>
+            {continuesTask
+              ? form.accountType === "hospital"
+                ? "A few details, then you can publish your shift."
+                : "A few details, then we'll finish your application."
+              : "A few details to set up your account."}
+          </SheetDescription>
         </SheetHeader>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          {isHospital ? (
-            <>
-              <div className="space-y-2">
-                <Label htmlFor="hospital-name">Hospital / clinic name</Label>
-                <Input
-                  id="hospital-name"
-                  value={hospitalName}
-                  onChange={(e) => setHospitalName(e.target.value)}
-                  placeholder="e.g. Apollo Multispeciality"
-                  className="h-11"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="hospital-city">City</Label>
-                <Input
-                  id="hospital-city"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  placeholder="e.g. Indore"
-                  className="h-11"
-                  required
-                />
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="space-y-2">
-                <Label htmlFor="pro-name">Your full name</Label>
-                <Input
-                  id="pro-name"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="As it appears on your license"
-                  className="h-11"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>I am a</Label>
-                <div className="flex flex-wrap gap-2">
-                  {HEALTHCARE_ROLE_CATEGORIES.map((role) => (
-                    <button
-                      key={role}
-                      type="button"
-                      onClick={() => setRoleCategory(role)}
-                      className={cn(
-                        "rounded-full border px-3.5 py-2 text-sm font-medium transition-colors",
-                        roleCategory === role
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-card hover:bg-muted/60",
-                      )}
-                    >
-                      {role}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </>
-          )}
-
+          <OnboardingFields value={form} onChange={setForm} lockAccountType={locked} />
           <Button type="submit" className="w-full h-11" disabled={loading}>
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {isHospital ? "Continue posting" : "Continue & apply"}
+            {!continuesTask
+              ? "Create account"
+              : form.accountType === "hospital"
+                ? "Continue posting"
+                : "Continue & apply"}
           </Button>
         </form>
       </SheetContent>

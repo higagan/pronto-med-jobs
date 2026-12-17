@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Loader2, Mail, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -301,6 +302,12 @@ export function TaskAuthSheet({
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Continue
             </Button>
+            <Link
+              to="/auth?reset=1"
+              className="block text-center text-sm text-primary hover:underline"
+            >
+              Forgot password?
+            </Link>
             <button
               type="button"
               className="w-full text-sm text-muted-foreground hover:text-foreground"

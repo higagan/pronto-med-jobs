@@ -78,7 +78,7 @@ export function buildHospitalSEO(
     stats.averageRating
       ? `Rated ${stats.averageRating.toFixed(1)}/5 by healthcare professionals.`
       : "",
-    `Verified shifts, transparent pay. Apply on ${SITE_NAME}.`,
+    `Hourly pay listed upfront. Apply on ${SITE_NAME}.`,
   ]
     .filter(Boolean)
     .join(" ")
@@ -137,7 +137,7 @@ export function buildHospitalSEO(
         name: `How are professionals selected at ${hospital.hospital_name}?`,
         acceptedAnswer: {
           "@type": "Answer",
-          text: `${SITE_NAME} verifies professional credentials before applications reach the hospital. Facilities review verified profiles and select candidates based on specialty, experience, and shift availability.`,
+          text: `The facility reviews each application and chooses based on specialty, experience and qualifications. Applications show whether ${SITE_NAME} has verified the professional's credentials.`,
         },
       },
       {
@@ -153,7 +153,7 @@ export function buildHospitalSEO(
         name: "What verification is required?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: `Healthcare professionals must complete ${SITE_NAME} profile verification including medical registration and identity checks before applying to shifts.`,
+          text: `Verification isn't required to apply. Professionals can submit their registration and a document for ${SITE_NAME} to review, and the facility may ask for its own checks.`,
         },
       },
     ],
@@ -197,7 +197,7 @@ export function getHospitalFaqItems(hospitalName: string) {
     {
       question: `How are professionals selected at ${hospitalName}?`,
       answer:
-        `${SITE_NAME} verifies professional credentials before applications reach the hospital. Facilities review verified profiles and select candidates based on specialty, experience, and shift availability.`,
+        `The facility reviews each application and chooses based on specialty, experience and qualifications. Applications show whether ${SITE_NAME} has verified the professional's credentials.`,
     },
     {
       question: "How is payment handled for shifts?",
@@ -207,12 +207,12 @@ export function getHospitalFaqItems(hospitalName: string) {
     {
       question: "What verification is required?",
       answer:
-        `Healthcare professionals must complete ${SITE_NAME} profile verification including medical registration and identity checks before applying to shifts.`,
+        `Verification isn't required to apply. Professionals can submit their registration and a document for ${SITE_NAME} to review, and the facility may ask for its own checks.`,
     },
     {
       question: "How quickly are applications reviewed?",
       answer:
-        "Most hospitals review applications within 24–48 hours. Urgent shifts may be filled faster — apply early for the best chance.",
+        "That's up to each facility. You can follow the status of every application on your dashboard.",
     },
   ];
 }

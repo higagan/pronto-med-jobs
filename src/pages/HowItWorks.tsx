@@ -8,18 +8,18 @@ import { navigateToPostShiftAuth } from "@/lib/post-shift-nav";
 
 const HOSPITAL = [
   { n: "01", title: "Post shift", desc: "Date, role, department, rate — published in minutes." },
-  { n: "02", title: "Receive applications", desc: "Verified professionals in your area apply." },
-  { n: "03", title: "Review profiles", desc: "Compare credentials, experience and ratings." },
-  { n: "04", title: "Select professional", desc: "Confirm the candidate that fits your need." },
-  { n: "05", title: "Complete assignment", desc: "Shift fulfilled, then rate the professional." },
+  { n: "02", title: "Receive applications", desc: "Professionals see your shift and apply." },
+  { n: "03", title: "Review profiles", desc: "Compare specialty, experience and verification status." },
+  { n: "04", title: "Send an offer", desc: "Accept the person who fits your need." },
+  { n: "05", title: "They confirm", desc: "The shift is filled, and you each get the other's contact details." },
 ];
 
 const PROFESSIONAL = [
   { n: "01", title: "Browse opportunities", desc: "Filter shifts by location, role and date." },
-  { n: "02", title: "Apply", desc: "Send your verified profile with one tap." },
-  { n: "03", title: "Get selected", desc: "Hospital confirms you for the shift." },
-  { n: "04", title: "Complete shift", desc: "Show up, deliver care, get paid." },
-  { n: "05", title: "Build reputation", desc: "Collect verified ratings that unlock better shifts." },
+  { n: "02", title: "Apply", desc: "Send your profile with an optional note." },
+  { n: "03", title: "Get an offer", desc: "The hospital picks you for the shift." },
+  { n: "04", title: "Confirm", desc: "The shift is yours, and you get the hospital's contact details." },
+  { n: "05", title: "Work the shift", desc: "The hospital pays you at the rate listed." },
 ];
 
 function Workflow({
@@ -78,7 +78,7 @@ export default function HowItWorks() {
     <div className="min-h-screen bg-background">
       <SEO
         title="How MediBrick Works — Healthcare Staffing Marketplace"
-        description="MediBrick is a two-sided marketplace. Hospitals post shifts. Verified professionals apply. Both sides rate each other after every assignment."
+        description="MediBrick is a two-sided marketplace. Hospitals post shifts, professionals apply, and both sides confirm before a shift is booked."
         path="/how-it-works"
       />
       <Navigation />
@@ -92,7 +92,7 @@ export default function HowItWorks() {
             Two workflows. One marketplace.
           </h1>
           <p className="text-base md:text-lg text-muted-foreground leading-relaxed max-w-2xl">
-            Hospitals post shifts. Professionals apply. Verification and ratings keep both sides honest.
+            Hospitals post shifts. Professionals apply. Both sides confirm before a shift is booked.
           </p>
         </div>
       </section>

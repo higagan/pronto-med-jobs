@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { track } from "@/lib/product-analytics";
 import { useToast } from "@/hooks/use-toast";
-import { normalizePhoneNumber, isLikelyE164, storeAuthMethod } from "@/lib/auth-methods";
+import { continueWithEmail, normalizePhoneNumber, isLikelyE164, storeAuthMethod } from "@/lib/auth-methods";
 import { fetchOnboardingStatus } from "@/lib/onboarding-status";
 import { clearTaskIntent, saveJobApplyRedirect, savePostShiftIntent } from "@/lib/auth-redirect";
 
@@ -136,24 +136,10 @@ export function useTaskAuthFlow() {
       storeAuthMethod("email");
       track("auth_started", { method: "email", intent });
 
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (!error && data.user) {
-        track("auth_completed", { method: "email_login", intent });
-        await afterAuthSuccess(data.user.id);
-        return;
-      }
-
-      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: `${window.location.origin}/auth` },
-      });
-
-      if (signUpError) throw signUpError;
-
-      if (signUpData.session && signUpData.user) {
-        track("auth_completed", { method: "email_signup", intent });
-        await afterAuthSuccess(signUpData.user.id);
+      const result = await continueWithEmail(email.trim(), password);
+      if (result.status === "signed_in") {
+        track("auth_completed", { method: result.isNew ? "email_signup" : "email_login", intent });
+        await afterAuthSuccess(result.userId);
         return;
       }
 

@@ -100,7 +100,7 @@ export function buildJobsListSEO(count: number, filterLabel?: string): PageSEO {
   const label = filterLabel ? ` — ${filterLabel}` : "";
   return {
     title: `Healthcare Jobs${label} | ${SITE_NAME}`,
-    description: `Browse ${count} open healthcare shifts${filterLabel ? ` for ${filterLabel}` : ""}. Doctors, nurses, AYUSH practitioners and technicians — verified hospitals across India.`,
+    description: `Browse ${count} open healthcare shifts${filterLabel ? ` for ${filterLabel}` : ""}. Doctors, nurses, AYUSH practitioners and technicians, with hourly pay listed.`,
     path: filterLabel ? `/jobs` : "/jobs",
     ogType: "website",
     jsonLd: {

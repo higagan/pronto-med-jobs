@@ -8,6 +8,8 @@
  * same onboarding sheet rather than shown a percentage.
  */
 
+import { isSpecializationSet } from "./healthcare-roles";
+
 export interface ApplyGateProfile {
   full_name?: string | null;
 }
@@ -25,7 +27,7 @@ export function getMissingApplyFields(
 ): string[] {
   const missing: string[] = [];
   if (!filled(profile?.full_name)) missing.push("full name");
-  if (!filled(professional?.specialization)) missing.push("specialization");
+  if (!isSpecializationSet(professional?.specialization)) missing.push("specialization");
   return missing;
 }
 

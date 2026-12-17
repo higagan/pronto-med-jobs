@@ -36,28 +36,28 @@ export const PROFESSION_LANDING_META: Record<ProfessionLandingSlug, LandingPageM
   doctors: {
     title: `Doctor Jobs in India — ${SITE_NAME} Healthcare Shifts`,
     description:
-      `Browse open doctor and physician shifts across India. Verified hospitals, transparent pay, apply in seconds on ${SITE_NAME}.`,
+      `Browse open doctor and physician shifts across India. Hourly pay listed upfront. Apply on ${SITE_NAME}.`,
     heading: "Doctor & Physician Shifts",
-    subheading: "Open shifts for MDs, specialists and emergency physicians at verified hospitals.",
+    subheading: "Open shifts for MDs, specialists and emergency physicians at hospitals and clinics.",
   },
   nurses: {
     title: `Nurse Jobs in India — ${SITE_NAME} Healthcare Shifts`,
     description:
       `Find staff nurse, ICU, OT and ER nursing shifts near you. Flexible schedules and competitive hourly pay on ${SITE_NAME}.`,
     heading: "Nursing Shifts",
-    subheading: "Staff nurses and specialist nursing roles at verified hospitals across India.",
+    subheading: "Staff nurses and specialist nursing roles at hospitals across India.",
   },
   "ayush-practitioners": {
     title: `AYUSH Practitioner Jobs — ${SITE_NAME}`,
     description:
       `Discover Ayurvedic and AYUSH practitioner shifts at clinics and hospitals across India on ${SITE_NAME}.`,
     heading: "AYUSH Practitioner Shifts",
-    subheading: "Ayurvedic and holistic care roles at verified healthcare facilities.",
+    subheading: "Ayurvedic and holistic care roles at healthcare facilities.",
   },
   technicians: {
     title: `Medical Technician Jobs — ${SITE_NAME}`,
     description:
-      `Browse lab, radiology and medical technologist shifts. Verified facilities, fast applications on ${SITE_NAME}.`,
+      `Browse lab, radiology and medical technologist shifts, with hourly pay listed, on ${SITE_NAME}.`,
     heading: "Medical Technician Shifts",
     subheading: "Lab, radiology and allied health technician opportunities.",
   },
@@ -67,21 +67,21 @@ export const CITY_LANDING_META: Record<CityLandingSlug, LandingPageMeta> = {
   bangalore: {
     title: `Healthcare Jobs in Bangalore — ${SITE_NAME}`,
     description:
-      "Find doctor, nurse and technician shifts in Bangalore. Live listings from verified hospitals and clinics.",
+      "Find doctor, nurse and technician shifts in Bangalore. Live listings from hospitals and clinics.",
     heading: "Healthcare Jobs in Bangalore",
     subheading: "Open shifts at hospitals and clinics across Bengaluru.",
   },
   mumbai: {
     title: `Healthcare Jobs in Mumbai — ${SITE_NAME}`,
     description:
-      "Browse healthcare shifts in Mumbai. Doctors, nurses and technicians — apply to verified openings fast.",
+      "Browse healthcare shifts in Mumbai. Doctors, nurses and technicians — see the pay and apply.",
     heading: "Healthcare Jobs in Mumbai",
     subheading: "Open shifts at hospitals and clinics across Mumbai.",
   },
   delhi: {
     title: `Healthcare Jobs in Delhi — ${SITE_NAME}`,
     description:
-      `Discover doctor, nurse and technician shifts in Delhi NCR. Verified employers on ${SITE_NAME}.`,
+      `Discover doctor, nurse and technician shifts in Delhi NCR on ${SITE_NAME}.`,
     heading: "Healthcare Jobs in Delhi",
     subheading: "Open shifts at hospitals and clinics across Delhi NCR.",
   },

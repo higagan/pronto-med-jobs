@@ -39,7 +39,7 @@ export default defineConfig(({ mode }) => ({
         name: "MediBrick — Healthcare Shifts",
         short_name: "MediBrick",
         description:
-          "Find verified healthcare shifts or staff your facility with vetted professionals.",
+          "Find healthcare shifts, or staff your facility by the shift.",
         theme_color: "#1E3A8A",
         background_color: "#f0f4f8",
         display: "standalone",

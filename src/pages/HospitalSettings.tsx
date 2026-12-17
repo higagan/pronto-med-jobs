@@ -1,3 +1,4 @@
+import { SwitchAccountType } from "@/components/SwitchAccountType";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -487,6 +488,12 @@ export default function HospitalSettings() {
                     </Button>
                   </div>
                 </div>
+              </>
+            )}
+            {!isEditing && (
+              <>
+                <Separator />
+                <SwitchAccountType current="hospital" />
               </>
             )}
           </CardContent>
